@@ -83,6 +83,9 @@ class ImagemAnotacaoServiceImplTest {
         anotacao.setAutor(autor);
         ReflectionTestUtils.setField(anotacao, "id", anotacaoId);
         Disciplina disciplina = new Disciplina();
+        disciplina.setCodigo("DIM0138");
+        disciplina.setProfessor("Profa. Ana");
+        disciplina.setSemestre("2026.2");
         ReflectionTestUtils.setField(disciplina, "id", disciplinaId);
         Aula aula = new Aula();
         aula.setGrupo(disciplina);

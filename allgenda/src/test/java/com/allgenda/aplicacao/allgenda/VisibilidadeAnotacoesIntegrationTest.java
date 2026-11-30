@@ -55,13 +55,13 @@ class VisibilidadeAnotacoesIntegrationTest {
         colega = criarPessoa("Colega");
         estranho = criarPessoa("Estranho");
 
-        disciplinaId = criar("/api/disciplinas", "{\"nome\":\"PDS\"}", dono);
+        disciplinaId = criar("/api/disciplinas", "{\"nome\":\"PDS\",\"codigo\":\"DIM0138\",\"professor\":\"Profa. Ana\",\"semestre\":\"2026.2\"}", dono);
         aulaId = criarAula(disciplinaId, dono);
         aceitarConvite(colega);
         anotacaoDoDono = criarAnotacao(aulaId, "Do dono", dono);
         anotacaoDoColega = criarAnotacao(aulaId, "Do colega", colega);
 
-        String outraDisciplina = criar("/api/disciplinas", "{\"nome\":\"Outra\"}", estranho);
+        String outraDisciplina = criar("/api/disciplinas", "{\"nome\":\"Outra\",\"codigo\":\"DIM0138\",\"professor\":\"Profa. Ana\",\"semestre\":\"2026.2\"}", estranho);
         anotacaoDoEstranho = criarAnotacao(criarAula(outraDisciplina, estranho), "Do estranho", estranho);
     }
 

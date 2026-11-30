@@ -58,8 +58,8 @@ class TagIntegrationTest {
         tokenColega = cadastrarELogar("Colega", sufixo);
         tokenDeFora = cadastrarELogar("Visitante", sufixo);
 
-        disciplinaA = criar("/api/disciplinas", "{\"nome\":\"PDS\"}", tokenAutor);
-        disciplinaB = criar("/api/disciplinas", "{\"nome\":\"Grafos\"}", tokenAutor);
+        disciplinaA = criar("/api/disciplinas", "{\"nome\":\"PDS\",\"codigo\":\"DIM0138\",\"professor\":\"Profa. Ana\",\"semestre\":\"2026.2\"}", tokenAutor);
+        disciplinaB = criar("/api/disciplinas", "{\"nome\":\"Grafos\",\"codigo\":\"DIM0138\",\"professor\":\"Profa. Ana\",\"semestre\":\"2026.2\"}", tokenAutor);
         // o colega participa só da disciplina A
         String conviteId = criar("/api/disciplinas/" + disciplinaA + "/convites", "{\"email\":\"colega-" + sufixo + "@example.com\"}", tokenAutor);
         mvc.perform(comToken(patch("/api/convites/{id}/aceitar", conviteId), tokenColega)).andExpect(status().isOk());

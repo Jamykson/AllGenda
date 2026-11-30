@@ -86,6 +86,9 @@ class AnotacaoServiceImplTest {
                 new RemocaoArquivos(armazenamento));
 
         Disciplina disciplina = new Disciplina();
+        disciplina.setCodigo("DIM0138");
+        disciplina.setProfessor("Profa. Ana");
+        disciplina.setSemestre("2026.2");
         disciplina.setNome("PDS");
         ReflectionTestUtils.setField(disciplina, "id", disciplinaDaAulaId);
         aula = new Aula();
@@ -477,6 +480,9 @@ class AnotacaoServiceImplTest {
 
     private Participacao participacaoEm(UUID disciplinaId) {
         Disciplina disciplina = new Disciplina();
+        disciplina.setCodigo("DIM0138");
+        disciplina.setProfessor("Profa. Ana");
+        disciplina.setSemestre("2026.2");
         ReflectionTestUtils.setField(disciplina, "id", disciplinaId);
         Participacao participacao = new Participacao();
         participacao.setGrupo(disciplina);

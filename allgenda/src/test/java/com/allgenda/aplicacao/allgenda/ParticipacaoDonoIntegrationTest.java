@@ -45,7 +45,7 @@ class ParticipacaoDonoIntegrationTest {
         String resposta = mvc.perform(post("/api/disciplinas")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"nome\":\"PDS\"}"))
+                        .content("{\"nome\":\"PDS\",\"codigo\":\"DIM0138\",\"professor\":\"Profa. Ana\",\"semestre\":\"2026.2\"}"))
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
         UUID disciplinaId = UUID.fromString(JsonPath.read(resposta, "$.id"));

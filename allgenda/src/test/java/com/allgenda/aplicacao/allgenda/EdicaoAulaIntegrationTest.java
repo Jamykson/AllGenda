@@ -53,7 +53,7 @@ class EdicaoAulaIntegrationTest {
         membro = criarPessoa("Membro");
         estranho = criarPessoa("Estranho");
 
-        disciplinaId = criar("/api/disciplinas", "{\"nome\":\"PDS\",\"descricao\":\"Turma de segunda\"}", dono);
+        disciplinaId = criar("/api/disciplinas", "{\"nome\":\"PDS\",\"descricao\":\"Turma de segunda\",\"codigo\":\"DIM0138\",\"professor\":\"Profa. Ana\",\"semestre\":\"2026.2\"}", dono);
         convidarEAceitar(membro);
         aulaId = criar("/api/aulas", "{\"disciplinaId\":\"" + disciplinaId
                 + "\",\"data\":\"2026-10-19\",\"horario\":\"08:00\",\"topico\":\"Strategy\"}", dono);

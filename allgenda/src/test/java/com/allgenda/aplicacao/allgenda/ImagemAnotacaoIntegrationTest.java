@@ -87,6 +87,9 @@ class ImagemAnotacaoIntegrationTest {
         colegaId = colega.id();
 
         var disciplina = new Disciplina();
+        disciplina.setCodigo("DIM0138");
+        disciplina.setProfessor("Profa. Ana");
+        disciplina.setSemestre("2026.2");
         disciplina.setNome("PDS");
         var participacao = new Participacao();
         participacao.setUsuario(usuarios.findById(autor.id()).orElseThrow());

@@ -50,6 +50,9 @@ class ColaboracaoAceiteIntegrationTest {
 
     private Disciplina disciplina() {
         Disciplina disciplina = new Disciplina();
+        disciplina.setCodigo("DIM0138");
+        disciplina.setProfessor("Profa. Ana");
+        disciplina.setSemestre("2026.2");
         disciplina.setNome("PDS");
         return disciplinas.saveAndFlush(disciplina);
     }

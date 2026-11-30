@@ -88,6 +88,9 @@ class ImagemAulaIntegrationTest {
         tokenDeFora = auth.login(new LoginRequestDTO(deFora.email(), "senha-forte-123")).token();
 
         var disciplina = new Disciplina();
+        disciplina.setCodigo("DIM0138");
+        disciplina.setProfessor("Profa. Ana");
+        disciplina.setSemestre("2026.2");
         disciplina.setNome("PDS");
         disciplina = disciplinas.save(disciplina);
         participar(autor, disciplina, PapelParticipacao.DONO);

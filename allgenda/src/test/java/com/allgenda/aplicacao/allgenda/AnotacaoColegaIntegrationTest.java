@@ -52,7 +52,7 @@ class AnotacaoColegaIntegrationTest {
         colega = criarPessoa("Colega");
         estranho = criarPessoa("Estranho");
 
-        disciplinaId = criar("/api/disciplinas", "{\"nome\":\"PDS\"}", dono);
+        disciplinaId = criar("/api/disciplinas", "{\"nome\":\"PDS\",\"codigo\":\"DIM0138\",\"professor\":\"Profa. Ana\",\"semestre\":\"2026.2\"}", dono);
         String aulaId = criar("/api/aulas", "{\"disciplinaId\":\"" + disciplinaId
                 + "\",\"data\":\"2026-10-19\",\"horario\":\"08:00\",\"topico\":\"Strategy\"}", dono);
         anotacaoDoDono = criar("/api/anotacoes", "{\"aulaId\":\"" + aulaId + "\",\"conteudo\":\"Do dono\",\"tags\":[\"java\"]}", dono);

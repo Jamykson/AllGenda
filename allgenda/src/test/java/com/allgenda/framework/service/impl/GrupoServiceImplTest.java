@@ -69,6 +69,9 @@ class GrupoServiceImplTest {
     // o grupo chega montado pela aplicação; aqui basta a Disciplina do AllGenda
     private static Disciplina disciplina(String nome, String descricao) {
         Disciplina disciplina = new Disciplina();
+        disciplina.setCodigo("DIM0138");
+        disciplina.setProfessor("Profa. Ana");
+        disciplina.setSemestre("2026.2");
         disciplina.setNome(nome);
         disciplina.setDescricao(descricao);
         return disciplina;
@@ -127,6 +130,9 @@ class GrupoServiceImplTest {
     void listaSomenteAsDisciplinasDeParticipacaoAceita() {
         var usuarioId = java.util.UUID.randomUUID();
         var disciplina = new Disciplina();
+        disciplina.setCodigo("DIM0138");
+        disciplina.setProfessor("Profa. Ana");
+        disciplina.setSemestre("2026.2");
         disciplina.setNome("PDS");
         var participacao = new Participacao();
         participacao.setGrupo(disciplina);
@@ -165,6 +171,9 @@ class GrupoServiceImplTest {
     void excluiDisciplinaExistente() {
         var id = java.util.UUID.randomUUID();
         var disciplina = new Disciplina();
+        disciplina.setCodigo("DIM0138");
+        disciplina.setProfessor("Profa. Ana");
+        disciplina.setSemestre("2026.2");
         when(repository.findById(id)).thenReturn(java.util.Optional.of(disciplina));
 
         service.excluir(id);
@@ -189,6 +198,9 @@ class GrupoServiceImplTest {
     void excluirDisciplinaApagaOsArquivosDasImagensDepoisDoRegistro() {
         var id = java.util.UUID.randomUUID();
         var disciplina = new Disciplina();
+        disciplina.setCodigo("DIM0138");
+        disciplina.setProfessor("Profa. Ana");
+        disciplina.setSemestre("2026.2");
         when(repository.findById(id)).thenReturn(java.util.Optional.of(disciplina));
         when(imagemRepository.findChavesArmazenamentoByGrupoId(id)).thenReturn(List.of("a.png", "b.jpg"));
         when(imagemEncontroRepository.findChavesArmazenamentoByGrupoId(id)).thenReturn(List.of("avulsa.webp"));
@@ -206,6 +218,9 @@ class GrupoServiceImplTest {
     void seAExclusaoFalharOsArquivosFicam() {
         var id = java.util.UUID.randomUUID();
         var disciplina = new Disciplina();
+        disciplina.setCodigo("DIM0138");
+        disciplina.setProfessor("Profa. Ana");
+        disciplina.setSemestre("2026.2");
         when(repository.findById(id)).thenReturn(java.util.Optional.of(disciplina));
         when(imagemRepository.findChavesArmazenamentoByGrupoId(id)).thenReturn(List.of("a.png"));
         doThrow(new DataIntegrityViolationException("FK")).when(repository).delete(disciplina);
@@ -218,6 +233,9 @@ class GrupoServiceImplTest {
 
     private static Disciplina disciplinaComId(java.util.UUID id) {
         var disciplina = new Disciplina();
+        disciplina.setCodigo("DIM0138");
+        disciplina.setProfessor("Profa. Ana");
+        disciplina.setSemestre("2026.2");
         disciplina.setNome("PDS");
         org.springframework.test.util.ReflectionTestUtils.setField(disciplina, "id", id);
         return disciplina;

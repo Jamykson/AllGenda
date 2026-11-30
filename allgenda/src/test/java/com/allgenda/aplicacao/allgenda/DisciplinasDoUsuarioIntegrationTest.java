@@ -49,7 +49,7 @@ class DisciplinasDoUsuarioIntegrationTest {
         mvc = MockMvcBuilders.webAppContextSetup(context).addFilters(filtros).build();
         dono = criarPessoa("Dono");
         convidado = criarPessoa("Convidado");
-        disciplinaId = criar("/api/disciplinas", "{\"nome\":\"PDS\"}", dono);
+        disciplinaId = criar("/api/disciplinas", "{\"nome\":\"PDS\",\"codigo\":\"DIM0138\",\"professor\":\"Profa. Ana\",\"semestre\":\"2026.2\"}", dono);
     }
 
     private Pessoa criarPessoa(String prefixo) {

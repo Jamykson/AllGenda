@@ -73,7 +73,7 @@ class ExclusaoDisciplinaIntegrationTest {
     }
 
     private String criarDisciplina() throws Exception {
-        return criar("/api/disciplinas", "{\"nome\":\"PDS\"}");
+        return criar("/api/disciplinas", "{\"nome\":\"PDS\",\"codigo\":\"DIM0138\",\"professor\":\"Profa. Ana\",\"semestre\":\"2026.2\"}");
     }
 
     private String criarAula(String disciplinaId) throws Exception {

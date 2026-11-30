@@ -53,7 +53,7 @@ class ParticipanteIntegrationTest {
         membro = criarPessoa("Membro");
         estranho = criarPessoa("Estranho");
 
-        disciplinaId = criar("/api/disciplinas", "{\"nome\":\"PDS\",\"descricao\":\"Turma de segunda\"}", dono);
+        disciplinaId = criar("/api/disciplinas", "{\"nome\":\"PDS\",\"descricao\":\"Turma de segunda\",\"codigo\":\"DIM0138\",\"professor\":\"Profa. Ana\",\"semestre\":\"2026.2\"}", dono);
         convidarEAceitar(membro);
         aulaId = criar("/api/aulas", "{\"disciplinaId\":\"" + disciplinaId
                 + "\",\"data\":\"2026-10-19\",\"horario\":\"08:00\",\"topico\":\"Strategy\"}", dono);
@@ -167,22 +167,63 @@ class ParticipanteIntegrationTest {
                 .andExpect(jsonPath("$.length()").value(2));
     }
 
+    private static String corpo(String descricao, String codigo, String professor, String semestre) {
+        return "{\"descricao\":\"" + descricao + "\",\"codigo\":\"" + codigo + "\",\"professor\":\"" + professor
+                + "\",\"semestre\":\"" + semestre + "\"}";
+    }
+
     @Test
-    void soODonoEditaADescricaoDaDisciplina() throws Exception {
-        mvc.perform(json(patch("/api/disciplinas/{id}", disciplinaId), "{\"descricao\":\"  Nova descrição  \"}", dono))
+    void soODonoEditaADisciplinaEOPatchSubstituiOsCampos() throws Exception {
+        mvc.perform(json(patch("/api/disciplinas/{id}", disciplinaId),
+                        corpo("  Nova descrição  ", " DIM0999 ", "Prof. Beto", "2027.1"), dono))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.descricao").value("Nova descrição"))
+                .andExpect(jsonPath("$.codigo").value("DIM0999"))
+                .andExpect(jsonPath("$.professor").value("Prof. Beto"))
+                .andExpect(jsonPath("$.semestre").value("2027.1"))
+                .andExpect(jsonPath("$.rotulo").value("DIM0999 · PDS"))
                 .andExpect(jsonPath("$.nome").value("PDS"));
         mvc.perform(comToken(get("/api/disciplinas/{id}", disciplinaId), membro))
-                .andExpect(jsonPath("$.descricao").value("Nova descrição"));
+                .andExpect(jsonPath("$.descricao").value("Nova descrição"))
+                .andExpect(jsonPath("$.codigo").value("DIM0999"));
 
-        mvc.perform(json(patch("/api/disciplinas/{id}", disciplinaId), "{\"descricao\":\"   \"}", dono))
+        // a descrição é opcional: em branco, a disciplina fica sem descrição
+        mvc.perform(json(patch("/api/disciplinas/{id}", disciplinaId), corpo("   ", "DIM0999", "Prof. Beto", "2027.1"), dono))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.descricao").doesNotExist());
-        mvc.perform(json(patch("/api/disciplinas/{id}", disciplinaId), "{\"descricao\":\"" + "a".repeat(501) + "\"}", dono))
+        mvc.perform(json(patch("/api/disciplinas/{id}", disciplinaId),
+                        corpo("a".repeat(501), "DIM0999", "Prof. Beto", "2027.1"), dono))
                 .andExpect(status().isBadRequest());
-        mvc.perform(json(patch("/api/disciplinas/{id}", disciplinaId), "{\"descricao\":\"x\"}", membro))
+        mvc.perform(json(patch("/api/disciplinas/{id}", disciplinaId), corpo("x", "DIM0999", "Prof. Beto", "2027.1"), membro))
                 .andExpect(status().isForbidden());
-        mvc.perform(json(patch("/api/disciplinas/{id}", UUID.randomUUID()), "{\"descricao\":\"x\"}", dono))
+        mvc.perform(json(patch("/api/disciplinas/{id}", UUID.randomUUID()), corpo("x", "DIM0999", "Prof. Beto", "2027.1"), dono))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void codigoProfessorESemestreSaoObrigatoriosNaEdicao() throws Exception {
+        mvc.perform(json(patch("/api/disciplinas/{id}", disciplinaId), "{\"descricao\":\"x\"}", dono))
+                .andExpect(status().isBadRequest());
+        mvc.perform(json(patch("/api/disciplinas/{id}", disciplinaId), corpo("x", "  ", "Prof. Beto", "2027.1"), dono))
+                .andExpect(status().isBadRequest());
+        mvc.perform(json(patch("/api/disciplinas/{id}", disciplinaId), corpo("x", "DIM0999", "", "2027.1"), dono))
+                .andExpect(status().isBadRequest());
+        mvc.perform(json(patch("/api/disciplinas/{id}", disciplinaId), corpo("x", "DIM0999", "Prof. Beto", "1".repeat(21)), dono))
+                .andExpect(status().isBadRequest());
+        // nada foi gravado
+        mvc.perform(comToken(get("/api/disciplinas/{id}", disciplinaId), dono))
+                .andExpect(jsonPath("$.codigo").value("DIM0138")).andExpect(jsonPath("$.descricao").value("Turma de segunda"));
+    }
+
+    @Test
+    void cadastroExigeCodigoProfessorESemestre() throws Exception {
+        for (String corpo : new String[] {
+                "{\"nome\":\"X\",\"professor\":\"P\",\"semestre\":\"2026.2\"}",
+                "{\"nome\":\"X\",\"codigo\":\"C\",\"semestre\":\"2026.2\"}",
+                "{\"nome\":\"X\",\"codigo\":\"C\",\"professor\":\"P\",\"semestre\":\"  \"}"}) {
+            mvc.perform(json(post("/api/disciplinas"), corpo, dono)).andExpect(status().isBadRequest());
+        }
+        mvc.perform(json(post("/api/disciplinas"),
+                        "{\"nome\":\"X\",\"codigo\":\"C1\",\"professor\":\"P\",\"semestre\":\"2026.2\"}", dono))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.rotulo").value("C1 · X"));
     }
 }

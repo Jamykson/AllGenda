@@ -104,6 +104,9 @@ class AuthIntegrationTest {
         var cadastro = cadastroUsuarios.cadastrar(new UsuarioRequestDTO("Ana", "ana@example.com", "senha-forte-123"));
         var usuario = usuarios.findById(cadastro.id()).orElseThrow();
         var disciplina = new Disciplina();
+        disciplina.setCodigo("DIM0138");
+        disciplina.setProfessor("Profa. Ana");
+        disciplina.setSemestre("2026.2");
         disciplina.setNome("PDS");
         disciplina = disciplinas.saveAndFlush(disciplina);
         var participacao = new Participacao();

@@ -72,6 +72,9 @@ class AvaliacaoIntegrationTest {
 
     private Disciplina novaDisciplina(String nome) {
         Disciplina disciplina = new Disciplina();
+        disciplina.setCodigo("DIM0138");
+        disciplina.setProfessor("Profa. Ana");
+        disciplina.setSemestre("2026.2");
         disciplina.setNome(nome);
         return disciplinas.saveAndFlush(disciplina);
     }
