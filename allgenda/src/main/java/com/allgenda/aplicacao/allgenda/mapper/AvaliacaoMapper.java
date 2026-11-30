@@ -18,7 +18,8 @@ public class AvaliacaoMapper {
                 avaliacao.getData(),
                 avaliacao.getTipo(),
                 avaliacao.getGrupo().getId(),
-                avaliacao.getGrupo().getNome());
+                avaliacao.getGrupo().getNome(),
+                avaliacao.getPeso());
     }
 
     public List<AvaliacaoResponseDTO> toDtoList(List<Evento> avaliacoes) {

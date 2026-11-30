@@ -33,6 +33,7 @@ public class AvaliacaoController {
         avaliacao.setDescricao(dto.descricao());
         avaliacao.setData(dto.data());
         avaliacao.setTipo(dto.tipo());
+        avaliacao.setPeso(dto.peso());
         return ResponseEntity.status(HttpStatus.CREATED).body(mapper.toDto(service.criar(avaliacao, dto.disciplinaId())));
     }
 

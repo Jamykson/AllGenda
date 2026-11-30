@@ -10,5 +10,6 @@ public record AvaliacaoResponseDTO(
     LocalDate data,
     TipoAvaliacao tipo,
     UUID disciplinaId,
-    String disciplinaNome
+    String disciplinaNome,
+    Integer peso
 ) {}

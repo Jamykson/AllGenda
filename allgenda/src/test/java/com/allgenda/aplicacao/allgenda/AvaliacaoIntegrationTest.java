@@ -4,6 +4,7 @@ import com.allgenda.framework.model.PapelParticipacao;
 import com.allgenda.framework.dto.request.LoginRequestDTO;
 import com.allgenda.framework.dto.request.UsuarioRequestDTO;
 import com.allgenda.framework.dto.response.UsuarioResponseDTO;
+import com.allgenda.aplicacao.allgenda.model.Avaliacao;
 import com.allgenda.aplicacao.allgenda.model.Disciplina;
 import com.allgenda.framework.model.Grupo;
 
@@ -187,5 +188,27 @@ class AvaliacaoIntegrationTest {
         listar(dono, disciplinaId)
                 .andExpect(status().isOk())
                 .andExpect(content().json("[]"));
+    }
+
+    @Test
+    void pesoEOpcionalEPrecisaEstarEntre0E100() throws Exception {
+        cadastrar(dono, corpo(disciplinaId, "Sem peso", "PROVA"))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.peso").doesNotExist());
+        cadastrar(dono, corpo(disciplinaId, "Com peso", "PROVA").replace("}", ",\"peso\":40}"))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.peso").value(40));
+        cadastrar(dono, corpo(disciplinaId, "Zero", "ENTREGA").replace("}", ",\"peso\":0}")).andExpect(status().isCreated());
+        cadastrar(dono, corpo(disciplinaId, "Cem", "ENTREGA").replace("}", ",\"peso\":100}")).andExpect(status().isCreated());
+        cadastrar(dono, corpo(disciplinaId, "Negativo", "PROVA").replace("}", ",\"peso\":-1}")).andExpect(status().isBadRequest());
+        cadastrar(dono, corpo(disciplinaId, "Alto", "PROVA").replace("}", ",\"peso\":101}")).andExpect(status().isBadRequest());
+        assertThat(avaliacoes.count()).isEqualTo(4);
+    }
+
+    @Test
+    void diasAteAvaliacaoContaDesdeHojeEFicaNegativoSeJaPassou() {
+        Avaliacao avaliacao = new Avaliacao();
+        avaliacao.setData(java.time.LocalDate.of(2026, 11, 10));
+        assertThat(avaliacao.diasAteAvaliacao(java.time.LocalDate.of(2026, 11, 3))).isEqualTo(7);
+        assertThat(avaliacao.diasAteAvaliacao(java.time.LocalDate.of(2026, 11, 10))).isZero();
+        assertThat(avaliacao.diasAteAvaliacao(java.time.LocalDate.of(2026, 11, 12))).isEqualTo(-2);
     }
 }
