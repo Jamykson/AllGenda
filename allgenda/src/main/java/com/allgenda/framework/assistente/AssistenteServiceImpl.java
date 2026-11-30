@@ -369,7 +369,7 @@ public class AssistenteServiceImpl implements AssistenteService {
                                  UUID destaque, Set<UUID> focosDeImagem) {
         List<Bloco> blocos = new ArrayList<>();
         StringBuilder texto = new StringBuilder("<material_do_grupo>\n");
-        texto.append("Grupo: ").append(escapar(grupo.getNome())).append("\n\n");
+        texto.append("Grupo: ").append(escapar(grupo.rotulo())).append("\n\n");
 
         Map<UUID, List<AnotacaoDoMaterial>> porEncontro = new LinkedHashMap<>();
         for (AnotacaoDoMaterial item : anotacoes) {
@@ -382,8 +382,8 @@ public class AssistenteServiceImpl implements AssistenteService {
             if (encontro.getHorario() != null) {
                 texto.append(" horario=\"").append(escapar(encontro.getHorario())).append('"');
             }
-            if (encontro.getTopico() != null && !encontro.getTopico().isBlank()) {
-                texto.append(" topico=\"").append(escapar(encontro.getTopico())).append('"');
+            if (encontro.resumo() != null && !encontro.resumo().isBlank()) {
+                texto.append(" resumo=\"").append(escapar(encontro.resumo())).append('"');
             }
             texto.append(">\n");
             if (doEncontro.isEmpty()) {

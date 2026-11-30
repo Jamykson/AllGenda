@@ -56,6 +56,16 @@ public abstract class Encontro implements Serializable {
     @OneToMany(mappedBy = "encontro", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<ImagemEncontro> imagens = new ArrayList<>();
 
+    // Gancho: descrição curta do encontro para o assistente e as telas (no AllGenda, o tópico da aula).
+    // O padrão é um texto vazio, porque o núcleo não sabe o que descreve um encontro.
+    public String resumo() {
+        return "";
+    }
+
+    // Gancho (Template Method): valida os atributos que só a subclasse tem; ver Grupo.validarAplicacao().
+    public void validarAplicacao() {
+    }
+
     public UUID getId() {
         return id;
     }

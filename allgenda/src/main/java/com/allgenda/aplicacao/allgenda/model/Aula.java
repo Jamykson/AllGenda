@@ -9,4 +9,10 @@ import jakarta.persistence.Table;
 @Entity
 @Table(name = "aulas")
 public class Aula extends Encontro {
+
+    // o resumo da aula é o tópico
+    @Override
+    public String resumo() {
+        return getTopico();
+    }
 }

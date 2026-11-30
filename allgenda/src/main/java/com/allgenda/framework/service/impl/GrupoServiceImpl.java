@@ -65,6 +65,7 @@ public class GrupoServiceImpl implements GrupoService {
         }
         grupo.setNome(grupo.getNome().trim());
         grupo.setDescricao(normalizarDescricao(grupo.getDescricao()));
+        grupo.validarAplicacao();                                         // 400, o que é só da subclasse
 
         // quem cria o grupo é o dono, com a participação já aceita
         Participacao participacao = new Participacao();

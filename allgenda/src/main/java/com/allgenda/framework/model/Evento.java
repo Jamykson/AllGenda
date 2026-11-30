@@ -36,6 +36,10 @@ public abstract class Evento {
     @JoinColumn(name = "grupo_id", nullable = false)
     private Grupo grupo;
 
+    // Gancho (Template Method): valida os atributos que só a subclasse tem; ver Grupo.validarAplicacao().
+    public void validarAplicacao() {
+    }
+
     public UUID getId() {
         return id;
     }

@@ -50,6 +50,18 @@ public abstract class Grupo implements Serializable {
     @OneToMany(mappedBy = "grupo")
     private List<Participacao> participacoes = new ArrayList<>();
 
+    // Gancho: como o grupo aparece em textos (assistente, recomendações). O padrão é o nome; a subclasse pode
+    // sobrescrever (no AllGenda, a Disciplina junta o código e o nome).
+    public String rotulo() {
+        return nome;
+    }
+
+    // Gancho (Template Method): valida os atributos que só a subclasse tem. O núcleo chama este método ao criar
+    // e ao editar, depois de validar o que é comum, e a subclasse lança RequisicaoInvalidaException (400) se
+    // algo estiver inválido. O padrão não valida nada.
+    public void validarAplicacao() {
+    }
+
     public UUID getId() {
         return id;
     }

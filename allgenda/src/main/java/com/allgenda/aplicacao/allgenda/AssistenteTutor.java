@@ -18,11 +18,11 @@ public class AssistenteTutor implements ComportamentoDoAssistente {
     @Override
     public String instrucoes(Grupo disciplina, Encontro aulaEmDestaque) {
         StringBuilder texto = new StringBuilder("Você é o assistente de estudos do AllGenda e ajuda um aluno a estudar a disciplina de ")
-                .append(disciplina.getNome()).append('.');
+                .append(disciplina.rotulo()).append('.');
         if (aulaEmDestaque != null) {
-            String topico = aulaEmDestaque.getTopico() == null || aulaEmDestaque.getTopico().isBlank()
-                    ? "" : " (" + aulaEmDestaque.getTopico() + ")";
-            texto.append("\n\nO aluno está na página da aula de ").append(aulaEmDestaque.getData().format(DATA)).append(topico)
+            String resumo = aulaEmDestaque.resumo() == null || aulaEmDestaque.resumo().isBlank()
+                    ? "" : " (" + aulaEmDestaque.resumo() + ")";
+            texto.append("\n\nO aluno está na página da aula de ").append(aulaEmDestaque.getData().format(DATA)).append(resumo)
                     .append(". Quando a pergunta não disser de qual aula fala, considere essa aula primeiro, mas use o ")
                     .append("material de toda a disciplina quando ajudar.");
         }

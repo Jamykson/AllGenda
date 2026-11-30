@@ -58,6 +58,7 @@ public class EncontroServiceImpl implements EncontroService {
         if (encontro.getTopico() == null || encontro.getTopico().isBlank()) {
             throw new RequisicaoInvalidaException("O tópico do encontro é obrigatório.");
         }
+        encontro.validarAplicacao();                                      // 400, o que é só da subclasse
 
         Grupo grupo = grupoRepository.findById(grupoId)
                 .orElseThrow(() -> new GrupoNaoEncontradoException(grupoId));   // 404

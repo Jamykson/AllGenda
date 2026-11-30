@@ -44,6 +44,7 @@ public class EventoServiceImpl implements EventoService {
         if (evento.getData() == null) {
             throw new RequisicaoInvalidaException("A data do evento é obrigatória.");
         }
+        evento.validarAplicacao();                                        // 400, o que é só da subclasse
 
         Grupo grupo = grupos.findById(grupoId)
                 .orElseThrow(() -> new GrupoNaoEncontradoException(grupoId));  // 404
