@@ -49,7 +49,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
-class AssistenteServiceImplTest {
+class AssistenteBaseTest {
 
     @Mock private EncontroRepository encontroRepository;
     @Mock private GrupoRepository grupoRepository;
@@ -89,15 +89,15 @@ class AssistenteServiceImplTest {
         SecurityContextHolder.clearContext();
     }
 
-    private AssistenteServiceImpl service(int maximoImagens, LimitePerguntasAssistente limite) {
+    private AssistenteTutor service(int maximoImagens, LimitePerguntasAssistente limite) {
         return service(maximoImagens, 200_000, limite);
     }
 
-    private AssistenteServiceImpl service(int maximoImagens, int maximoCaracteres, LimitePerguntasAssistente limite) {
+    private AssistenteTutor service(int maximoImagens, int maximoCaracteres, LimitePerguntasAssistente limite) {
         UsuarioAutenticado usuarioAutenticado = new UsuarioAutenticado(usuarioRepository);
-        return new AssistenteServiceImpl(encontroRepository, grupoRepository, anotacaoRepository, imagemEncontroRepository,
+        return new AssistenteTutor(encontroRepository, grupoRepository, anotacaoRepository, imagemEncontroRepository,
                 new AcessoAoGrupo(participacaoRepository, usuarioAutenticado), armazenamento, new ReducaoDeImagem(),
-                modelo, limite, usuarioAutenticado, new AssistenteTutor(), maximoImagens, maximoCaracteres);
+                modelo, limite, usuarioAutenticado, maximoImagens, maximoCaracteres);
     }
 
     private void participanteDeAulaComImagens(ImagemEncontro... imagens) {
@@ -190,7 +190,7 @@ class AssistenteServiceImplTest {
     @Test
     void passarDoLimitePorHoraDa429() {
         participanteDeAulaComImagens();
-        AssistenteServiceImpl service = service(20, new LimitePerguntasAssistente(2));
+        AssistenteTutor service = service(20, new LimitePerguntasAssistente(2));
 
         service.prepararDoEncontro(aulaId, pergunta("Uma", null));
         service.prepararDoEncontro(aulaId, pergunta("Duas", null));
