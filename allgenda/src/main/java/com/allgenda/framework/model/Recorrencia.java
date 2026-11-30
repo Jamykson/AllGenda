@@ -1,7 +1,10 @@
 package com.allgenda.framework.model;
 
 import java.io.Serializable;
+import java.time.DayOfWeek;
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
+import java.time.temporal.TemporalAdjusters;
 import java.util.EnumSet;
 import java.util.Set;
 import java.util.UUID;
@@ -58,6 +61,25 @@ public class Recorrencia implements Serializable {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 10)
     private FrequenciaRecorrencia frequencia = FrequenciaRecorrencia.SEMANAL;
+
+    // Diz se a recorrência tem encontro na data: ela precisa estar no período, cair num dos dias da semana e,
+    // na frequência QUINZENAL, estar numa semana "sim" (as semanas, de domingo a sábado, são contadas a
+    // partir da semana da data de início, e só as de número par têm encontro). É a mesma regra de
+    // frontend/app/utils/recorrencia.ts; o encontro só passa a existir no banco quando o dono o cria.
+    public boolean ocorreEm(LocalDate data) {
+        if (data == null || dataInicio == null || dataFim == null || data.isBefore(dataInicio) || data.isAfter(dataFim)) {
+            return false;
+        }
+        DiaSemana dia = DiaSemana.values()[data.getDayOfWeek().getValue() % 7]; // domingo = 0
+        if (!diasSemana.contains(dia)) {
+            return false;
+        }
+        if (frequencia != FrequenciaRecorrencia.QUINZENAL) {
+            return true;
+        }
+        LocalDate domingoDoInicio = dataInicio.with(TemporalAdjusters.previousOrSame(DayOfWeek.SUNDAY));
+        return (ChronoUnit.DAYS.between(domingoDoInicio, data) / 7) % 2 == 0;
+    }
 
     public UUID getId() {
         return id;
