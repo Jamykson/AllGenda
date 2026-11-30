@@ -13,7 +13,6 @@ import com.allgenda.framework.model.Usuario;
 import com.allgenda.framework.repository.AnotacaoRepository;
 import com.allgenda.framework.repository.ImagemAnotacaoRepository;
 import com.allgenda.framework.acesso.AcessoAoGrupo;
-import com.allgenda.framework.acesso.Acao;
 import com.allgenda.framework.service.ArmazenamentoService;
 import com.allgenda.framework.service.ImagemArquivo;
 import com.allgenda.framework.service.RecebimentoImagem;
@@ -227,7 +226,7 @@ class ImagemAnotacaoServiceImplTest {
         UUID imagemId = UUID.randomUUID();
         anotacaoExiste();
         doThrow(new AcessoNegadoException("sem acesso"))
-                .when(acessoAoGrupo).exigir(eq(Acao.VER_CONTEUDO), any(), anyString());
+                .when(acessoAoGrupo).exigirParticipanteAceito(any(), anyString());
 
         assertThatThrownBy(() -> service.carregar(anotacaoId, imagemId))
                 .isInstanceOf(AcessoNegadoException.class);

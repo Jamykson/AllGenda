@@ -3,8 +3,6 @@ package com.allgenda.framework.model;
 import jakarta.persistence.*;
 import java.util.UUID;
 
-import com.allgenda.framework.acesso.Papel;
-import com.allgenda.framework.acesso.PapelConverter;
 
 @Entity
 @Table(name = "participacoes", uniqueConstraints = @UniqueConstraint(
@@ -22,10 +20,9 @@ public class Participacao {
     @JoinColumn(name = "grupo_id", nullable = false)
     private Grupo grupo;
 
-    // o papel é definido pela aplicação; no banco fica o código (ex.: "DONO"), como quando era um enum
-    @Convert(converter = PapelConverter.class)
+    @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    private Papel papel;
+    private PapelParticipacao papel;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
@@ -51,11 +48,11 @@ public class Participacao {
         this.grupo = grupo;
     }
 
-    public Papel getPapel() {
+    public PapelParticipacao getPapel() {
         return papel;
     }
 
-    public void setPapel(Papel papel) {
+    public void setPapel(PapelParticipacao papel) {
         this.papel = papel;
     }
 

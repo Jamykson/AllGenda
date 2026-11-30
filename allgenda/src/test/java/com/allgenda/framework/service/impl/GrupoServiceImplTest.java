@@ -1,5 +1,6 @@
 package com.allgenda.framework.service.impl;
 
+import com.allgenda.framework.model.PapelParticipacao;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -33,8 +34,7 @@ import com.allgenda.framework.repository.RecorrenciaRepository;
 import com.allgenda.framework.repository.ImagemAnotacaoRepository;
 import com.allgenda.framework.repository.ImagemEncontroRepository;
 import com.allgenda.framework.acesso.AcessoAoGrupo;
-import com.allgenda.framework.acesso.Acao;
-import com.allgenda.framework.acesso.PoliticaDeTeste;
+import com.allgenda.framework.acesso.ParticipacaoDeTeste;
 import com.allgenda.framework.service.ArmazenamentoService;
 import com.allgenda.aplicacao.allgenda.FabricaDeDisciplina;
 import com.allgenda.framework.extensao.DadosDoGrupo;
@@ -69,7 +69,7 @@ class GrupoServiceImplTest {
         // o tipo vem da aplicação; aqui basta a fábrica de disciplina do AllGenda
         RegistroDeTipos registro = new RegistroDeTipos();
         registro.registrar(new FabricaDeDisciplina());
-        service = new GrupoServiceImpl(repository, participacaoRepository, recorrenciaRepository, imagemRepository, imagemEncontroRepository, new RemocaoArquivos(armazenamento), usuarioAutenticado, acessoAoGrupo, PoliticaDeTeste.politica(), registro);
+        service = new GrupoServiceImpl(repository, participacaoRepository, recorrenciaRepository, imagemRepository, imagemEncontroRepository, new RemocaoArquivos(armazenamento), usuarioAutenticado, acessoAoGrupo, registro);
     }
 
     @Test
@@ -118,7 +118,7 @@ class GrupoServiceImplTest {
         verify(participacaoRepository).save(any(com.allgenda.framework.model.Participacao.class));
         assertThat(captor.getValue().getParticipacoes()).singleElement().satisfies(p -> {
             assertThat(p.getUsuario()).isSameAs(usuario);
-            assertThat(p.getPapel()).isEqualTo(PoliticaDeTeste.DONO);
+            assertThat(p.getPapel()).isEqualTo(PapelParticipacao.DONO);
             assertThat(p.getStatus()).isEqualTo(StatusParticipacao.ACEITO);
         });
     }
@@ -143,7 +143,7 @@ class GrupoServiceImplTest {
         var id = java.util.UUID.randomUUID();
         when(repository.findById(id)).thenReturn(java.util.Optional.of(new Disciplina()));
         doThrow(new AcessoNegadoException("Você não tem permissão para excluir o grupo."))
-            .when(acessoAoGrupo).exigir(Acao.EXCLUIR_GRUPO, id, "Você não tem permissão para excluir o grupo.");
+            .when(acessoAoGrupo).exigirDono(id, "Você não tem permissão para excluir o grupo.");
 
         assertThatThrownBy(() -> service.excluir(id)).isInstanceOf(AcessoNegadoException.class);
 
@@ -156,7 +156,7 @@ class GrupoServiceImplTest {
         var id = java.util.UUID.randomUUID();
         when(repository.findById(id)).thenReturn(java.util.Optional.of(new Disciplina()));
         doThrow(new AcessoNegadoException("Somente participantes do grupo têm acesso a ele."))
-            .when(acessoAoGrupo).exigir(Acao.VER_CONTEUDO, id, "Somente participantes do grupo têm acesso a ele.");
+            .when(acessoAoGrupo).exigirParticipanteAceito(id, "Somente participantes do grupo têm acesso a ele.");
 
         assertThatThrownBy(() -> service.buscarPorId(id)).isInstanceOf(AcessoNegadoException.class);
     }

@@ -16,7 +16,6 @@ import com.allgenda.framework.model.Recorrencia;
 import com.allgenda.framework.repository.GrupoRepository;
 import com.allgenda.framework.repository.RecorrenciaRepository;
 import com.allgenda.framework.acesso.AcessoAoGrupo;
-import com.allgenda.framework.acesso.Acao;
 import com.allgenda.framework.service.DadosDaRecorrencia;
 import com.allgenda.framework.service.RecorrenciaService;
 import com.allgenda.framework.service.UsuarioAutenticado;
@@ -44,7 +43,7 @@ public class RecorrenciaServiceImpl implements RecorrenciaService {
     @Transactional(readOnly = true)
     public Recorrencia buscar(UUID grupoId) {
         exigirGrupo(grupoId);                                        // 404
-        acesso.exigir(Acao.VER_CONTEUDO, grupoId, "Somente participantes do grupo têm acesso a ele."); // 403
+        acesso.exigirParticipanteAceito(grupoId, "Somente participantes do grupo têm acesso a ele."); // 403
         return repository.findByGrupoId(grupoId)
                 .orElseThrow(() -> new RecorrenciaNaoEncontradaException(grupoId));   // 404
     }
@@ -60,7 +59,7 @@ public class RecorrenciaServiceImpl implements RecorrenciaService {
     @Transactional
     public Recorrencia salvar(UUID grupoId, DadosDaRecorrencia dto) {
         Grupo grupo = exigirGrupo(grupoId);                // 404
-        acesso.exigir(Acao.DEFINIR_RECORRENCIA, grupoId, "Você não tem permissão para definir a recorrência do grupo.");   // 403
+        acesso.exigirDono(grupoId, "Você não tem permissão para definir a recorrência do grupo.");   // 403
         validar(dto);                                                          // 400
 
         Recorrencia recorrencia = repository.findByGrupoId(grupoId).orElseGet(() -> {
@@ -81,7 +80,7 @@ public class RecorrenciaServiceImpl implements RecorrenciaService {
     @Transactional
     public void remover(UUID grupoId) {
         exigirGrupo(grupoId);                                        // 404
-        acesso.exigir(Acao.DEFINIR_RECORRENCIA, grupoId, "Você não tem permissão para remover a recorrência do grupo.");   // 403
+        acesso.exigirDono(grupoId, "Você não tem permissão para remover a recorrência do grupo.");   // 403
         Recorrencia recorrencia = repository.findByGrupoId(grupoId)
                 .orElseThrow(() -> new RecorrenciaNaoEncontradaException(grupoId));    // 404
         // os encontros já cadastrados (com anotações) continuam; só a regra que gera as próximas some

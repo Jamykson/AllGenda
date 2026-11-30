@@ -1,7 +1,8 @@
 package com.allgenda.aplicacao.allgenda;
 
+import com.allgenda.framework.model.PapelParticipacao;
 import com.allgenda.framework.dto.request.UsuarioRequestDTO;
-import com.allgenda.aplicacao.allgenda.model.PapelAllGenda;
+
 import com.allgenda.framework.model.*;
 import com.allgenda.aplicacao.allgenda.model.*;
 import com.allgenda.framework.repository.*;
@@ -74,7 +75,7 @@ class ColaboracaoAceiteIntegrationTest {
         Participacao participacao = new Participacao();
         participacao.setUsuario(usuario);
         participacao.setGrupo(disciplina);
-        participacao.setPapel(PapelAllGenda.MEMBRO);
+        participacao.setPapel(PapelParticipacao.MEMBRO);
         participacao.setStatus(StatusParticipacao.PENDENTE);
         participacao = participacoes.saveAndFlush(participacao);
         UUID participacaoId = participacao.getId();

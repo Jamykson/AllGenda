@@ -1,11 +1,12 @@
 package com.allgenda.aplicacao.allgenda;
 
+import com.allgenda.framework.model.PapelParticipacao;
 import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import com.allgenda.framework.dto.request.LoginRequestDTO;
 import com.allgenda.framework.dto.request.UsuarioRequestDTO;
-import com.allgenda.aplicacao.allgenda.model.PapelAllGenda;
+
 import com.allgenda.framework.model.*;
 import com.allgenda.aplicacao.allgenda.model.*;
 import com.allgenda.framework.repository.*;
@@ -108,7 +109,7 @@ class AuthIntegrationTest {
         var participacao = new Participacao();
         participacao.setUsuario(usuario);
         participacao.setGrupo(disciplina);
-        participacao.setPapel(PapelAllGenda.MEMBRO);
+        participacao.setPapel(PapelParticipacao.MEMBRO);
         participacao.setStatus(StatusParticipacao.PENDENTE);
         participacoes.saveAndFlush(participacao);
         assertThat(participacoes.findByUsuarioIdAndGrupoId(usuario.getId(), disciplina.getId())).isPresent();

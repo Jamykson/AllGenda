@@ -12,7 +12,6 @@ import com.allgenda.framework.repository.GrupoRepository;
 import com.allgenda.framework.repository.ParticipacaoRepository;
 import com.allgenda.framework.repository.TagRepository;
 import com.allgenda.framework.acesso.AcessoAoGrupo;
-import com.allgenda.framework.acesso.Acao;
 import com.allgenda.framework.service.TagService;
 import com.allgenda.framework.service.UsuarioAutenticado;
 import org.springframework.stereotype.Service;
@@ -98,7 +97,7 @@ public class TagServiceImpl implements TagService {
             if (!grupoRepository.existsById(grupoId)) {
                 throw new GrupoNaoEncontradoException(grupoId);
             }
-            acesso.exigir(Acao.VER_CONTEUDO, grupoId, SEM_ACESSO);
+            acesso.exigirParticipanteAceito(grupoId, SEM_ACESSO);
             grupos = List.of(grupoId);
         }
         else {
@@ -155,7 +154,7 @@ public class TagServiceImpl implements TagService {
         Tag tag = repository.findById(tagId)
             .orElseThrow(() -> new TagNaoEncontradaException(tagId));
         // renomear e excluir tags fazem parte de anotar
-        acesso.exigir(Acao.CRIAR_ANOTACAO, tag.getGrupo().getId(), SEM_ACESSO);
+        acesso.exigirParticipanteAceito(tag.getGrupo().getId(), SEM_ACESSO);
         return tag;
     }
 

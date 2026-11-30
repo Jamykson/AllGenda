@@ -10,11 +10,10 @@ import org.springframework.transaction.annotation.Transactional;
 import com.allgenda.framework.exception.GrupoNaoEncontradoException;
 import com.allgenda.framework.exception.RequisicaoInvalidaException;
 import com.allgenda.framework.acesso.AcessoAoGrupo;
-import com.allgenda.framework.acesso.Acao;
-import com.allgenda.framework.acesso.PoliticaDeAcesso;
 import com.allgenda.framework.extensao.DadosDoGrupo;
 import com.allgenda.framework.extensao.RegistroDeTipos;
 import com.allgenda.framework.model.Grupo;
+import com.allgenda.framework.model.PapelParticipacao;
 import com.allgenda.framework.model.Participacao;
 import com.allgenda.framework.model.StatusParticipacao;
 import com.allgenda.framework.repository.GrupoRepository;
@@ -39,7 +38,6 @@ public class GrupoServiceImpl implements GrupoService {
     private final RemocaoArquivos remocaoArquivos;
     private final UsuarioAutenticado usuarioAutenticado;
     private final AcessoAoGrupo acesso;
-    private final PoliticaDeAcesso politica;
     private final RegistroDeTipos registro;
 
     public GrupoServiceImpl(GrupoRepository repository,
@@ -50,7 +48,6 @@ public class GrupoServiceImpl implements GrupoService {
                             RemocaoArquivos remocaoArquivos,
                             UsuarioAutenticado usuarioAutenticado,
                             AcessoAoGrupo acesso,
-                            PoliticaDeAcesso politica,
                             RegistroDeTipos registro) {
         this.repository = repository;
         this.participacaoRepository = participacaoRepository;
@@ -60,7 +57,6 @@ public class GrupoServiceImpl implements GrupoService {
         this.remocaoArquivos = remocaoArquivos;
         this.usuarioAutenticado = usuarioAutenticado;
         this.acesso = acesso;
-        this.politica = politica;
         this.registro = registro;
     }
 
@@ -79,10 +75,10 @@ public class GrupoServiceImpl implements GrupoService {
         grupo.setNome(nome);
         grupo.setDescricao(descricao);
 
-        // quem cria o grupo recebe o papel de criador definido pela política, com a participação já aceita
+        // quem cria o grupo é o dono, com a participação já aceita
         Participacao participacao = new Participacao();
         participacao.setUsuario(usuarioAutenticado.obter());
-        participacao.setPapel(politica.papelDoCriador());
+        participacao.setPapel(PapelParticipacao.DONO);
         participacao.setStatus(StatusParticipacao.ACEITO);
         Grupo salvo = repository.save(grupo);
         salvo.addParticipacao(participacao);
@@ -107,7 +103,7 @@ public class GrupoServiceImpl implements GrupoService {
     public Grupo buscarPorId(UUID id) {
         Grupo grupo = repository.findById(id)
             .orElseThrow(() -> new GrupoNaoEncontradoException(id));   // 404
-        acesso.exigir(Acao.VER_CONTEUDO, id, "Somente participantes do grupo têm acesso a ele."); // 403
+        acesso.exigirParticipanteAceito(id, "Somente participantes do grupo têm acesso a ele."); // 403
         return grupo;
     }
 
@@ -116,7 +112,7 @@ public class GrupoServiceImpl implements GrupoService {
     public Grupo atualizarDescricao(UUID id, String descricao) {
         Grupo grupo = repository.findById(id)
             .orElseThrow(() -> new GrupoNaoEncontradoException(id));       // 404
-        acesso.exigir(Acao.EDITAR_GRUPO, id, "Você não tem permissão para editar o grupo.");       // 403
+        acesso.exigirDono(id, "Você não tem permissão para editar o grupo.");       // 403
 
         grupo.setDescricao(normalizarDescricao(descricao));               // 400 se passar do limite
         return repository.save(grupo);
@@ -127,7 +123,7 @@ public class GrupoServiceImpl implements GrupoService {
     public void excluir(UUID id) {
         Grupo grupo = repository.findById(id)
             .orElseThrow(() -> new GrupoNaoEncontradoException(id));   // 404
-        acesso.exigir(Acao.EXCLUIR_GRUPO, id, "Você não tem permissão para excluir o grupo."); // 403, antes de apagar qualquer coisa
+        acesso.exigirDono(id, "Você não tem permissão para excluir o grupo."); // 403, antes de apagar qualquer coisa
 
         // a cascata grupo -> encontros -> anotações -> imagens (e encontros -> imagens avulsas) apaga os registros,
         // mas não os arquivos; as chaves são lidas antes e os arquivos só saem do disco depois que a exclusão é confirmada

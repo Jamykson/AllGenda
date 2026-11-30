@@ -6,13 +6,12 @@ import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-import com.allgenda.framework.acesso.PoliticaDeAcesso;
 import com.allgenda.framework.assistente.ComportamentoDoAssistente;
 import com.allgenda.framework.extensao.DefinicaoDaAplicacao;
 import com.allgenda.framework.extensao.RegistroDeTipos;
 
 // Liga a aplicação ao núcleo (inversão de controle): encontra a única DefinicaoDaAplicacao do contexto,
-// chama registrarTipos na inicialização e expõe a política e o comportamento do assistente dela como beans
+// chama registrarTipos na inicialização e expõe o comportamento do assistente dela como bean
 // que os services do núcleo usam.
 @Configuration
 public class ConfiguracaoDaAplicacao {
@@ -42,11 +41,6 @@ public class ConfiguracaoDaAplicacao {
         RegistroDeTipos registro = new RegistroDeTipos();
         definicao.registrarTipos(registro);
         return registro;
-    }
-
-    @Bean
-    public PoliticaDeAcesso politicaDeAcesso() {
-        return definicao.politicaDeAcesso();
     }
 
     @Bean

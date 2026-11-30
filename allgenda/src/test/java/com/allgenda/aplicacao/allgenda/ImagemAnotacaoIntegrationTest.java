@@ -1,11 +1,12 @@
 package com.allgenda.aplicacao.allgenda;
 
+import com.allgenda.framework.model.PapelParticipacao;
 import com.allgenda.framework.dto.request.LoginRequestDTO;
 import com.allgenda.framework.dto.request.UsuarioRequestDTO;
 import com.allgenda.framework.model.Anotacao;
 import com.allgenda.aplicacao.allgenda.model.Aula;
 import com.allgenda.aplicacao.allgenda.model.Disciplina;
-import com.allgenda.aplicacao.allgenda.model.PapelAllGenda;
+
 import com.allgenda.framework.model.Participacao;
 import com.allgenda.framework.model.StatusParticipacao;
 import com.allgenda.framework.repository.AnotacaoRepository;
@@ -89,7 +90,7 @@ class ImagemAnotacaoIntegrationTest {
         disciplina.setNome("PDS");
         var participacao = new Participacao();
         participacao.setUsuario(usuarios.findById(autor.id()).orElseThrow());
-        participacao.setPapel(PapelAllGenda.DONO);
+        participacao.setPapel(PapelParticipacao.DONO);
         participacao.setStatus(StatusParticipacao.ACEITO);
         disciplina.addParticipacao(participacao);
         disciplina = disciplinas.save(disciplina);
@@ -174,7 +175,7 @@ class ImagemAnotacaoIntegrationTest {
         var membro = new Participacao();
         membro.setUsuario(usuarios.findById(colegaId).orElseThrow());
         membro.setGrupo(disciplinas.findById(disciplinaId).orElseThrow());
-        membro.setPapel(PapelAllGenda.MEMBRO);
+        membro.setPapel(PapelParticipacao.MEMBRO);
         membro.setStatus(StatusParticipacao.ACEITO);
         participacoes.save(membro);
 

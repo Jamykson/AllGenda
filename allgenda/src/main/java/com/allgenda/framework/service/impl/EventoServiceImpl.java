@@ -3,7 +3,6 @@ package com.allgenda.framework.service.impl;
 import com.allgenda.framework.exception.GrupoNaoEncontradoException;
 import com.allgenda.framework.exception.RequisicaoInvalidaException;
 import com.allgenda.framework.acesso.AcessoAoGrupo;
-import com.allgenda.framework.acesso.Acao;
 import com.allgenda.framework.extensao.DadosDoEvento;
 import com.allgenda.framework.extensao.FabricaDeEvento;
 import com.allgenda.framework.extensao.RegistroDeTipos;
@@ -55,7 +54,7 @@ public class EventoServiceImpl implements EventoService {
 
         Grupo grupo = grupos.findById(dados.grupoId())
                 .orElseThrow(() -> new GrupoNaoEncontradoException(dados.grupoId()));  // 404
-        acesso.exigir(Acao.CRIAR_EVENTO, grupo.getId(), SEM_ACESSO);                   // 403
+        acesso.exigirParticipanteAceito(grupo.getId(), SEM_ACESSO);                   // 403
 
         Evento evento = fabrica.criar(dados, grupo);                                    // 400 se o subtipo for inválido
         evento.setGrupo(grupo);
@@ -74,7 +73,7 @@ public class EventoServiceImpl implements EventoService {
         if (!grupos.existsById(grupoId)) {
             throw new GrupoNaoEncontradoException(grupoId);
         }
-        acesso.exigir(Acao.VER_CONTEUDO, grupoId, SEM_ACESSO);
+        acesso.exigirParticipanteAceito(grupoId, SEM_ACESSO);
         return eventos.findByGrupoIdOrderByDataAscIdAsc(grupoId);
     }
 }

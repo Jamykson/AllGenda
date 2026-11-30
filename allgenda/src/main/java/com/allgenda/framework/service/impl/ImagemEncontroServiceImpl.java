@@ -15,7 +15,6 @@ import com.allgenda.framework.service.RecebimentoImagem;
 import com.allgenda.framework.service.RecebimentoImagem.ImagemRecebida;
 import com.allgenda.framework.service.RemocaoArquivos;
 import com.allgenda.framework.acesso.AcessoAoGrupo;
-import com.allgenda.framework.acesso.Acao;
 import com.allgenda.framework.service.UsuarioAutenticado;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -61,7 +60,7 @@ public class ImagemEncontroServiceImpl implements ImagemEncontroService {
     @Transactional
     public ImagemEncontro adicionar(UUID encontroId, MultipartFile arquivo, String legenda) {
         Encontro encontro = buscarEncontro(encontroId);
-        exigir(Acao.CRIAR_ANOTACAO, encontro);
+        exigirParticipante(encontro);
         String legendaNormalizada = normalizarLegenda(legenda); // antes de gravar o arquivo
 
         ImagemRecebida recebida = recebimento.receber(arquivo);
@@ -83,14 +82,14 @@ public class ImagemEncontroServiceImpl implements ImagemEncontroService {
     @Override
     @Transactional(readOnly = true)
     public List<ImagemEncontro> listarPorEncontro(UUID encontroId) {
-        exigir(Acao.VER_CONTEUDO, buscarEncontro(encontroId));
+        exigirParticipante(buscarEncontro(encontroId));
         return imagemRepository.findByEncontroIdOrderByPosicaoAscDataCriacaoAsc(encontroId);
     }
 
     @Override
     @Transactional
     public List<ImagemEncontro> reordenar(UUID encontroId, List<UUID> ids) {
-        exigir(Acao.CRIAR_ANOTACAO, buscarEncontro(encontroId)); // reordenar a galeria faz parte de anotar
+        exigirParticipante(buscarEncontro(encontroId)); // reordenar a galeria faz parte de anotar
         List<ImagemEncontro> imagens = imagemRepository.findByEncontroIdOrderByPosicaoAscDataCriacaoAsc(encontroId);
 
         // a lista precisa ter cada imagem do encontro exatamente uma vez; outra combinação provavelmente
@@ -109,7 +108,7 @@ public class ImagemEncontroServiceImpl implements ImagemEncontroService {
     @Override
     @Transactional(readOnly = true)
     public ImagemArquivo carregar(UUID encontroId, UUID imagemId) {
-        exigir(Acao.VER_CONTEUDO, buscarEncontro(encontroId));
+        exigirParticipante(buscarEncontro(encontroId));
         ImagemEncontro imagem = buscarImagem(encontroId, imagemId);
         return armazenamento.carregar(imagem.getChaveArmazenamento())
                 .map(conteudo -> new ImagemArquivo(conteudo, imagem.getContentType(), imagem.getNomeOriginal()))
@@ -153,8 +152,8 @@ public class ImagemEncontroServiceImpl implements ImagemEncontroService {
         }
     }
 
-    private void exigir(Acao acao, Encontro encontro) {
-        acesso.exigir(acao, encontro.getGrupo().getId(), "Somente participantes do grupo acessam as imagens dos encontros.");
+    private void exigirParticipante(Encontro encontro) {
+        acesso.exigirParticipanteAceito(encontro.getGrupo().getId(), "Somente participantes do grupo acessam as imagens dos encontros.");
     }
 
     // legenda em branco vira null; o limite acompanha a coluna legenda de ImagemEncontro

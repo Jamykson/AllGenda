@@ -10,6 +10,6 @@ public record ConviteResponseDTO(
     String disciplinaNome,
     UUID usuarioId,
     String usuarioNome,
-    String papel, // código do papel: "MEMBRO" para convites
+    String papel, // nome do papel: "MEMBRO" para convites
     StatusParticipacao status
 ) {}

@@ -4,7 +4,6 @@ import com.allgenda.framework.exception.EncontroNaoEncontradoException;
 import com.allgenda.framework.exception.GrupoNaoEncontradoException;
 import com.allgenda.framework.exception.RequisicaoInvalidaException;
 import com.allgenda.framework.acesso.AcessoAoGrupo;
-import com.allgenda.framework.acesso.Acao;
 import com.allgenda.framework.extensao.DadosDoEncontro;
 import com.allgenda.framework.extensao.FabricaDeEncontro;
 import com.allgenda.framework.extensao.RegistroDeTipos;
@@ -70,7 +69,7 @@ public class EncontroServiceImpl implements EncontroService {
 
         Grupo grupo = grupoRepository.findById(dados.grupoId())
                 .orElseThrow(() -> new GrupoNaoEncontradoException(dados.grupoId()));   // 404
-        acesso.exigir(Acao.CRIAR_ENCONTRO, grupo.getId(), "Você não tem permissão para criar encontros neste grupo."); // 403
+        acesso.exigirParticipanteAceito(grupo.getId(), "Você não tem permissão para criar encontros neste grupo."); // 403
 
         Encontro encontro = fabrica.criar(dados, grupo);
         encontro.setData(dados.data());
@@ -86,7 +85,7 @@ public class EncontroServiceImpl implements EncontroService {
         if (!grupoRepository.existsById(grupoId)) {                // 404
             throw new GrupoNaoEncontradoException(grupoId);
         }
-        acesso.exigir(Acao.VER_CONTEUDO, grupoId, SEM_ACESSO);    // 403
+        acesso.exigirParticipanteAceito(grupoId, SEM_ACESSO);    // 403
         return encontroRepository.findByGrupoId(grupoId);
     }
 
@@ -94,7 +93,7 @@ public class EncontroServiceImpl implements EncontroService {
     @Transactional(readOnly = true)
     public Encontro buscarPorId(UUID id) {
         Encontro encontro = buscar(id);                                           // 404
-        acesso.exigir(Acao.VER_CONTEUDO, encontro.getGrupo().getId(), SEM_ACESSO);  // 403
+        acesso.exigirParticipanteAceito(encontro.getGrupo().getId(), SEM_ACESSO);  // 403
         return encontro;
     }
 
@@ -103,10 +102,10 @@ public class EncontroServiceImpl implements EncontroService {
     public Encontro atualizar(UUID id, AtualizacaoDeEncontro atualizacao) {
         Encontro encontro = buscar(id);                                           // 404
         UUID grupoId = encontro.getGrupo().getId();
-        acesso.exigir(Acao.EDITAR_ENCONTRO, grupoId, "Você não tem permissão para editar o encontro.");  // 403
+        acesso.exigirDono(grupoId, "Você não tem permissão para editar o encontro.");  // 403
         // o mesmo PATCH também cancela ou reativa o encontro, que é uma ação à parte na política
         if (atualizacao != null && atualizacao.cancelada() != null) {
-            acesso.exigir(Acao.CANCELAR_ENCONTRO, grupoId, "Você não tem permissão para cancelar o encontro.");
+            acesso.exigirDono(grupoId, "Você não tem permissão para cancelar o encontro.");
         }
 
         if (atualizacao == null) {
@@ -131,7 +130,7 @@ public class EncontroServiceImpl implements EncontroService {
     @Transactional
     public void excluir(UUID id) {
         Encontro encontro = buscar(id);                                           // 404
-        acesso.exigir(Acao.EXCLUIR_ENCONTRO, encontro.getGrupo().getId(), "Você não tem permissão para excluir o encontro."); // 403, antes de apagar qualquer coisa
+        acesso.exigirDono(encontro.getGrupo().getId(), "Você não tem permissão para excluir o encontro."); // 403, antes de apagar qualquer coisa
 
         // a cascata encontro -> anotações -> imagens (e encontro -> imagens avulsas) apaga os registros, mas não os
         // arquivos; as chaves são lidas antes e os arquivos só saem do disco depois que a exclusão é confirmada

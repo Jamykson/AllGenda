@@ -5,8 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 
-import com.allgenda.framework.acesso.PoliticaDeAcesso;
-import com.allgenda.framework.acesso.PoliticaDeTeste;
+import com.allgenda.framework.acesso.ParticipacaoDeTeste;
 import com.allgenda.framework.assistente.ComportamentoDoAssistente;
 import com.allgenda.framework.extensao.DadosDoGrupo;
 import com.allgenda.framework.extensao.DefinicaoDaAplicacao;
@@ -49,11 +48,6 @@ class ConfiguracaoDaAplicacaoTest {
             }
 
             @Override
-            public PoliticaDeAcesso politicaDeAcesso() {
-                return PoliticaDeTeste.politica();
-            }
-
-            @Override
             public ComportamentoDoAssistente comportamentoDoAssistente() {
                 return (grupo, destaque) -> "Você ajuda o clube " + grupo.getNome() + ".";
             }
@@ -66,7 +60,6 @@ class ConfiguracaoDaAplicacaoTest {
                 .run(ctx -> {
                     assertThat(ctx).hasNotFailed();
                     assertThat(ctx.getBean(RegistroDeTipos.class).fabricaDeGrupo("CLUBE")).isNotNull();
-                    assertThat(ctx).hasSingleBean(PoliticaDeAcesso.class);
                     assertThat(ctx).hasSingleBean(ComportamentoDoAssistente.class);
                 });
     }

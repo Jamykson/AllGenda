@@ -12,11 +12,12 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import com.allgenda.framework.exception.AcessoNegadoException;
+import com.allgenda.framework.model.PapelParticipacao;
 import com.allgenda.framework.model.StatusParticipacao;
 import com.allgenda.framework.repository.ParticipacaoRepository;
 import com.allgenda.framework.service.UsuarioAutenticado;
 
-// Os mesmos cenários do antigo AcessoDisciplina (participante aceito; só o dono), agora decididos pela política.
+// As duas regras fixas de acesso: participante aceito e dono.
 class AcessoAoGrupoTest {
 
     private final UUID usuarioId = UUID.randomUUID();
@@ -29,17 +30,17 @@ class AcessoAoGrupoTest {
         participacoes = mock(ParticipacaoRepository.class);
         UsuarioAutenticado autenticado = mock(UsuarioAutenticado.class);
         when(autenticado.id()).thenReturn(usuarioId);
-        acesso = new AcessoAoGrupo(participacoes, autenticado, PoliticaDeTeste.politica());
+        acesso = new AcessoAoGrupo(participacoes, autenticado);
     }
 
-    private void participa(Papel papel, StatusParticipacao status) {
+    private void participa(PapelParticipacao papel, StatusParticipacao status) {
         when(participacoes.findByUsuarioIdAndGrupoId(usuarioId, grupoId))
-                .thenReturn(Optional.of(PoliticaDeTeste.participacao(papel, status)));
+                .thenReturn(Optional.of(ParticipacaoDeTeste.participacao(papel, status)));
     }
 
     @Test
     void participanteAceitoPassa() {
-        participa(PoliticaDeTeste.MEMBRO, StatusParticipacao.ACEITO);
+        participa(PapelParticipacao.MEMBRO, StatusParticipacao.ACEITO);
         assertThatCode(() -> acesso.exigirParticipanteAceito(grupoId)).doesNotThrowAnyException();
     }
 
@@ -52,32 +53,32 @@ class AcessoAoGrupoTest {
 
     @Test
     void convitePendenteNaoDaAcesso() {
-        participa(PoliticaDeTeste.MEMBRO, StatusParticipacao.PENDENTE);
-        assertThatThrownBy(() -> acesso.exigir(Acao.VER_CONTEUDO, grupoId)).isInstanceOf(AcessoNegadoException.class);
+        participa(PapelParticipacao.MEMBRO, StatusParticipacao.PENDENTE);
+        assertThatThrownBy(() -> acesso.exigirParticipanteAceito(grupoId)).isInstanceOf(AcessoNegadoException.class);
     }
 
     @Test
-    void donoAceitoPassaNasAcoesDoDono() {
-        participa(PoliticaDeTeste.DONO, StatusParticipacao.ACEITO);
-        assertThatCode(() -> acesso.exigir(Acao.EDITAR_GRUPO, grupoId)).doesNotThrowAnyException();
+    void donoAceitoPassaNoQueExigeODono() {
+        participa(PapelParticipacao.DONO, StatusParticipacao.ACEITO);
+        assertThatCode(() -> acesso.exigirDono(grupoId)).doesNotThrowAnyException();
     }
 
     @Test
-    void membroPassaNoQueAPoliticaPermite() {
-        participa(PoliticaDeTeste.MEMBRO, StatusParticipacao.ACEITO);
-        assertThatCode(() -> acesso.exigir(Acao.CRIAR_ANOTACAO, grupoId)).doesNotThrowAnyException();
-    }
-
-    @Test
-    void membroNaoPassaNasAcoesDoDonoEOuveAMensagemPedida() {
-        participa(PoliticaDeTeste.MEMBRO, StatusParticipacao.ACEITO);
-        assertThatThrownBy(() -> acesso.exigir(Acao.EDITAR_GRUPO, grupoId, "só o dono"))
+    void membroNaoPassaNoQueExigeODonoEOuveAMensagemPedida() {
+        participa(PapelParticipacao.MEMBRO, StatusParticipacao.ACEITO);
+        assertThatThrownBy(() -> acesso.exigirDono(grupoId, "só o dono"))
                 .isInstanceOf(AcessoNegadoException.class).hasMessage("só o dono");
     }
 
     @Test
-    void semParticipacaoNaoPassaNasAcoesDoDono() {
+    void donoComConvitePendenteNaoPassa() {
+        participa(PapelParticipacao.DONO, StatusParticipacao.PENDENTE);
+        assertThatThrownBy(() -> acesso.exigirDono(grupoId)).isInstanceOf(AcessoNegadoException.class);
+    }
+
+    @Test
+    void semParticipacaoNaoPassaNoQueExigeODono() {
         when(participacoes.findByUsuarioIdAndGrupoId(usuarioId, grupoId)).thenReturn(Optional.empty());
-        assertThatThrownBy(() -> acesso.exigir(Acao.EDITAR_GRUPO, grupoId)).isInstanceOf(AcessoNegadoException.class);
+        assertThatThrownBy(() -> acesso.exigirDono(grupoId)).isInstanceOf(AcessoNegadoException.class);
     }
 }

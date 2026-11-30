@@ -22,7 +22,7 @@ import com.allgenda.framework.repository.ImagemEncontroRepository;
 import com.allgenda.framework.repository.ParticipacaoRepository;
 import com.allgenda.framework.repository.UsuarioRepository;
 import com.allgenda.framework.acesso.AcessoAoGrupo;
-import com.allgenda.framework.acesso.PoliticaDeTeste;
+import com.allgenda.framework.acesso.ParticipacaoDeTeste;
 import com.allgenda.framework.service.ArmazenamentoService;
 import com.allgenda.framework.service.ReducaoDeImagem;
 import com.allgenda.framework.service.UsuarioAutenticado;
@@ -96,13 +96,13 @@ class AssistenteServiceImplTest {
     private AssistenteServiceImpl service(int maximoImagens, int maximoCaracteres, LimitePerguntasAssistente limite) {
         UsuarioAutenticado usuarioAutenticado = new UsuarioAutenticado(usuarioRepository);
         return new AssistenteServiceImpl(encontroRepository, grupoRepository, anotacaoRepository, imagemEncontroRepository,
-                new AcessoAoGrupo(participacaoRepository, usuarioAutenticado, PoliticaDeTeste.politica()), armazenamento, new ReducaoDeImagem(),
+                new AcessoAoGrupo(participacaoRepository, usuarioAutenticado), armazenamento, new ReducaoDeImagem(),
                 modelo, limite, usuarioAutenticado, new AssistenteTutor(), maximoImagens, maximoCaracteres);
     }
 
     private void participanteDeAulaComImagens(ImagemEncontro... imagens) {
         when(encontroRepository.findById(aulaId)).thenReturn(Optional.of(aula));
-        when(participacaoRepository.findByUsuarioIdAndGrupoId(usuarioId, disciplinaId)).thenReturn(PoliticaDeTeste.membroAceito());
+        when(participacaoRepository.findByUsuarioIdAndGrupoId(usuarioId, disciplinaId)).thenReturn(ParticipacaoDeTeste.membroAceito());
         when(modelo.configurado()).thenReturn(true);
         when(encontroRepository.findByGrupoId(disciplinaId)).thenReturn(List.of(aula));
         when(anotacaoRepository.findByEncontroGrupoIdOrderByEncontroDataAscDataCriacaoAsc(disciplinaId)).thenReturn(List.of());
@@ -178,7 +178,7 @@ class AssistenteServiceImplTest {
     @Test
     void semModeloConfiguradoOAssistenteFicaIndisponivelSemGastarOLimite() {
         when(encontroRepository.findById(aulaId)).thenReturn(Optional.of(aula));
-        when(participacaoRepository.findByUsuarioIdAndGrupoId(usuarioId, disciplinaId)).thenReturn(PoliticaDeTeste.membroAceito());
+        when(participacaoRepository.findByUsuarioIdAndGrupoId(usuarioId, disciplinaId)).thenReturn(ParticipacaoDeTeste.membroAceito());
         when(modelo.configurado()).thenReturn(false);
         LimitePerguntasAssistente limite = new LimitePerguntasAssistente(1);
 
@@ -220,7 +220,7 @@ class AssistenteServiceImplTest {
 
     // três anotações de ~1100 caracteres, das quais só uma cabe no limite de 1500
     private void disciplinaComTresAnotacoes(Aula recente, Anotacao... anotacoes) {
-        when(participacaoRepository.findByUsuarioIdAndGrupoId(usuarioId, disciplinaId)).thenReturn(PoliticaDeTeste.membroAceito());
+        when(participacaoRepository.findByUsuarioIdAndGrupoId(usuarioId, disciplinaId)).thenReturn(ParticipacaoDeTeste.membroAceito());
         when(modelo.configurado()).thenReturn(true);
         when(encontroRepository.findByGrupoId(disciplinaId)).thenReturn(List.of(recente, aula));
         when(anotacaoRepository.findByEncontroGrupoIdOrderByEncontroDataAscDataCriacaoAsc(disciplinaId)).thenReturn(List.of(anotacoes));

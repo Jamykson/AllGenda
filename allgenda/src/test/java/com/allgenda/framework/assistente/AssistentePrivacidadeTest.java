@@ -21,7 +21,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import com.allgenda.framework.acesso.AcessoAoGrupo;
-import com.allgenda.framework.acesso.PoliticaDeTeste;
+import com.allgenda.framework.acesso.ParticipacaoDeTeste;
 import com.allgenda.framework.assistente.PerguntaAoAssistente.Mensagem;
 import com.allgenda.framework.assistente.PerguntaAoAssistente.Remetente;
 import com.allgenda.framework.model.Anotacao;
@@ -118,7 +118,7 @@ class AssistentePrivacidadeTest {
         SecurityContextHolder.getContext().setAuthentication(
                 new UsernamePasswordAuthenticationToken(usuarioId.toString(), null, List.of()));
         when(grupoRepository.findById(grupoId)).thenReturn(Optional.of(grupo));
-        when(participacaoRepository.findByUsuarioIdAndGrupoId(usuarioId, grupoId)).thenReturn(PoliticaDeTeste.membroAceito());
+        when(participacaoRepository.findByUsuarioIdAndGrupoId(usuarioId, grupoId)).thenReturn(ParticipacaoDeTeste.membroAceito());
         when(modelo.configurado()).thenReturn(true);
         when(encontroRepository.findByGrupoId(grupoId)).thenReturn(List.of(encontro));
         when(anotacaoRepository.findByEncontroGrupoIdOrderByEncontroDataAscDataCriacaoAsc(grupoId)).thenReturn(List.of(doGrupo, privada));
@@ -144,7 +144,7 @@ class AssistentePrivacidadeTest {
     private AssistenteServiceImpl service(ComportamentoDoAssistente comportamento) {
         UsuarioAutenticado usuarioAutenticado = new UsuarioAutenticado(usuarioRepository);
         return new AssistenteServiceImpl(encontroRepository, grupoRepository, anotacaoRepository, imagemEncontroRepository,
-                new AcessoAoGrupo(participacaoRepository, usuarioAutenticado, PoliticaDeTeste.politica()), armazenamento,
+                new AcessoAoGrupo(participacaoRepository, usuarioAutenticado), armazenamento,
                 new ReducaoDeImagem(), modelo, new LimitePerguntasAssistente(30), usuarioAutenticado, comportamento, 20, 200_000);
     }
 

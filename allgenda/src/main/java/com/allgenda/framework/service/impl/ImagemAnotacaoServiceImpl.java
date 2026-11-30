@@ -9,7 +9,6 @@ import com.allgenda.framework.model.ImagemAnotacao;
 import com.allgenda.framework.repository.AnotacaoRepository;
 import com.allgenda.framework.repository.ImagemAnotacaoRepository;
 import com.allgenda.framework.acesso.AcessoAoGrupo;
-import com.allgenda.framework.acesso.Acao;
 import com.allgenda.framework.service.ArmazenamentoService;
 import com.allgenda.framework.service.ImagemAnotacaoService;
 import com.allgenda.framework.service.ImagemArquivo;
@@ -84,7 +83,7 @@ public class ImagemAnotacaoServiceImpl implements ImagemAnotacaoService {
     @Transactional(readOnly = true)
     public ImagemArquivo carregar(UUID anotacaoId, UUID imagemId) {
         Anotacao anotacao = buscarAnotacao(anotacaoId);                       // 404
-        acesso.exigir(Acao.VER_CONTEUDO, anotacao.getEncontro().getGrupo().getId(),
+        acesso.exigirParticipanteAceito(anotacao.getEncontro().getGrupo().getId(),
                 "Somente participantes do grupo veem as imagens das anotações."); // 403
         ImagemAnotacao imagem = buscarImagem(anotacaoId, imagemId);
         return armazenamento.carregar(imagem.getChaveArmazenamento())

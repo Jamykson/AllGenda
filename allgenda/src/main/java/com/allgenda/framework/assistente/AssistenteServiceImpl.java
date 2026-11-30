@@ -5,7 +5,6 @@ import com.allgenda.framework.exception.EncontroNaoEncontradoException;
 import com.allgenda.framework.exception.GrupoNaoEncontradoException;
 import com.allgenda.framework.exception.RequisicaoInvalidaException;
 import com.allgenda.framework.acesso.AcessoAoGrupo;
-import com.allgenda.framework.acesso.Acao;
 import com.allgenda.framework.assistente.PedidoAoModelo.Bloco;
 import com.allgenda.framework.assistente.PedidoAoModelo.Texto;
 import com.allgenda.framework.assistente.PerguntaAoAssistente.Foco;
@@ -163,7 +162,7 @@ public class AssistenteServiceImpl implements AssistenteService {
     // O fluxo fixo, nesta ordem (Template Method: os dois passos variáveis são as chamadas ao comportamento).
     private PedidoAoModelo preparar(Grupo grupo, Encontro destaque, List<Mensagem> mensagens) {
         UUID grupoId = grupo.getId();
-        acesso.exigir(Acao.USAR_ASSISTENTE, grupoId, MENSAGEM_SEM_ACESSO);                    // 403
+        acesso.exigirParticipanteAceito(grupoId, MENSAGEM_SEM_ACESSO);                    // 403
         if (!modelo.configurado()) {
             throw new AssistenteIndisponivelException("O assistente não está configurado neste servidor."); // 503
         }

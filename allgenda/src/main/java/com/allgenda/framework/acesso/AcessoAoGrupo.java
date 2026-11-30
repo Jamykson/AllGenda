@@ -5,14 +5,15 @@ import java.util.UUID;
 import org.springframework.stereotype.Component;
 
 import com.allgenda.framework.exception.AcessoNegadoException;
+import com.allgenda.framework.model.PapelParticipacao;
 import com.allgenda.framework.model.Participacao;
 import com.allgenda.framework.model.StatusParticipacao;
 import com.allgenda.framework.repository.ParticipacaoRepository;
 import com.allgenda.framework.service.UsuarioAutenticado;
 
-// Responde "a pessoa logada pode fazer isto neste grupo?". A parte fixa (precisa ter participação ACEITO)
-// fica aqui; a parte variável (o papel dela permite a ação?) é perguntada à PoliticaDeAcesso da aplicação.
-// Quem chama pode passar a própria mensagem, para o 403 continuar dizendo o que a pessoa tentou fazer.
+// Responde "a pessoa logada pode fazer isto neste grupo?". As regras são fixas e são só duas: participante
+// aceito (ver, anotar, usar o assistente) e dono (todo o resto). Quem chama pode passar a própria mensagem,
+// para o 403 continuar dizendo o que a pessoa tentou fazer.
 @Component
 public class AcessoAoGrupo {
 
@@ -21,13 +22,10 @@ public class AcessoAoGrupo {
 
     private final ParticipacaoRepository participacaoRepository;
     private final UsuarioAutenticado usuarioAutenticado;
-    private final PoliticaDeAcesso politica;
 
-    public AcessoAoGrupo(ParticipacaoRepository participacaoRepository, UsuarioAutenticado usuarioAutenticado,
-                         PoliticaDeAcesso politica) {
+    public AcessoAoGrupo(ParticipacaoRepository participacaoRepository, UsuarioAutenticado usuarioAutenticado) {
         this.participacaoRepository = participacaoRepository;
         this.usuarioAutenticado = usuarioAutenticado;
-        this.politica = politica;
     }
 
     public void exigirParticipanteAceito(UUID grupoId) {
@@ -39,14 +37,14 @@ public class AcessoAoGrupo {
         participacaoAceita(grupoId, mensagem);
     }
 
-    public void exigir(Acao acao, UUID grupoId) {
-        exigir(acao, grupoId, SEM_PERMISSAO);
+    public void exigirDono(UUID grupoId) {
+        exigirDono(grupoId, SEM_PERMISSAO);
     }
 
-    // precisa ser participante aceito e ter um papel que a política deixa fazer a ação (403)
-    public void exigir(Acao acao, UUID grupoId, String mensagem) {
+    // precisa ser participante aceito e ter o papel de dono (403)
+    public void exigirDono(UUID grupoId, String mensagem) {
         Participacao participacao = participacaoAceita(grupoId, mensagem);
-        if (!politica.permite(participacao.getPapel(), acao)) {
+        if (participacao.getPapel() != PapelParticipacao.DONO) {
             throw new AcessoNegadoException(mensagem);
         }
     }
