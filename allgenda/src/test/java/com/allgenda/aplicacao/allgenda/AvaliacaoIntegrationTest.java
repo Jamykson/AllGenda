@@ -121,16 +121,16 @@ class AvaliacaoIntegrationTest {
     }
 
     @Test
-    void membroAceitoCadastraEListaAvaliacoes() throws Exception {
+    void membroAceitoListaMasSoODonoCadastraAvaliacoes() throws Exception {
         Pessoa membro = novaPessoa("Membro");
         participar(membro, disciplinas.findById(disciplinaId).orElseThrow(), PapelParticipacao.MEMBRO, StatusParticipacao.ACEITO);
 
-        cadastrar(membro, corpo(disciplinaId, "Prova do membro", "PROVA")).andExpect(status().isCreated());
+        cadastrar(membro, corpo(disciplinaId, "Prova do membro", "PROVA")).andExpect(status().isForbidden());
+        assertThat(avaliacoes.count()).isZero();
+
+        cadastrar(dono, corpo(disciplinaId, "Prova do dono", "PROVA")).andExpect(status().isCreated());
+        // o membro enxerga a avaliação que o dono cadastrou
         listar(membro, disciplinaId)
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(1));
-        // o dono enxerga a avaliação que o membro cadastrou
-        listar(dono, disciplinaId)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1));
     }

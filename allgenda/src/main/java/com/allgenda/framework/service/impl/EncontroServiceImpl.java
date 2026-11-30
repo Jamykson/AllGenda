@@ -69,7 +69,7 @@ public class EncontroServiceImpl implements EncontroService {
 
         Grupo grupo = grupoRepository.findById(dados.grupoId())
                 .orElseThrow(() -> new GrupoNaoEncontradoException(dados.grupoId()));   // 404
-        acesso.exigirParticipanteAceito(grupo.getId(), "Você não tem permissão para criar encontros neste grupo."); // 403
+        acesso.exigirDono(grupo.getId(), "Você não tem permissão para criar encontros neste grupo."); // 403
 
         Encontro encontro = fabrica.criar(dados, grupo);
         encontro.setData(dados.data());

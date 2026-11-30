@@ -54,7 +54,7 @@ public class EventoServiceImpl implements EventoService {
 
         Grupo grupo = grupos.findById(dados.grupoId())
                 .orElseThrow(() -> new GrupoNaoEncontradoException(dados.grupoId()));  // 404
-        acesso.exigirParticipanteAceito(grupo.getId(), SEM_ACESSO);                   // 403
+        acesso.exigirDono(grupo.getId(), "Você não tem permissão para criar eventos neste grupo."); // 403
 
         Evento evento = fabrica.criar(dados, grupo);                                    // 400 se o subtipo for inválido
         evento.setGrupo(grupo);

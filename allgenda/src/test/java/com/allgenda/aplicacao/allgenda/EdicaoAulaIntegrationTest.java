@@ -28,7 +28,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-// Editar, cancelar e excluir aula: só o dono; cancelar mantém a aula e as anotações; excluir apaga tudo da aula.
+// Criar, editar, cancelar e excluir aula: só o dono; cancelar mantém a aula e as anotações; excluir apaga tudo da aula.
 @SpringBootTest
 class EdicaoAulaIntegrationTest {
 
@@ -89,6 +89,16 @@ class EdicaoAulaIntegrationTest {
     private String anotar(String conteudo, String visibilidade, Pessoa quem) throws Exception {
         return criar("/api/anotacoes", "{\"aulaId\":\"" + aulaId + "\",\"conteudo\":\"" + conteudo
                 + "\",\"visibilidade\":\"" + visibilidade + "\"}", quem);
+    }
+
+    @Test
+    void soODonoCriaAulas() throws Exception {
+        String corpo = "{\"disciplinaId\":\"" + disciplinaId
+                + "\",\"data\":\"2026-10-26\",\"horario\":\"08:00\",\"topico\":\"Observer\"}";
+        mvc.perform(json(post("/api/aulas"), corpo, membro)).andExpect(status().isForbidden());
+        mvc.perform(json(post("/api/aulas"), corpo, estranho)).andExpect(status().isForbidden());
+        mvc.perform(comToken(get("/api/aulas").param("disciplinaId", disciplinaId), dono))
+                .andExpect(jsonPath("$.length()").value(1));
     }
 
     @Test
