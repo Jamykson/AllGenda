@@ -4,9 +4,6 @@ import com.allgenda.framework.exception.EncontroNaoEncontradoException;
 import com.allgenda.framework.exception.GrupoNaoEncontradoException;
 import com.allgenda.framework.exception.RequisicaoInvalidaException;
 import com.allgenda.framework.acesso.AcessoAoGrupo;
-import com.allgenda.framework.extensao.DadosDoEncontro;
-import com.allgenda.framework.extensao.FabricaDeEncontro;
-import com.allgenda.framework.extensao.RegistroDeTipos;
 import com.allgenda.framework.model.Encontro;
 import com.allgenda.framework.model.Grupo;
 import com.allgenda.framework.repository.EncontroRepository;
@@ -34,47 +31,38 @@ public class EncontroServiceImpl implements EncontroService {
     private final ImagemAnotacaoRepository imagemAnotacaoRepository;
     private final ImagemEncontroRepository imagemEncontroRepository;
     private final RemocaoArquivos remocaoArquivos;
-    private final RegistroDeTipos registro;
 
     public EncontroServiceImpl(EncontroRepository encontroRepository, GrupoRepository grupoRepository,
                                AcessoAoGrupo acesso, ImagemAnotacaoRepository imagemAnotacaoRepository,
-                               ImagemEncontroRepository imagemEncontroRepository, RemocaoArquivos remocaoArquivos,
-                               RegistroDeTipos registro) {
+                               ImagemEncontroRepository imagemEncontroRepository, RemocaoArquivos remocaoArquivos) {
         this.encontroRepository = encontroRepository;
         this.grupoRepository = grupoRepository;
         this.acesso = acesso;
         this.imagemAnotacaoRepository = imagemAnotacaoRepository;
         this.imagemEncontroRepository = imagemEncontroRepository;
         this.remocaoArquivos = remocaoArquivos;
-        this.registro = registro;
     }
 
-    // Fluxo fixo: valida o que é comum, confere o grupo e a permissão, pede à fábrica do tipo a subclasse
-    // da aplicação e preenche os campos comuns.
+    // Fluxo fixo: valida o que é comum, confere o grupo e a permissão e grava o encontro que a aplicação montou.
     @Override
-    public Encontro criar(String tipo, DadosDoEncontro dados) {
-        if (dados.grupoId() == null) {
+    public Encontro criar(Encontro encontro, UUID grupoId) {
+        if (grupoId == null) {
             throw new RequisicaoInvalidaException("O id do grupo é obrigatório.");
         }
-        if (dados.data() == null) {
+        if (encontro.getData() == null) {
             throw new RequisicaoInvalidaException("A data do encontro é obrigatória.");
         }
-        if (dados.horario() == null || dados.horario().isBlank()) {
+        if (encontro.getHorario() == null || encontro.getHorario().isBlank()) {
             throw new RequisicaoInvalidaException("O horário do encontro é obrigatório.");
         }
-        if (dados.topico() == null || dados.topico().isBlank()) {
+        if (encontro.getTopico() == null || encontro.getTopico().isBlank()) {
             throw new RequisicaoInvalidaException("O tópico do encontro é obrigatório.");
         }
-        FabricaDeEncontro fabrica = registro.fabricaDeEncontro(tipo);    // 400 se o tipo não existir
 
-        Grupo grupo = grupoRepository.findById(dados.grupoId())
-                .orElseThrow(() -> new GrupoNaoEncontradoException(dados.grupoId()));   // 404
+        Grupo grupo = grupoRepository.findById(grupoId)
+                .orElseThrow(() -> new GrupoNaoEncontradoException(grupoId));   // 404
         acesso.exigirDono(grupo.getId(), "Você não tem permissão para criar encontros neste grupo."); // 403
 
-        Encontro encontro = fabrica.criar(dados, grupo);
-        encontro.setData(dados.data());
-        encontro.setHorario(dados.horario());
-        encontro.setTopico(dados.topico());
         encontro.setGrupo(grupo);
         return encontroRepository.save(encontro);
     }

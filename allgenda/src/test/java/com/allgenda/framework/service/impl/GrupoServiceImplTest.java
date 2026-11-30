@@ -36,9 +36,6 @@ import com.allgenda.framework.repository.ImagemEncontroRepository;
 import com.allgenda.framework.acesso.AcessoAoGrupo;
 import com.allgenda.framework.acesso.ParticipacaoDeTeste;
 import com.allgenda.framework.service.ArmazenamentoService;
-import com.allgenda.aplicacao.allgenda.FabricaDeDisciplina;
-import com.allgenda.framework.extensao.DadosDoGrupo;
-import com.allgenda.framework.extensao.RegistroDeTipos;
 import com.allgenda.framework.service.RemocaoArquivos;
 import com.allgenda.framework.service.UsuarioAutenticado;
 
@@ -66,10 +63,15 @@ class GrupoServiceImplTest {
 
     @BeforeEach
     void setUp() {
-        // o tipo vem da aplicação; aqui basta a fábrica de disciplina do AllGenda
-        RegistroDeTipos registro = new RegistroDeTipos();
-        registro.registrar(new FabricaDeDisciplina());
-        service = new GrupoServiceImpl(repository, participacaoRepository, recorrenciaRepository, imagemRepository, imagemEncontroRepository, new RemocaoArquivos(armazenamento), usuarioAutenticado, acessoAoGrupo, registro);
+        service = new GrupoServiceImpl(repository, participacaoRepository, recorrenciaRepository, imagemRepository, imagemEncontroRepository, new RemocaoArquivos(armazenamento), usuarioAutenticado, acessoAoGrupo);
+    }
+
+    // o grupo chega montado pela aplicação; aqui basta a Disciplina do AllGenda
+    private static Disciplina disciplina(String nome, String descricao) {
+        Disciplina disciplina = new Disciplina();
+        disciplina.setNome(nome);
+        disciplina.setDescricao(descricao);
+        return disciplina;
     }
 
     @Test
@@ -78,9 +80,7 @@ class GrupoServiceImplTest {
         when(repository.save(any(Disciplina.class)))
             .thenAnswer(invocation -> invocation.getArgument(0));
 
-        var criada = service.criar("DISCIPLINA", 
-            new DadosDoGrupo("  Física  ", "  Mecânica clássica  ")
-        );
+        var criada = service.criar(disciplina("  Física  ", "  Mecânica clássica  "));
 
         assertThat(criada.getNome()).isEqualTo("Física");
         assertThat(criada.getDescricao()).isEqualTo("Mecânica clássica");
@@ -89,7 +89,7 @@ class GrupoServiceImplTest {
 
     @Test
     void rejeitaNomeEmBranco() {
-        assertThatThrownBy(() -> service.criar("DISCIPLINA", new DadosDoGrupo("  ", null)))
+        assertThatThrownBy(() -> service.criar(disciplina("  ", null)))
             .isInstanceOf(RequisicaoInvalidaException.class);
 
         verify(repository, never()).save(any(Disciplina.class));
@@ -99,7 +99,7 @@ class GrupoServiceImplTest {
     void rejeitaDescricaoMaiorQueQuinhentosCaracteres() {
         String descricao = "a".repeat(501);
 
-        assertThatThrownBy(() -> service.criar("DISCIPLINA", new DadosDoGrupo("Física", descricao)))
+        assertThatThrownBy(() -> service.criar(disciplina("Física", descricao)))
             .isInstanceOf(RequisicaoInvalidaException.class);
 
         verify(repository, never()).save(any(Disciplina.class));
@@ -111,7 +111,7 @@ class GrupoServiceImplTest {
         when(usuarioAutenticado.obter()).thenReturn(usuario);
         when(repository.save(any(Disciplina.class))).thenAnswer(i -> i.getArgument(0));
 
-        service.criar("DISCIPLINA", new DadosDoGrupo("Física", null));
+        service.criar(disciplina("Física", null));
 
         var captor = org.mockito.ArgumentCaptor.forClass(Disciplina.class);
         verify(repository).save(captor.capture());

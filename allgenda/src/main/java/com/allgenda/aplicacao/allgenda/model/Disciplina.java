@@ -9,11 +9,4 @@ import jakarta.persistence.Table;
 @Entity
 @Table(name = "disciplinas")
 public class Disciplina extends Grupo {
-
-    public static final String TIPO = "DISCIPLINA";
-
-    @Override
-    public String tipo() {
-        return TIPO;
-    }
 }

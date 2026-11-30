@@ -1,14 +1,13 @@
 package com.allgenda.framework.service;
 
-import com.allgenda.framework.extensao.DadosDoGrupo;
 import com.allgenda.framework.model.Grupo;
 
 import java.util.List;
 import java.util.UUID;
 
 public interface GrupoService {
-    // cria um grupo do tipo registrado pela aplicação; quem cria recebe o papel de criador da política
-    Grupo criar(String tipo, DadosDoGrupo dados);
+    // grava o grupo que a aplicação montou (ex.: uma Disciplina); quem cria vira o dono, com a participação já aceita
+    Grupo criar(Grupo grupo);
     // os grupos em que a pessoa logada tem participação ACEITO
     List<Grupo> listarDoUsuario();
     Grupo buscarPorId(UUID id);

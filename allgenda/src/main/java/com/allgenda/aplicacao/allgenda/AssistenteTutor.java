@@ -2,12 +2,15 @@ package com.allgenda.aplicacao.allgenda;
 
 import java.time.format.DateTimeFormatter;
 
+import org.springframework.stereotype.Component;
+
 import com.allgenda.framework.assistente.ComportamentoDoAssistente;
 import com.allgenda.framework.model.Encontro;
 import com.allgenda.framework.model.Grupo;
 
 // Ponto variável 3 no AllGenda: o assistente é um tutor de estudos da disciplina. Só define a persona;
 // o contexto continua o padrão do núcleo (a disciplina inteira, sem as anotações privadas).
+@Component
 public class AssistenteTutor implements ComportamentoDoAssistente {
 
     private static final DateTimeFormatter DATA = DateTimeFormatter.ofPattern("dd/MM/yyyy");

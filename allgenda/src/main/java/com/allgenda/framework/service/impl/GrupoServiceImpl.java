@@ -10,8 +10,6 @@ import org.springframework.transaction.annotation.Transactional;
 import com.allgenda.framework.exception.GrupoNaoEncontradoException;
 import com.allgenda.framework.exception.RequisicaoInvalidaException;
 import com.allgenda.framework.acesso.AcessoAoGrupo;
-import com.allgenda.framework.extensao.DadosDoGrupo;
-import com.allgenda.framework.extensao.RegistroDeTipos;
 import com.allgenda.framework.model.Grupo;
 import com.allgenda.framework.model.PapelParticipacao;
 import com.allgenda.framework.model.Participacao;
@@ -38,7 +36,6 @@ public class GrupoServiceImpl implements GrupoService {
     private final RemocaoArquivos remocaoArquivos;
     private final UsuarioAutenticado usuarioAutenticado;
     private final AcessoAoGrupo acesso;
-    private final RegistroDeTipos registro;
 
     public GrupoServiceImpl(GrupoRepository repository,
                             ParticipacaoRepository participacaoRepository,
@@ -47,8 +44,7 @@ public class GrupoServiceImpl implements GrupoService {
                             ImagemEncontroRepository imagemEncontroRepository,
                             RemocaoArquivos remocaoArquivos,
                             UsuarioAutenticado usuarioAutenticado,
-                            AcessoAoGrupo acesso,
-                            RegistroDeTipos registro) {
+                            AcessoAoGrupo acesso) {
         this.repository = repository;
         this.participacaoRepository = participacaoRepository;
         this.recorrenciaRepository = recorrenciaRepository;
@@ -57,23 +53,18 @@ public class GrupoServiceImpl implements GrupoService {
         this.remocaoArquivos = remocaoArquivos;
         this.usuarioAutenticado = usuarioAutenticado;
         this.acesso = acesso;
-        this.registro = registro;
     }
 
-    // Fluxo fixo: valida o que é comum, pede à fábrica do tipo a subclasse da aplicação, preenche os campos
-    // comuns e grava o grupo junto com a participação de quem o criou.
+    // Fluxo fixo: valida o que é comum (nome e descrição) e grava o grupo que a aplicação montou, junto com a
+    // participação de quem o criou.
     @Override
     @Transactional
-    public Grupo criar(String tipo, DadosDoGrupo dados) {
-        if (dados.nome() == null || dados.nome().isBlank()) {
+    public Grupo criar(Grupo grupo) {
+        if (grupo.getNome() == null || grupo.getNome().isBlank()) {
             throw new RequisicaoInvalidaException("O nome do grupo é obrigatório.");
         }
-        String nome = dados.nome().trim();
-        String descricao = normalizarDescricao(dados.descricao());
-
-        Grupo grupo = registro.fabricaDeGrupo(tipo).criar(dados); // tipo desconhecido: 400
-        grupo.setNome(nome);
-        grupo.setDescricao(descricao);
+        grupo.setNome(grupo.getNome().trim());
+        grupo.setDescricao(normalizarDescricao(grupo.getDescricao()));
 
         // quem cria o grupo é o dono, com a participação já aceita
         Participacao participacao = new Participacao();

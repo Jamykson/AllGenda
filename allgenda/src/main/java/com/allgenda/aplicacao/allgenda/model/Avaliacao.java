@@ -13,22 +13,10 @@ import jakarta.persistence.Table;
 @Table(name = "avaliacoes")
 public class Avaliacao extends Evento {
 
-    public static final String TIPO = "AVALIACAO";
-
-    // o tipo de avaliação (PROVA ou ENTREGA); não confundir com tipo(), que é o nome do tipo no registro
+    // o tipo de avaliação: PROVA ou ENTREGA
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private TipoAvaliacao tipo;
-
-    @Override
-    public String tipo() {
-        return TIPO;
-    }
-
-    @Override
-    public String subtipo() {
-        return tipo.name();
-    }
 
     public TipoAvaliacao getTipo() {
         return tipo;

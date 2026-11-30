@@ -20,7 +20,7 @@ import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 
 // Ponto fixo do framework: um encontro do grupo, numa data e horário, com as anotações e as imagens
-// avulsas dele. Abstrato: a aplicação cria a subclasse (no AllGenda, Aula).
+// avulsas dele. Abstrato: a aplicação herda dele e cria a subclasse (no AllGenda, Aula).
 @Entity
 @Table(name = "encontros")
 @Inheritance(strategy = InheritanceType.JOINED)
@@ -55,9 +55,6 @@ public abstract class Encontro implements Serializable {
     // imagens avulsas, sem anotação; tirar uma desta lista apaga o registro (o arquivo é apagado pelo service)
     @OneToMany(mappedBy = "encontro", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<ImagemEncontro> imagens = new ArrayList<>();
-
-    // nome do tipo no registro de tipos (ex.: "AULA"), definido pela subclasse
-    public abstract String tipo();
 
     public UUID getId() {
         return id;

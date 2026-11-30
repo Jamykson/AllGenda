@@ -4,7 +4,6 @@ import com.allgenda.aplicacao.allgenda.dto.request.AulaRequestDTO;
 import com.allgenda.aplicacao.allgenda.dto.request.AulaUpdateDTO;
 import com.allgenda.aplicacao.allgenda.dto.response.AulaResponseDTO;
 import com.allgenda.aplicacao.allgenda.mapper.AulaMapper;
-import com.allgenda.framework.extensao.DadosDoEncontro;
 import com.allgenda.aplicacao.allgenda.model.Aula;
 import com.allgenda.framework.service.AtualizacaoDeEncontro;
 import com.allgenda.framework.service.EncontroService;
@@ -29,8 +28,11 @@ public class AulaController {
 
     @PostMapping
     public ResponseEntity<AulaResponseDTO> cadastrar(@RequestBody AulaRequestDTO dto) {
-        AulaResponseDTO criada = mapper.toDto(service.criar(Aula.TIPO,
-                new DadosDoEncontro(dto.disciplinaId(), dto.data(), dto.horario(), dto.topico())));
+        Aula aula = new Aula();
+        aula.setData(dto.data());
+        aula.setHorario(dto.horario());
+        aula.setTopico(dto.topico());
+        AulaResponseDTO criada = mapper.toDto(service.criar(aula, dto.disciplinaId()));
         return ResponseEntity.status(HttpStatus.CREATED).body(criada);
     }
 

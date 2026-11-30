@@ -4,7 +4,6 @@ import com.allgenda.aplicacao.allgenda.dto.request.DisciplinaRequestDTO;
 import com.allgenda.aplicacao.allgenda.dto.request.DisciplinaUpdateDTO;
 import com.allgenda.aplicacao.allgenda.dto.response.DisciplinaResponseDTO;
 import com.allgenda.aplicacao.allgenda.mapper.DisciplinaMapper;
-import com.allgenda.framework.extensao.DadosDoGrupo;
 import com.allgenda.aplicacao.allgenda.model.Disciplina;
 import com.allgenda.framework.service.GrupoService;
 import org.springframework.http.HttpStatus;
@@ -28,7 +27,10 @@ public class DisciplinaController {
 
     @PostMapping // responde a requisições POST (criar algo novo no servidor)
     public ResponseEntity<DisciplinaResponseDTO> cadastrar (@RequestBody DisciplinaRequestDTO dto) { // @RequestBody diz ao Spring "pegue o JSON do corpo da requisição e converta automaticamente pro tipo especificado" (usando os nomes dos campos do record pra casar com as chaves do JSON).
-        DisciplinaResponseDTO criada = mapper.toDto(service.criar(Disciplina.TIPO, new DadosDoGrupo(dto.nome(), dto.descricao())));
+        Disciplina disciplina = new Disciplina();
+        disciplina.setNome(dto.nome());
+        disciplina.setDescricao(dto.descricao());
+        DisciplinaResponseDTO criada = mapper.toDto(service.criar(disciplina));
         return ResponseEntity.status(HttpStatus.CREATED).body(criada); // Para um POST que cria algo, a convenção REST correta é devolver 201 Created, por isso definir o status manualmente.
     }
 

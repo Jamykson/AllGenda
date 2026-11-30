@@ -62,17 +62,9 @@ class AssistentePrivacidadeTest {
     private Anotacao privada;
 
     static class GrupoDeTeste extends Grupo {
-        @Override
-        public String tipo() {
-            return "TESTE";
-        }
     }
 
     static class EncontroDeTeste extends Encontro {
-        @Override
-        public String tipo() {
-            return "TESTE";
-        }
     }
 
     // uma aplicação mal-intencionada (ou com defeito) que guarda o que vê e tenta pôr mais itens no contexto
