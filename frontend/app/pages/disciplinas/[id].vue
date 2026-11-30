@@ -26,7 +26,7 @@
         </NuxtLink>
       </nav>
 
-      <form @submit.prevent="cadastrar" class="formulario-aula">
+      <form v-if="ehDono" @submit.prevent="cadastrar" class="formulario-aula">
         <div class="campo-formulario">
           <label class="campo-label">Data</label>
           <input
@@ -120,6 +120,11 @@ const route = useRoute()
 const disciplinaId = route.params.id as string
 
 const { $api } = useNuxtApp()
+const { listarParticipantes } = useDisciplinas()
+const { usuario } = useAuth()
+
+// só o dono da disciplina cadastra aulas
+const ehDono = ref(false)
 
 const disciplina = ref<Disciplina | null>(null)
 const data = ref('')
@@ -185,9 +190,19 @@ async function cadastrar() {
   }
 }
 
+async function descobrirDono() {
+  try {
+    const participantes = await listarParticipantes(disciplinaId)
+    ehDono.value = participantes.some(p => p.papel === 'DONO' && p.usuarioId === usuario.value?.id)
+  } catch {
+    ehDono.value = false
+  }
+}
+
 onMounted(() => {
   carregarDisciplina()
   listarAulas()
+  descobrirDono()
 })
 </script>
 

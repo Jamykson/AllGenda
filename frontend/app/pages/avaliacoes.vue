@@ -7,6 +7,9 @@ const api = useAvaliacoes()
 const disciplinasApi = useDisciplinas()
 const disciplinas = ref<Disciplina[]>([])
 const disciplinaId = ref('')
+// só o dono da disciplina selecionada cadastra avaliações; null enquanto descobre
+const ehDono = ref<boolean | null>(null)
+const { usuario } = useAuth()
 const tipo = ref<TipoAvaliacao>('PROVA')
 const descricao = ref('')
 const data = ref('')
@@ -93,10 +96,25 @@ async function cadastrar() {
   }
 }
 
+async function descobrirDono() {
+  const id = disciplinaId.value
+  ehDono.value = null
+  if (!id) return
+  let dono = false
+  try {
+    const participantes = await disciplinasApi.listarParticipantes(id)
+    dono = participantes.some(p => p.papel === 'DONO' && p.usuarioId === usuario.value?.id)
+  } catch {
+    dono = false
+  }
+  if (id === disciplinaId.value) ehDono.value = dono
+}
+
 watch(disciplinaId, () => {
   sucesso.value = ''
   erroForm.value = ''
   carregarAvaliacoes()
+  void descobrirDono()
 })
 onMounted(carregarDisciplinas)
 </script>
@@ -112,12 +130,15 @@ onMounted(carregarDisciplinas)
         <p>{{ erroDisciplinas }}</p><button @click="carregarDisciplinas">Tentar novamente</button>
       </div>
       <p v-else-if="!disciplinas.length" class="muted">Você precisa <NuxtLink class="link" to="/disciplinas">criar uma disciplina</NuxtLink> para cadastrar avaliações.</p>
-      <form v-else @submit.prevent="cadastrar">
+      <template v-else>
         <label>Disciplina
           <select aria-label="Disciplina" v-model="disciplinaId" required :disabled="salvando">
             <option v-for="disciplina in disciplinas" :key="disciplina.id" :value="disciplina.id">{{ disciplina.nome }}</option>
           </select>
         </label>
+        <p v-if="ehDono === null" class="muted" role="status">Verificando permissões…</p>
+        <p v-else-if="!ehDono" class="muted">Só o dono da disciplina cadastra provas e entregas. Você pode ver as avaliações abaixo.</p>
+      <form v-else @submit.prevent="cadastrar">
         <div class="campos">
           <label>Tipo<select aria-label="Tipo" v-model="tipo" required :disabled="salvando"><option value="PROVA">Prova</option><option value="ENTREGA">Entrega</option></select></label>
           <label>Data<input v-model="data" type="date" required :disabled="salvando" /></label>
@@ -127,6 +148,7 @@ onMounted(carregarDisciplinas)
         <p v-if="erroForm" class="erro" role="alert">{{ erroForm }}</p>
         <div class="acoes"><button type="submit" class="primario" :disabled="salvando || carregando">{{ salvando ? 'Salvando…' : 'Cadastrar avaliação' }}</button></div>
       </form>
+      </template>
     </section>
     <section v-if="disciplinaId" class="painel" aria-live="polite">
       <h2>Próximas avaliações</h2>

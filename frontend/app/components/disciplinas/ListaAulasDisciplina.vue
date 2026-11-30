@@ -88,6 +88,30 @@ async function salvarEdicao(aula: Aula) {
   }
 }
 
+// uma ocorrência da recorrência ainda não existe no backend: o dono a cria (só ele pode)
+async function criarAula(aula: Aula) {
+  ocupadaId.value = aula.id
+  erroAcao.value = ''
+  try {
+    const criada = await cadastrarAulaRecorrente({
+      id: aula.id,
+      data: aula.data,
+      horario: aula.horario,
+      topico: null,
+      recorrente: true,
+      disciplinaId: props.disciplinaId
+    })
+    Object.assign(aula, criada, { recorrente: false })
+  }
+  catch (err) {
+    console.error('[aulas] falha ao criar a aula:', err)
+    erroAcao.value = mensagemDeErro(err, 'Não foi possível criar a aula.')
+  }
+  finally {
+    ocupadaId.value = null
+  }
+}
+
 // cancelar não apaga nada: a aula e as anotações continuam, só ficam marcadas
 async function alternarCancelamento(aula: Aula) {
   const cancelando = !aula.cancelada
@@ -396,8 +420,10 @@ watch(() => recorrencias.value[props.disciplinaId], (nova, antiga) => {
             <strong>{{ aula.topico || 'Aula' }}</strong>
             <span v-if="aula.local" class="local-aula">{{ aula.local }}</span>
             <span v-if="aula.cancelada" class="selo-cancelada">Cancelada</span>
+            <span v-if="aula.recorrente && !ehDono" class="local-aula">Ainda não aberta pelo dono</span>
           </div>
           <div v-if="ehDono" class="acoes-aula" @click.stop @keydown.stop>
+            <button v-if="aula.recorrente" type="button" :disabled="ocupadaId === aula.id" @click="criarAula(aula)">Criar aula</button>
             <button v-if="podeAgir(aula)" type="button" :disabled="ocupadaId === aula.id" @click="comecarEdicao(aula)">Editar</button>
             <button type="button" :disabled="ocupadaId === aula.id" @click="alternarCancelamento(aula)">
               {{ aula.cancelada ? 'Reativar' : 'Cancelar aula' }}

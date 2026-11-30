@@ -34,9 +34,14 @@ const {
   renomearTag,
   excluirTag
 } = useAnotacoes()
-const { listar: listarDisciplinas } = useDisciplinas()
+const { listar: listarDisciplinas, listarParticipantes } = useDisciplinas()
+const { usuario } = useAuth()
 
 const aula = ref<AulaDaPagina | null>(null)
+// só vale para uma aula recorrente (ainda não criada): só o dono da disciplina cria a aula; null = ainda descobrindo
+const ehDono = ref<boolean | null>(null)
+const criandoAula = ref(false)
+const erroCriarAula = ref('')
 const carregandoAula = ref(true)
 const erroAula = ref('')
 const anotacoes = ref<Anotacao[]>([])
@@ -94,6 +99,8 @@ async function carregar() {
   tagsDaDisciplina.value = []
   selecionadaId.value = null
   focoAssistente.value = null
+  ehDono.value = null
+  erroCriarAula.value = ''
 
   try {
     // a lista de disciplinas traz o nome personalizado; sem ela, fica o nome do backend
@@ -138,8 +145,38 @@ async function carregar() {
   }
 
   if (chave === chaveCarregada) {
+    if (aula.value?.recorrente) void descobrirDono(chave, aula.value.disciplinaId)
     void carregarTags()
     await carregarConteudo(chave)
+  }
+}
+
+// Uma aula que ainda não existe só é criada pelo dono da disciplina; os outros esperam por ele.
+async function descobrirDono(chave: string, disciplinaId: string) {
+  let dono = false
+  try {
+    const participantes = await listarParticipantes(disciplinaId)
+    dono = participantes.some(p => p.papel === 'DONO' && p.usuarioId === usuario.value?.id)
+  }
+  catch (erro) {
+    console.error('[aula] erro ao descobrir o dono da disciplina:', erro)
+  }
+  if (chave === chaveCarregada) ehDono.value = dono
+}
+
+// o dono cria a aula antes de qualquer anotação; depois disso a página passa a ser /aulas/{id}
+async function criarAula() {
+  criandoAula.value = true
+  erroCriarAula.value = ''
+  try {
+    await obterAulaId()
+  }
+  catch (erro) {
+    console.error('[aula] erro ao criar a aula:', erro)
+    erroCriarAula.value = mensagemDeErro(erro, 'Não foi possível criar a aula.')
+  }
+  finally {
+    criandoAula.value = false
   }
 }
 
@@ -365,8 +402,22 @@ useHead(() => ({ title: aula.value ? `${aula.value.disciplinaNome} · ${formatar
 
     <p v-if="erroAula" class="mensagem-erro erro-pagina" role="alert">{{ erroAula }}</p>
 
+    <p v-else-if="aula?.recorrente && ehDono === null" class="aviso-aula" role="status">Carregando aula...</p>
+
+    <p v-else-if="aula?.recorrente && !ehDono" class="aviso-aula" role="status">
+      Esta aula ainda não foi aberta pelo dono da disciplina. Quando ele criar a aula, você poderá anotar nela e enviar imagens.
+    </p>
+
+    <template v-else-if="aula">
+    <div v-if="aula.recorrente" class="aviso-aula">
+      <span>Esta aula está na agenda, mas ainda não foi criada.</span>
+      <button type="button" class="botao-criar-aula" :disabled="criandoAula" @click="criarAula">
+        {{ criandoAula ? 'Criando...' : 'Criar esta aula' }}
+      </button>
+      <span v-if="erroCriarAula" class="mensagem-erro" role="alert">{{ erroCriarAula }}</span>
+    </div>
+
     <div
-      v-else-if="aula"
       class="area-aula"
       :class="{
         'com-lista-recolhida': listaRecolhida,
@@ -445,10 +496,40 @@ useHead(() => ({ title: aula.value ? `${aula.value.disciplinaNome} · ${formatar
         @alternar="assistenteRecolhido = !assistenteRecolhido"
       />
     </div>
+    </template>
   </div>
 </template>
 
 <style scoped>
+.aviso-aula {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 12px 20px;
+  border-bottom: 1px solid #e2e8f0;
+  background: #eff6ff;
+  color: #1e3a8a;
+  font-size: 14px;
+}
+
+.botao-criar-aula {
+  padding: 6px 14px;
+  border: 1px solid #2563eb;
+  border-radius: 6px;
+  background: #2563eb;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.botao-criar-aula:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
 .pagina-aula {
   display: flex;
   flex-direction: column;
