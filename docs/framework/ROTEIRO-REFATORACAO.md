@@ -1,5 +1,7 @@
 # Roteiro: refatorar o AllGenda (versão 1) para um framework, com o AllGenda instanciado nele
 
+> **DESATUALIZADO.** Este arquivo descreve a versão anterior do desenho do framework (política de acesso por ações, fábricas e registro de tipos), que foi substituída por herança e ganchos. A descrição atual está em [`README.md`](README.md). Os diagramas serão refeitos.
+
 > **Para o Claude Code que vai executar este roteiro.** Leia este arquivo inteiro antes de mexer em qualquer coisa. Ele reúne todo o contexto e todas as decisões já tomadas pelo grupo. Onde ele disser **"combinado"**, não mude; onde disser **"detalhe seu"**, você decide (e anota no PR); onde faltar informação, **pergunte ao usuário** em vez de inventar. Leia também `AGENTS.md`, `docs/api-contrato.md` e `docs/framework/diagrama-de-classes.md` (com as imagens em `docs/framework/img/`), que acompanham este roteiro.
 
 ---

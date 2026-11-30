@@ -9,15 +9,15 @@ Login, cadastro, disciplinas, aulas, recorrência, convites, anotações (inclus
 
 ### Regra geral de acesso
 
-Quase tudo o que pertence a uma disciplina exige **participação `ACEITO`** nela (dono ou membro). Quem não participa, ou tem convite pendente ou recusado, recebe `403`. A checagem é feita num só lugar do back-end, a classe `AcessoAoGrupo`, que consulta a política de acesso do AllGenda (`PoliticaAllGenda`), e vem **depois** da verificação de existência: um id que não existe dá `404`, e um que existe mas é de uma disciplina alheia dá `403`.
+Quase tudo o que pertence a uma disciplina exige **participação `ACEITO`** nela (dono ou membro). Quem não participa, ou tem convite pendente ou recusado, recebe `403`. São só duas regras, e a checagem é feita num só lugar do back-end, a classe `AcessoAoGrupo`: **participante aceito** (dono ou membro) e **dono**. Ela vem **depois** da verificação de existência: um id que não existe dá `404`, e um que existe mas é de uma disciplina alheia dá `403`.
 
 | Operação | Quem pode |
 |---|---|
 | Listar disciplinas (`GET /disciplinas`) | Qualquer usuário autenticado, mas só vê as disciplinas em que participa (`ACEITO`) |
 | Ver disciplina, aulas, recorrência, anotações, tags, avaliações e imagens da aula | Participante `ACEITO` |
-| Criar aula, criar anotação, acrescentar/remover tags, renomear/excluir tag, reordenar imagens da aula | Participante `ACEITO` |
+| Criar anotação, acrescentar/remover tags, renomear/excluir tag, reordenar imagens da aula, usar o assistente, ver as recomendações | Participante `ACEITO` |
 | Baixar imagem de uma anotação | Participante `ACEITO` da disciplina da anotação |
-| Excluir disciplina, enviar convite, remover participante, editar a disciplina, editar/cancelar/excluir aula, definir ou remover a recorrência | Somente o dono (`DONO` com `ACEITO`) |
+| Excluir disciplina, enviar convite, remover participante, editar a disciplina, **criar**/editar/cancelar/excluir aula, **cadastrar avaliação**, definir ou remover a recorrência | Somente o dono (`DONO` com `ACEITO`) |
 | Editar ou excluir uma anotação, anexar ou remover suas imagens, editar ou excluir uma imagem da aula | Somente o autor |
 | Aceitar ou recusar convite | Somente o destinatário |
 
@@ -51,15 +51,15 @@ Erros: `400` e-mail/JSON inválido; `401` e-mail ou senha incorretos. Usuários 
 
 ### POST /disciplinas
 
-Corpo (a descrição é opcional):
+Corpo (`nome`, `codigo`, `professor` e `semestre` são obrigatórios; a descrição é opcional):
 ```json
-{"nome":"PDS","descricao":"Projeto e desenvolvimento de software"}
+{"nome":"Projeto Detalhado de Software","descricao":"Turma de segunda","codigo":"DIM0138","professor":"Profa. Ana","semestre":"2026.2"}
 ```
 Quem cria a disciplina passa a ser o **dono**: o back-end grava, na mesma transação, a participação `DONO/ACEITO` dele. Sucesso `201`:
 ```json
-{"id":"33333333-3333-4333-8333-333333333333","nome":"PDS","descricao":"Projeto e desenvolvimento de software"}
+{"id":"33333333-3333-4333-8333-333333333333","nome":"Projeto Detalhado de Software","descricao":"Turma de segunda","codigo":"DIM0138","professor":"Profa. Ana","semestre":"2026.2","rotulo":"DIM0138 · Projeto Detalhado de Software"}
 ```
-O nome é obrigatório e é salvo sem os espaços das pontas. A descrição tem no máximo 500 caracteres; vazia, fica `null`. Erros: `400` nome ausente/vazio, descrição com mais de 500 caracteres ou JSON inválido; `401` sem token válido.
+`rotulo` é como a disciplina é mostrada ("código · nome"). Os textos são salvos sem os espaços das pontas; o código tem no máximo 30 caracteres, o professor 150 e o semestre 20. A descrição tem no máximo 500 caracteres; vazia, fica `null`. Erros: `400` nome, código, professor ou semestre ausente/vazio/longo demais, descrição com mais de 500 caracteres ou JSON inválido; `401` sem token válido.
 
 ### GET /disciplinas
 
@@ -76,7 +76,7 @@ Sem corpo. **Somente o dono** exclui. Apaga também as aulas, as avaliações, a
 
 ### PATCH /disciplinas/{id} — implementado
 
-Corpo: `{"descricao":"Turma de segunda"}`. **Somente o dono** edita, e por ora só a descrição, que é substituída: em branco ou ausente a disciplina fica sem descrição (`null`). A descrição tem no máximo 500 caracteres e é salva sem os espaços das pontas. Sucesso `200` com a disciplina, no formato do POST. Erros: `400` descrição com mais de 500 caracteres ou JSON inválido; `401` sem token válido; `403` solicitante não é o dono; `404` disciplina inexistente.
+Corpo: `{"descricao":"Turma de segunda","codigo":"DIM0138","professor":"Profa. Ana","semestre":"2026.2"}`. **Somente o dono** edita, e o PATCH **substitui** os quatro campos: descrição em branco ou ausente deixa a disciplina sem descrição (`null`); código, professor e semestre são obrigatórios. O nome não muda por aqui (no front ele é só um apelido local). Sucesso `200` com a disciplina, no formato do POST. Erros: `400` código, professor ou semestre ausente/vazio, descrição com mais de 500 caracteres ou JSON inválido; `401` sem token válido; `403` solicitante não é o dono; `404` disciplina inexistente.
 
 ### GET /disciplinas/{id}/participantes — implementado
 
@@ -250,15 +250,15 @@ Sem corpo. Sucesso `204`; o arquivo é apagado do disco depois que a remoção �
 
 ## Aulas
 
-Todas as operações de aula exigem participação `ACEITO` na disciplina.
+Todas as operações de aula exigem participação `ACEITO` na disciplina; **criar**, editar, cancelar e excluir são só do dono. Uma aula da recorrência é calculada no front e só passa a existir no back-end quando o dono a cria (`POST /aulas`); os demais participantes anotam nela depois disso.
 
 ### POST /aulas — implementado
 
-Corpo (todos os campos são obrigatórios):
+**Somente o dono.** `disciplinaId`, `data` e `horario` são obrigatórios; `topico` e `local` são opcionais (em branco, ficam `null`; no máximo 255 caracteres cada):
 ```json
-{"disciplinaId":"33333333-3333-4333-8333-333333333333","data":"2026-10-14","horario":"08:00 – 09:40","topico":"Padrões de projeto"}
+{"disciplinaId":"33333333-3333-4333-8333-333333333333","data":"2026-10-14","horario":"08:00 – 09:40","topico":"Padrões de projeto","local":"Sala 12"}
 ```
-Sucesso `201`: objeto de aula, no formato do `GET /aulas/{id}` abaixo. Erros: `400` campo ausente/vazio, data inválida ou JSON inválido; `401` sem token válido; `403` participação ausente/pendente/recusada; `404` disciplina inexistente.
+Sucesso `201`: objeto de aula, no formato do `GET /aulas/{id}` abaixo. Erros: `400` campo obrigatório ausente/vazio, tópico ou local longo demais, data inválida ou JSON inválido; `401` sem token válido; `403` solicitante não é o dono; `404` disciplina inexistente.
 
 ### GET /aulas?disciplinaId={id} — implementado
 
@@ -268,17 +268,17 @@ Sem corpo. Lista as aulas da disciplina, no formato do `GET /aulas/{id}`, ou `[]
 
 Sem corpo. Sucesso `200`:
 ```json
-{"id":"55555555-5555-4555-8555-555555555555","data":"2026-10-14","horario":"08:00 – 09:40","topico":"Padrões de projeto","disciplinaId":"33333333-3333-4333-8333-333333333333","disciplinaNome":"PDS","cancelada":false,"anotacoes":3}
+{"id":"55555555-5555-4555-8555-555555555555","data":"2026-10-14","horario":"08:00 – 09:40","topico":"Padrões de projeto","local":"Sala 12","resumo":"Padrões de projeto","disciplinaId":"33333333-3333-4333-8333-333333333333","disciplinaNome":"PDS","cancelada":false,"anotacoes":3}
 ```
-A página da aula usa `disciplinaId` para reconhecer a disciplina. `cancelada` indica aula cancelada (continua existindo, com as anotações). `anotacoes` conta só as anotações do grupo da aula (as privadas não entram); o front usa o número para avisar o dono antes de excluir. Erros: `400` UUID inválido; `401` sem token válido; `403` participação ausente/pendente/recusada; `404` aula inexistente.
+`topico` e `local` podem ser `null`; `resumo` é o texto que o núcleo mostra para a aula (o tópico, ou `""`). A página da aula usa `disciplinaId` para reconhecer a disciplina. `cancelada` indica aula cancelada (continua existindo, com as anotações). `anotacoes` conta só as anotações do grupo da aula (as privadas não entram); o front usa o número para avisar o dono antes de excluir. Erros: `400` UUID inválido; `401` sem token válido; `403` participação ausente/pendente/recusada; `404` aula inexistente.
 
 ### PATCH /aulas/{id} — implementado
 
 **Somente o dono.** Edição parcial: o que vier ausente ou `null` não muda.
 ```json
-{"data":"2026-10-21","horario":"10:00 – 11:40","topico":"Observer","cancelada":true}
+{"data":"2026-10-21","horario":"10:00 – 11:40","topico":"Observer","local":"Sala 3","cancelada":true}
 ```
-`cancelada: true` cancela a aula e `false` a reativa. Cancelar **não apaga nada**: a aula e as anotações continuam, só ficam marcadas como canceladas. `horario` e `topico` são salvos sem os espaços das pontas e não podem ficar em branco. Sucesso `200` com a aula, no formato do `GET /aulas/{id}`. Erros: `400` horário ou tópico em branco, data inválida ou JSON inválido; `401` sem token válido; `403` solicitante não é o dono; `404` aula inexistente.
+`cancelada: true` cancela a aula e `false` a reativa. Cancelar **não apaga nada**: a aula e as anotações continuam, só ficam marcadas como canceladas. `horario` não pode ficar em branco. `topico` e `local` são opcionais: texto em branco os limpa (`null`), e `null`/ausente não muda nada. Todos são salvos sem os espaços das pontas. Sucesso `200` com a aula, no formato do `GET /aulas/{id}`. Erros: `400` horário em branco, tópico ou local longo demais, data inválida ou JSON inválido; `401` sem token válido; `403` solicitante não é o dono; `404` aula inexistente.
 
 ### DELETE /aulas/{id} — implementado
 
@@ -358,6 +358,16 @@ Apenas o autor edita. A legenda é substituída; ausente ou vazia, a imagem fica
 ### DELETE /aulas/{aulaId}/imagens/{imagemId} — implementado
 
 Sem corpo. Apenas o autor exclui. Sucesso `204`; o arquivo é apagado do disco depois que a remoção é confirmada no banco. Erros: `401` sem token válido; `403` solicitante não é o autor; `404` imagem inexistente ou de outra aula.
+
+## Recomendações — implementado
+
+### GET /disciplinas/{disciplinaId}/recomendacoes?aulaId={id}
+
+Qualquer participante `ACEITO`. `aulaId` é opcional: é a aula da página em que a pessoa está. Devolve **no máximo 4** recomendações, da mais para a menos importante (lista vazia se não há nada a sugerir):
+```json
+[{"texto":"Prova \"Prova 1\" é em 5 dias (vale 40%). Que tal revisar o conteúdo?","acao":"PERGUNTAR_AO_ASSISTENTE","encontroId":null,"data":"2026-11-15","pergunta":"Monte um roteiro de estudo para \"Prova 1\" (15/11/2026) com base nas anotações da disciplina."}]
+```
+`acao` diz o que o front faz ao clicar: `PERGUNTAR_AO_ASSISTENTE` (abre o assistente com `pergunta` já escrita; a pessoa confirma o envio), `ABRIR_ENCONTRO` (abre a aula `encontroId`; sem `encontroId`, é uma aula da recorrência em `data` que o dono ainda não criou), `CRIAR_ANOTACAO` (abre a aula `encontroId` para anotar) ou `NENHUMA`. As regras do AllGenda, nesta ordem e com no máximo uma recomendação cada: avaliação próxima (até 14 dias), criar anotação (a aula em `aulaId` já aconteceu e não tem anotações do grupo), revisar a última aula que já passou e tem anotações, e abrir a próxima aula (o dono vê a da recorrência ainda não criada, até 7 dias à frente). Erros: `401` sem token válido; `403` não participa da disciplina; `404` disciplina inexistente, ou `aulaId` inexistente ou de outra disciplina.
 
 ## Assistente da disciplina
 
