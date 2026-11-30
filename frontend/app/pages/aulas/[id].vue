@@ -61,6 +61,7 @@ const fracaoPainel = ref(FRACAO_INICIAL)
 const listaRecolhida = ref(false)
 const assistenteRecolhido = ref(true)
 const focoAssistente = ref<FocoAssistente | null>(null)
+const sugestaoAssistente = ref<string | null>(null)
 const colunaPrincipal = ref<HTMLElement | null>(null)
 let redimensionando = false
 
@@ -204,6 +205,8 @@ async function carregarConteudo(chave: string) {
 
   // abre a anotação pedida na URL (ex: vinda da pesquisa) ou a primeira; sem anotações, o editor
   // já começa uma nova
+  const perguntaPedida = texto(route.query.pergunta)
+  if (perguntaPedida && aula.value && !aula.value.recorrente) sugerirPergunta(perguntaPedida)
   const pedida = texto(route.query.anotacao)
   selecionadaId.value = anotacoes.value.find(anotacao => anotacao.id === pedida)?.id ?? anotacoes.value[0]?.id ?? null
   chaveEditor.value++
@@ -291,6 +294,13 @@ function aoExcluirAnotacao(anotacaoId: string) {
   const vizinha = anotacoes.value[Math.min(indice, anotacoes.value.length - 1)]
   selecionadaId.value = vizinha?.id ?? null
   chaveEditor.value++
+}
+
+// uma recomendação pede uma pergunta: o assistente abre com ela escrita, e quem envia é a pessoa
+function sugerirPergunta(pergunta: string | null) {
+  if (!pergunta) return
+  sugestaoAssistente.value = pergunta
+  assistenteRecolhido.value = false
 }
 
 // "Perguntar ao assistente" numa imagem ou anotação abre o assistente com ela em foco
@@ -409,6 +419,15 @@ useHead(() => ({ title: aula.value ? `${aula.value.disciplinaNome} · ${formatar
     </p>
 
     <template v-else-if="aula">
+    <details v-if="!aula.recorrente" class="recomendacoes-aula">
+      <summary>Recomendações</summary>
+      <RecomendacoesCard
+        :disciplina-id="aula.disciplinaId"
+        :aula-id="aula.id"
+        @perguntar="sugerirPergunta($event.pergunta)"
+      />
+    </details>
+
     <div v-if="aula.recorrente" class="aviso-aula">
       <span>Esta aula está na agenda, mas ainda não foi criada.</span>
       <button type="button" class="botao-criar-aula" :disabled="criandoAula" @click="criarAula">
@@ -491,6 +510,7 @@ useHead(() => ({ title: aula.value ? `${aula.value.disciplinaNome} · ${formatar
       <PainelAssistente
         v-show="modoPainel !== 'maximizado'"
         v-model:foco="focoAssistente"
+        v-model:sugestao="sugestaoAssistente"
         :aula-id="aulaIdNoBackend"
         :recolhida="assistenteRecolhido"
         @alternar="assistenteRecolhido = !assistenteRecolhido"
@@ -501,6 +521,23 @@ useHead(() => ({ title: aula.value ? `${aula.value.disciplinaNome} · ${formatar
 </template>
 
 <style scoped>
+.recomendacoes-aula {
+  padding: 8px 20px;
+  border-bottom: 1px solid #e2e8f0;
+  background: #fff;
+}
+
+.recomendacoes-aula summary {
+  color: #1e3a8a;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.recomendacoes-aula[open] summary {
+  margin-bottom: 8px;
+}
+
 .aviso-aula {
   display: flex;
   flex-wrap: wrap;

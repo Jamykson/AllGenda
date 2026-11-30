@@ -17,6 +17,9 @@
         {{ disciplina.descricao }}
       </p>
 
+      <RecomendacoesCard :disciplina-id="disciplinaId" @perguntar="perguntarNoAssistente($event.pergunta, $event.encontroId)" />
+      <p v-if="erroAssistente" class="erro-formulario" role="alert">{{ erroAssistente }}</p>
+
       <nav class="links-anotacoes" aria-label="Anotações da disciplina">
         <NuxtLink :to="{ path: '/pesquisar', query: { disciplinaId } }" class="link-anotacoes">
           Ver anotações
@@ -132,6 +135,7 @@ const horario = ref('')
 const topico = ref('')
 const local = ref('')
 const erro = ref('')
+const erroAssistente = ref('')
 const salvando = ref(false)
 const carregando = ref(true)
 const aulas = ref<Aula[]>([])
@@ -188,6 +192,23 @@ async function cadastrar() {
   } finally {
     salvando.value = false
   }
+}
+
+// O assistente fica na página de uma aula (e responde com o material de toda a disciplina). A pergunta
+// vai pela URL, para a página abrir o assistente com ela escrita. Sem aula indicada, vai para a última
+// aula que já aconteceu (ou a primeira, se nenhuma aconteceu).
+async function perguntarNoAssistente(pergunta: string | null, encontroId: string | null) {
+  if (!pergunta) return
+  const hoje = new Date().toLocaleDateString('en-CA')
+  const passadas = aulasOrdenadas.value.filter(aula => aula.data <= hoje)
+  const aula = encontroId
+    ? { id: encontroId }
+    : (passadas.at(-1) ?? aulasOrdenadas.value[0])
+  if (!aula) {
+    erroAssistente.value = 'Cadastre uma aula para usar o assistente.'
+    return
+  }
+  await navigateTo({ path: `/aulas/${aula.id}`, query: { pergunta } })
 }
 
 async function descobrirDono() {
