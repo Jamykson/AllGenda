@@ -9,6 +9,10 @@
         {{ disciplina?.nome ?? 'Carregando...' }}
       </h1>
 
+      <p v-if="disciplina?.codigo" class="descricao-disciplina">
+        {{ disciplina.codigo }} · {{ disciplina.semestre }} · {{ disciplina.professor }}
+      </p>
+
       <p v-if="disciplina?.descricao" class="descricao-disciplina">
         {{ disciplina.descricao }}
       </p>
@@ -43,10 +47,19 @@
           />
         </div>
         <div class="campo-formulario">
-          <label class="campo-label">Tópico</label>
+          <label class="campo-label">Tópico (opcional)</label>
           <input
             v-model="topico"
             type="text"
+            class="campo-input"
+          />
+        </div>
+        <div class="campo-formulario">
+          <label class="campo-label">Local (opcional)</label>
+          <input
+            v-model="local"
+            type="text"
+            placeholder="ex: Sala 12, Laboratório 3"
             class="campo-input"
           />
         </div>
@@ -75,6 +88,7 @@
               <span class="data-aula">{{ a.data }}</span>
               <span class="detalhe-aula"> · {{ a.horario }}</span>
               <span v-if="a.topico"> — {{ a.topico }}</span>
+              <span v-if="a.local" class="detalhe-aula"> · {{ a.local }}</span>
             </NuxtLink>
           </li>
         </ul>
@@ -88,13 +102,17 @@ interface Disciplina {
   id: string
   nome: string
   descricao?: string | null
+  codigo?: string
+  professor?: string
+  semestre?: string
 }
 
 interface Aula {
   id: string
   data: string
   horario: string
-  topico: string
+  topico: string | null
+  local: string | null
   disciplinaNome: string
 }
 
@@ -107,6 +125,7 @@ const disciplina = ref<Disciplina | null>(null)
 const data = ref('')
 const horario = ref('')
 const topico = ref('')
+const local = ref('')
 const erro = ref('')
 const salvando = ref(false)
 const carregando = ref(true)
@@ -150,12 +169,14 @@ async function cadastrar() {
       disciplinaId,
       data: data.value,
       horario: horario.value.trim(),
-      topico: topico.value.trim()
+      topico: topico.value.trim() || null,
+      local: local.value.trim() || null
     })
     aulas.value.push(nova)
     data.value = ''
     horario.value = ''
     topico.value = ''
+    local.value = ''
   } catch (err) {
     console.error('[aulas] falha ao cadastrar:', err)
     erro.value = 'Não foi possível salvar. Tente novamente.'

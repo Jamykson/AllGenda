@@ -483,7 +483,7 @@ const aulasRecorrentes = Object.entries(horariosRecorrentes.value).flatMap(
       data: chave,
       horario: horarioFormatado,
       disciplinaId,
-      disciplinaNome: personalizacao?.nome || disciplina.nome,
+      disciplinaNome: rotuloDaDisciplina({ nome: personalizacao?.nome || disciplina.nome, codigo: disciplina.codigo }),
       horaInicio: horario.horaInicio,
       horaFim: horario.horaFim,
       recorrente: true,
@@ -708,7 +708,7 @@ async function carregarAgenda() {
                   disciplina.id,
 
                 disciplinaNome:
-                  disciplina.nome,
+                  rotuloDaDisciplina(disciplina),
 
                 cor:
                   '#2563eb'

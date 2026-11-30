@@ -6,6 +6,15 @@ export interface Disciplina {
 
   descricao?: string | null
 
+  codigo?: string
+
+  professor?: string
+
+  semestre?: string
+
+  // como a disciplina é mostrada: "código · nome" (vem do backend)
+  rotulo?: string
+
   cor?: string
 
   icone?: string
@@ -26,9 +35,20 @@ export interface Participante {
 export interface NovaDisciplina {
   nome: string
   descricao: string
+  codigo: string
+  professor: string
+  semestre: string
   cor: string
   icone: string
   horario?: HorarioRecorrente
+}
+
+// o que o dono edita na disciplina (PATCH /api/disciplinas/{id})
+export interface DadosEditaveisDaDisciplina {
+  descricao: string
+  codigo: string
+  professor: string
+  semestre: string
 }
 
 export type FrequenciaRecorrencia = 'SEMANAL' | 'QUINZENAL'

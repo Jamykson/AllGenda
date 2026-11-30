@@ -35,6 +35,9 @@ const cores = [
   '#334155'
 ]
 const nome = ref('')
+const codigo = ref('')
+const professor = ref('')
+const semestre = ref('')
 const descricao = ref('')
 const cor = ref(cores[0])
 const icone = ref('📚')
@@ -260,6 +263,11 @@ function salvar() {
     return
   }
 
+  if (!codigo.value.trim() || !professor.value.trim() || !semestre.value.trim()) {
+    erroValidacao.value = 'Informe o código, o professor e o semestre da disciplina.'
+    return
+  }
+
   if (!horarioValido.value) {
     if (horario.value.dias.length === 0) {
       erroHorario.value = 'Selecione pelo menos um dia da semana.'
@@ -284,6 +292,9 @@ function salvar() {
   emit('salvar', {
     nome: nomeLimpo,
     descricao: descricao.value.trim(),
+    codigo: codigo.value.trim(),
+    professor: professor.value.trim(),
+    semestre: semestre.value.trim(),
     cor: cor.value,
     icone: icone.value,
     horario: {
@@ -359,6 +370,53 @@ onBeforeUnmount(() => {
           autocomplete="off"
           required
         >
+        <div class="grupo-campo">
+          <label class="campo-label" for="codigo-disciplina">
+            Código <span aria-hidden="true">*</span>
+          </label>
+          <input
+            id="codigo-disciplina"
+            v-model="codigo"
+            class="campo-texto"
+            type="text"
+            maxlength="30"
+            placeholder="Ex.: DIM0138"
+            autocomplete="off"
+            required
+          >
+        </div>
+
+        <div class="grupo-campo">
+          <label class="campo-label" for="professor-disciplina">
+            Professor <span aria-hidden="true">*</span>
+          </label>
+          <input
+            id="professor-disciplina"
+            v-model="professor"
+            class="campo-texto"
+            type="text"
+            maxlength="150"
+            placeholder="Ex.: Profa. Ana"
+            autocomplete="off"
+            required
+          >
+        </div>
+
+        <div class="grupo-campo">
+          <label class="campo-label" for="semestre-disciplina">
+            Semestre <span aria-hidden="true">*</span>
+          </label>
+          <input
+            id="semestre-disciplina"
+            v-model="semestre"
+            class="campo-texto"
+            type="text"
+            maxlength="20"
+            placeholder="Ex.: 2026.2"
+            autocomplete="off"
+            required
+          >
+        </div>
         <p v-if="erroValidacao" class="erro-campo" role="alert">
           {{ erroValidacao }}
         </p>
@@ -478,7 +536,7 @@ onBeforeUnmount(() => {
             <button
               type="button"
               class="botao-salvar botao-horario-salvar"
-              :disabled="salvando || !nome.trim()"
+              :disabled="salvando || !nome.trim() || !codigo.trim() || !professor.trim() || !semestre.trim()"
               @click="salvar"
             >
               {{ salvando ? 'Salvando...' : 'Salvar disciplina' }}

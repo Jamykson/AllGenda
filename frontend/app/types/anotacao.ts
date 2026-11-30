@@ -57,6 +57,7 @@ export interface AulaDaAnotacao {
   data: string
   horario: string
   topico?: string | null
+  local?: string | null
   recorrente?: boolean
   disciplinaId?: string
 }

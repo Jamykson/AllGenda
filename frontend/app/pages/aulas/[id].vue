@@ -355,9 +355,9 @@ useHead(() => ({ title: aula.value ? `${aula.value.disciplinaNome} · ${formatar
       </button>
       <div class="identificacao">
         <h1>{{ aula?.disciplinaNome ?? (carregandoAula ? 'Carregando aula...' : 'Aula') }}</h1>
-        <p v-if="aula?.topico && aula.topico !== TOPICO_AULA_RECORRENTE" class="topico-aula">{{ aula.topico }}</p>
+        <p v-if="aula?.topico" class="topico-aula">{{ aula.topico }}</p>
         <p v-if="aula">
-          {{ formatarDataDaAula(aula.data) }} · {{ aula.horario }}
+          {{ formatarDataDaAula(aula.data) }} · {{ aula.horario }}<template v-if="aula.local"> · {{ aula.local }}</template>
           <span v-if="aula.recorrente" class="selo">Aula recorrente</span>
         </p>
       </div>

@@ -15,7 +15,7 @@ const { usuario } = useAuth()
 const participantes = ref<Participante[]>([])
 const erroParticipantes = ref("")
 
-// só o dono edita a descrição e remove participantes
+// só o dono edita os dados da disciplina e remove participantes
 const ehDono = computed(() =>
 	participantes.value.some(p => p.papel === "DONO" && p.usuarioId === usuario.value?.id)
 )
@@ -66,8 +66,11 @@ const emit = defineEmits([
 				</button>
 			</header>
 
+			<p v-if="disciplina.codigo" class="descricao-disciplina">
+				{{ disciplina.codigo }} · {{ disciplina.semestre }} · {{ disciplina.professor }}
+			</p>
 			<p v-if="disciplina.descricao" class="descricao-disciplina">{{ disciplina.descricao }}</p>
-			<EditarDescricao v-if="ehDono" :disciplina="disciplina" />
+			<EditarDadosDisciplina v-if="ehDono" :disciplina="disciplina" />
 
 			<div class="personalizacao-area">
 				<h3>Personalização</h3>

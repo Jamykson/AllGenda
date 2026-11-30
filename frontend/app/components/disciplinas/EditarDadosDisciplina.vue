@@ -5,31 +5,50 @@ const props = defineProps<{
   disciplina: Disciplina
 }>()
 
-const { atualizarDescricao } = useDisciplinas()
+const { atualizar } = useDisciplinas()
 
 const editando = ref(false)
 const descricao = ref('')
+const codigo = ref('')
+const professor = ref('')
+const semestre = ref('')
 const salvando = ref(false)
 const erro = ref('')
 
 function comecar() {
   descricao.value = props.disciplina.descricao ?? ''
+  codigo.value = props.disciplina.codigo ?? ''
+  professor.value = props.disciplina.professor ?? ''
+  semestre.value = props.disciplina.semestre ?? ''
   erro.value = ''
   editando.value = true
 }
 
 async function salvar() {
+  if (!codigo.value.trim() || !professor.value.trim() || !semestre.value.trim()) {
+    erro.value = 'Informe o código, o professor e o semestre da disciplina.'
+    return
+  }
   salvando.value = true
   erro.value = ''
   try {
-    const atualizada = await atualizarDescricao(props.disciplina.id, descricao.value)
-    // muda o mesmo objeto da lista, assim o card também mostra a nova descrição
+    const atualizada = await atualizar(props.disciplina.id, {
+      descricao: descricao.value,
+      codigo: codigo.value,
+      professor: professor.value,
+      semestre: semestre.value
+    })
+    // muda o mesmo objeto da lista, assim o card também mostra os novos dados
     props.disciplina.descricao = atualizada.descricao ?? null
+    props.disciplina.codigo = atualizada.codigo
+    props.disciplina.professor = atualizada.professor
+    props.disciplina.semestre = atualizada.semestre
+    props.disciplina.rotulo = atualizada.rotulo
     editando.value = false
   }
   catch (err) {
-    console.error('[disciplina] falha ao salvar a descrição:', err)
-    erro.value = mensagemDeErro(err, 'Não foi possível salvar a descrição.')
+    console.error('[disciplina] falha ao salvar os dados:', err)
+    erro.value = mensagemDeErro(err, 'Não foi possível salvar os dados da disciplina.')
   }
   finally {
     salvando.value = false
@@ -40,11 +59,17 @@ async function salvar() {
 <template>
   <div class="editar-descricao">
     <button v-if="!editando" type="button" class="link-acao" @click="comecar">
-      {{ disciplina.descricao ? 'Editar descrição' : 'Adicionar descrição' }}
+      Editar dados da disciplina
     </button>
 
     <form v-else class="edicao-descricao" @submit.prevent="salvar">
-      <label class="rotulo" for="descricao-disciplina">Descrição</label>
+      <label class="rotulo" for="codigo-disciplina-edicao">Código</label>
+      <input id="codigo-disciplina-edicao" v-model="codigo" type="text" maxlength="30" required :disabled="salvando">
+      <label class="rotulo" for="professor-disciplina-edicao">Professor</label>
+      <input id="professor-disciplina-edicao" v-model="professor" type="text" maxlength="150" required :disabled="salvando">
+      <label class="rotulo" for="semestre-disciplina-edicao">Semestre</label>
+      <input id="semestre-disciplina-edicao" v-model="semestre" type="text" maxlength="20" required :disabled="salvando">
+      <label class="rotulo" for="descricao-disciplina">Descrição (opcional)</label>
       <textarea
         id="descricao-disciplina"
         v-model="descricao"
@@ -96,6 +121,7 @@ async function salvar() {
   font-weight: 600;
 }
 
+input,
 textarea {
   box-sizing: border-box;
   width: 100%;

@@ -50,6 +50,10 @@ onMounted(() => carregar())
         <h3>{{ disciplina.nome }}</h3>
       </div>
 
+      <p v-if="disciplina.codigo" class="descricao-disciplina">
+        {{ disciplina.codigo }} · {{ disciplina.semestre }} · {{ disciplina.professor }}
+      </p>
+
       <p v-if="disciplina.descricao" class="descricao-disciplina">
         {{ disciplina.descricao }}
       </p>
