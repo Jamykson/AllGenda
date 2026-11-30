@@ -38,9 +38,6 @@ public abstract class Encontro implements Serializable {
     @Column(name = "horario")
     private String horario;
 
-    @Column(name = "topico")
-    private String topico;
-
     // encontro cancelado continua no grupo, com as anotações; só aparece marcado como cancelado
     @Column(name = "cancelada", nullable = false, columnDefinition = "boolean default false")
     private boolean cancelada = false;
@@ -84,14 +81,6 @@ public abstract class Encontro implements Serializable {
 
     public void setHorario(String horario) {
         this.horario = horario;
-    }
-
-    public String getTopico() {
-        return topico;
-    }
-
-    public void setTopico(String topico) {
-        this.topico = topico;
     }
 
     public boolean isCancelada() {

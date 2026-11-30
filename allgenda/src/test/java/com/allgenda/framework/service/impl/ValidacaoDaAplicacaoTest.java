@@ -89,7 +89,6 @@ class ValidacaoDaAplicacaoTest {
         Encontro encontro = new EncontroQueRejeita();
         encontro.setData(LocalDate.of(2026, 12, 1));
         encontro.setHorario("08:00");
-        encontro.setTopico("Tema");
 
         assertThatThrownBy(() -> service.criar(encontro, UUID.randomUUID()))
                 .isInstanceOf(RequisicaoInvalidaException.class).hasMessage("encontro inválido para a aplicação");

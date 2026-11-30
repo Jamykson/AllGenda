@@ -33,6 +33,7 @@ public class AulaController {
         aula.setData(dto.data());
         aula.setHorario(dto.horario());
         aula.setTopico(dto.topico());
+        aula.setLocal(dto.local());
         AulaResponseDTO criada = mapper.toDto(service.criar(aula, dto.disciplinaId()));
         return ResponseEntity.status(HttpStatus.CREATED).body(criada);
     }
@@ -59,7 +60,8 @@ public class AulaController {
         // o que veio nulo continua como estava
         if (dto.data() != null) aula.setData(dto.data());
         if (dto.horario() != null) aula.setHorario(dto.horario());
-        if (dto.topico() != null) aula.setTopico(dto.topico());
+        if (dto.topico() != null) aula.setTopico(dto.topico());   // texto em branco limpa o tópico
+        if (dto.local() != null) aula.setLocal(dto.local());      // texto em branco limpa o local
         if (dto.cancelada() != null) aula.setCancelada(dto.cancelada());
         return mapper.toDto((Aula) service.atualizar(aula));          // núcleo: confere, valida e grava
     }

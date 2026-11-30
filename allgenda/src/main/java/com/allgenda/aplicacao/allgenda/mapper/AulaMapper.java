@@ -1,6 +1,7 @@
 package com.allgenda.aplicacao.allgenda.mapper;
 
 import com.allgenda.aplicacao.allgenda.dto.response.AulaResponseDTO;
+import com.allgenda.aplicacao.allgenda.model.Aula;
 import com.allgenda.framework.model.Encontro;
 import com.allgenda.framework.model.VisibilidadeAnotacao;
 import org.springframework.stereotype.Component;
@@ -15,7 +16,9 @@ public class AulaMapper {
             aula.getId(),
             aula.getData(),
             aula.getHorario(),
-            aula.getTopico(),
+            aula instanceof Aula a ? a.getTopico() : null,
+            aula instanceof Aula a ? a.getLocal() : null,
+            aula.resumo(),
             aula.getGrupo().getId(),
             aula.getGrupo().getNome(),
             aula.isCancelada(),

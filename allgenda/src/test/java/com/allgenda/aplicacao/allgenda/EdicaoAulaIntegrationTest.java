@@ -118,10 +118,32 @@ class EdicaoAulaIntegrationTest {
     }
 
     @Test
-    void camposEmBrancoDaoErro400() throws Exception {
-        mvc.perform(json(patch("/api/aulas/{id}", aulaId), "{\"topico\":\"   \"}", dono)).andExpect(status().isBadRequest());
+    void horarioEmBrancoDaErro400ETopicoEmBrancoLimpaOTopico() throws Exception {
         mvc.perform(json(patch("/api/aulas/{id}", aulaId), "{\"horario\":\"\"}", dono)).andExpect(status().isBadRequest());
         mvc.perform(comToken(get("/api/aulas/{id}", aulaId), dono)).andExpect(jsonPath("$.topico").value("Strategy"));
+        // o tópico é opcional: texto em branco limpa, e o resumo da aula fica vazio
+        mvc.perform(json(patch("/api/aulas/{id}", aulaId), "{\"topico\":\"   \"}", dono))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.topico").doesNotExist())
+                .andExpect(jsonPath("$.resumo").value(""));
+    }
+
+    @Test
+    void aulaPodeSerCriadaSemTopicoEComLocalEOLocalEditavel() throws Exception {
+        String corpo = "{\"disciplinaId\":\"" + disciplinaId + "\",\"data\":\"2026-11-02\",\"horario\":\"08:00\",\"local\":\"  Lab 3  \"}";
+        String resposta = mvc.perform(json(post("/api/aulas"), corpo, dono))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.topico").doesNotExist())
+                .andExpect(jsonPath("$.local").value("Lab 3"))
+                .andExpect(jsonPath("$.resumo").value("")).andReturn().getResponse().getContentAsString();
+        String id = resposta.replaceAll(".*\"id\":\"([^\"]+)\".*", "$1");
+        mvc.perform(json(patch("/api/aulas/{id}", id), "{\"cancelada\":true}", dono))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.local").value("Lab 3"));
+        mvc.perform(json(patch("/api/aulas/{id}", id), "{\"local\":\"\",\"topico\":\"Tema\"}", dono))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.local").doesNotExist())
+                .andExpect(jsonPath("$.resumo").value("Tema"));
+        mvc.perform(json(patch("/api/aulas/{id}", id), "{\"topico\":\"" + "x".repeat(256) + "\"}", dono))
+                .andExpect(status().isBadRequest());
     }
 
     @Test

@@ -41,7 +41,7 @@ public class AnotacaoMapper {
             anotacao.getEncontro().getGrupo().getNome(),
             anotacao.getEncontro().getId(),
             anotacao.getEncontro().getData(),
-            anotacao.getEncontro().getTopico(),
+            anotacao.getEncontro().resumo().isBlank() ? null : anotacao.getEncontro().resumo(),
             anotacao.getImagens().stream().map(this::toImagemDto).toList(),
             anotacao.getVisibilidade()
         );

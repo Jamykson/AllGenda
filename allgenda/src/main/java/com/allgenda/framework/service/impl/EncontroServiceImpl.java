@@ -54,9 +54,6 @@ public class EncontroServiceImpl implements EncontroService {
         if (encontro.getHorario() == null || encontro.getHorario().isBlank()) {
             throw new RequisicaoInvalidaException("O horário do encontro é obrigatório.");
         }
-        if (encontro.getTopico() == null || encontro.getTopico().isBlank()) {
-            throw new RequisicaoInvalidaException("O tópico do encontro é obrigatório.");
-        }
         encontro.validarAplicacao();                                      // 400, o que é só da subclasse
 
         Grupo grupo = grupoRepository.findById(grupoId)
@@ -104,11 +101,7 @@ public class EncontroServiceImpl implements EncontroService {
         if (encontro.getHorario() == null || encontro.getHorario().isBlank()) {
             throw new RequisicaoInvalidaException("O horário do encontro não pode ficar em branco.");
         }
-        if (encontro.getTopico() == null || encontro.getTopico().isBlank()) {
-            throw new RequisicaoInvalidaException("O tópico do encontro não pode ficar em branco.");
-        }
         encontro.setHorario(encontro.getHorario().trim());
-        encontro.setTopico(encontro.getTopico().trim());
         encontro.validarAplicacao();                                              // 400, o que é só da subclasse
 
         if (encontro.getId() == null || !encontroRepository.existsById(encontro.getId())) {

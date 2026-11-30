@@ -137,7 +137,7 @@ class AnotacaoServiceImplTest {
         assertThat(resposta.getConteudo()).isEqualTo("Strategy e Observer");
         assertThat(resposta.getAutor().getId()).isEqualTo(usuarioId);
         assertThat(resposta.getAutor().getNome()).isEqualTo("Maria");
-        assertThat(resposta.getEncontro().getTopico()).isEqualTo("Padrões de projeto");
+        assertThat(resposta.getEncontro().resumo()).isEqualTo("Padrões de projeto");
         assertThat(resposta.getEncontro().getGrupo().getNome()).isEqualTo("PDS");
         assertThat(nomesDasTags(resposta)).containsExactlyInAnyOrder("java", "poo");
     }
