@@ -49,6 +49,14 @@ public class AcessoAoGrupo {
         }
     }
 
+    // Sem lançar erro: a pessoa logada é dona do grupo (participação aceita com o papel de dono)?
+    public boolean ehDono(UUID grupoId) {
+        return participacaoRepository.findByUsuarioIdAndGrupoId(usuarioAutenticado.id(), grupoId)
+                .filter(participacao -> participacao.getStatus() == StatusParticipacao.ACEITO)
+                .filter(participacao -> participacao.getPapel() == PapelParticipacao.DONO)
+                .isPresent();
+    }
+
     private Participacao participacaoAceita(UUID grupoId, String mensagem) {
         return participacaoRepository.findByUsuarioIdAndGrupoId(usuarioAutenticado.id(), grupoId)
                 .filter(participacao -> participacao.getStatus() == StatusParticipacao.ACEITO)

@@ -81,4 +81,16 @@ class AcessoAoGrupoTest {
         when(participacoes.findByUsuarioIdAndGrupoId(usuarioId, grupoId)).thenReturn(Optional.empty());
         assertThatThrownBy(() -> acesso.exigirDono(grupoId)).isInstanceOf(AcessoNegadoException.class);
     }
+
+    @Test
+    void ehDonoSoEVerdadeParaODonoAceitoESemLancarErro() {
+        participa(PapelParticipacao.DONO, StatusParticipacao.ACEITO);
+        org.assertj.core.api.Assertions.assertThat(acesso.ehDono(grupoId)).isTrue();
+        participa(PapelParticipacao.MEMBRO, StatusParticipacao.ACEITO);
+        org.assertj.core.api.Assertions.assertThat(acesso.ehDono(grupoId)).isFalse();
+        participa(PapelParticipacao.DONO, StatusParticipacao.PENDENTE);
+        org.assertj.core.api.Assertions.assertThat(acesso.ehDono(grupoId)).isFalse();
+        when(participacoes.findByUsuarioIdAndGrupoId(usuarioId, grupoId)).thenReturn(Optional.empty());
+        org.assertj.core.api.Assertions.assertThat(acesso.ehDono(grupoId)).isFalse();
+    }
 }
