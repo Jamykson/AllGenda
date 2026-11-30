@@ -5,7 +5,8 @@ import com.allgenda.aplicacao.allgenda.dto.request.AulaUpdateDTO;
 import com.allgenda.aplicacao.allgenda.dto.response.AulaResponseDTO;
 import com.allgenda.aplicacao.allgenda.mapper.AulaMapper;
 import com.allgenda.aplicacao.allgenda.model.Aula;
-import com.allgenda.framework.service.AtualizacaoDeEncontro;
+import com.allgenda.framework.exception.EncontroNaoEncontradoException;
+import com.allgenda.framework.exception.RequisicaoInvalidaException;
 import com.allgenda.framework.service.EncontroService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -48,9 +49,19 @@ public class AulaController {
 
     @PatchMapping("/{id}")
     public AulaResponseDTO atualizar(@PathVariable UUID id, @RequestBody AulaUpdateDTO dto) {
-        AtualizacaoDeEncontro atualizacao = dto == null ? null
-                : new AtualizacaoDeEncontro(dto.data(), dto.horario(), dto.topico(), dto.cancelada());
-        return mapper.toDto(service.atualizar(id, atualizacao));
+        // núcleo: 404 e só o dono; um encontro que não é aula não existe para esta rota
+        if (!(service.buscarParaEdicao(id) instanceof Aula aula)) {
+            throw new EncontroNaoEncontradoException(id);
+        }
+        if (dto == null) {
+            throw new RequisicaoInvalidaException("Corpo da requisição é obrigatório.");
+        }
+        // o que veio nulo continua como estava
+        if (dto.data() != null) aula.setData(dto.data());
+        if (dto.horario() != null) aula.setHorario(dto.horario());
+        if (dto.topico() != null) aula.setTopico(dto.topico());
+        if (dto.cancelada() != null) aula.setCancelada(dto.cancelada());
+        return mapper.toDto((Aula) service.atualizar(aula));          // núcleo: confere, valida e grava
     }
 
     @DeleteMapping("/{id}")

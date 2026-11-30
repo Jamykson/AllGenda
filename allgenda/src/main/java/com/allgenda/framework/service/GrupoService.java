@@ -11,8 +11,12 @@ public interface GrupoService {
     // os grupos em que a pessoa logada tem participação ACEITO
     List<Grupo> listarDoUsuario();
     Grupo buscarPorId(UUID id);
-    // por ora só a descrição muda (ausente ou em branco: sem descrição)
-    Grupo atualizarDescricao(UUID id, String descricao);
+    // Edição em dois passos. 1) a aplicação pede o grupo para editar: 404 se não existe e 403 se quem pede não
+    // é o dono, antes de qualquer alteração. 2) altera os campos (os comuns e os da subclasse) e o devolve aqui.
+    Grupo buscarParaEdicao(UUID id);
+
+    // confere o dono de novo, valida (o que é comum e validarAplicacao()), normaliza a descrição e grava
+    Grupo atualizar(Grupo grupo);
     // apaga o grupo e tudo o que é dele, inclusive participações, recorrência e arquivos das imagens
     void excluir(UUID id);
 }

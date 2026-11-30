@@ -10,7 +10,6 @@ import com.allgenda.framework.repository.EncontroRepository;
 import com.allgenda.framework.repository.GrupoRepository;
 import com.allgenda.framework.repository.ImagemAnotacaoRepository;
 import com.allgenda.framework.repository.ImagemEncontroRepository;
-import com.allgenda.framework.service.AtualizacaoDeEncontro;
 import com.allgenda.framework.service.EncontroService;
 import com.allgenda.framework.service.RemocaoArquivos;
 import org.springframework.stereotype.Service;
@@ -87,31 +86,35 @@ public class EncontroServiceImpl implements EncontroService {
     }
 
     @Override
-    @Transactional
-    public Encontro atualizar(UUID id, AtualizacaoDeEncontro atualizacao) {
+    @Transactional(readOnly = true)
+    public Encontro buscarParaEdicao(UUID id) {
         Encontro encontro = buscar(id);                                           // 404
-        UUID grupoId = encontro.getGrupo().getId();
-        acesso.exigirDono(grupoId, "Você não tem permissão para editar o encontro.");  // 403
-        // o mesmo PATCH também cancela ou reativa o encontro, que é uma ação à parte na política
-        if (atualizacao != null && atualizacao.cancelada() != null) {
-            acesso.exigirDono(grupoId, "Você não tem permissão para cancelar o encontro.");
-        }
+        acesso.exigirDono(encontro.getGrupo().getId(), "Você não tem permissão para editar o encontro.");  // 403
+        return encontro;
+    }
 
-        if (atualizacao == null) {
-            throw new RequisicaoInvalidaException("Corpo da requisição é obrigatório.");       // 400
+    @Override
+    @Transactional
+    public Encontro atualizar(Encontro encontro) {
+        // primeiro as validações que não consultam o banco: o encontro recebido já vem alterado, e uma consulta
+        // antes de validar gravaria nele um valor inválido
+        if (encontro.getData() == null) {
+            throw new RequisicaoInvalidaException("A data do encontro é obrigatória.");
         }
-        if (atualizacao.horario() != null && atualizacao.horario().isBlank()) {
+        if (encontro.getHorario() == null || encontro.getHorario().isBlank()) {
             throw new RequisicaoInvalidaException("O horário do encontro não pode ficar em branco.");
         }
-        if (atualizacao.topico() != null && atualizacao.topico().isBlank()) {
+        if (encontro.getTopico() == null || encontro.getTopico().isBlank()) {
             throw new RequisicaoInvalidaException("O tópico do encontro não pode ficar em branco.");
         }
+        encontro.setHorario(encontro.getHorario().trim());
+        encontro.setTopico(encontro.getTopico().trim());
+        encontro.validarAplicacao();                                              // 400, o que é só da subclasse
 
-        // o que veio nulo continua como estava
-        if (atualizacao.data() != null) encontro.setData(atualizacao.data());
-        if (atualizacao.horario() != null) encontro.setHorario(atualizacao.horario().trim());
-        if (atualizacao.topico() != null) encontro.setTopico(atualizacao.topico().trim());
-        if (atualizacao.cancelada() != null) encontro.setCancelada(atualizacao.cancelada());
+        if (encontro.getId() == null || !encontroRepository.existsById(encontro.getId())) {
+            throw new EncontroNaoEncontradoException(encontro.getId());           // 404
+        }
+        acesso.exigirDono(encontro.getGrupo().getId(), "Você não tem permissão para editar o encontro.");  // 403
         return encontroRepository.save(encontro);
     }
 

@@ -215,4 +215,77 @@ class GrupoServiceImplTest {
 
         verify(armazenamento, never()).remover(anyString());
     }
+
+    private static Disciplina disciplinaComId(java.util.UUID id) {
+        var disciplina = new Disciplina();
+        disciplina.setNome("PDS");
+        org.springframework.test.util.ReflectionTestUtils.setField(disciplina, "id", id);
+        return disciplina;
+    }
+
+    @Test
+    void buscarParaEdicaoExigeODonoAntesDeDevolverOGrupo() {
+        var id = java.util.UUID.randomUUID();
+        when(repository.findById(id)).thenReturn(java.util.Optional.of(disciplinaComId(id)));
+        doThrow(new AcessoNegadoException("não pode"))
+            .when(acessoAoGrupo).exigirDono(id, "Você não tem permissão para editar o grupo.");
+
+        assertThatThrownBy(() -> service.buscarParaEdicao(id)).isInstanceOf(AcessoNegadoException.class);
+    }
+
+    @Test
+    void buscarParaEdicaoDevolveOGrupoDoDono() {
+        var id = java.util.UUID.randomUUID();
+        var disciplina = disciplinaComId(id);
+        when(repository.findById(id)).thenReturn(java.util.Optional.of(disciplina));
+
+        assertThat(service.buscarParaEdicao(id)).isSameAs(disciplina);
+    }
+
+    @Test
+    void buscarParaEdicaoDeGrupoInexistenteDa404() {
+        var id = java.util.UUID.randomUUID();
+        when(repository.findById(id)).thenReturn(java.util.Optional.empty());
+
+        assertThatThrownBy(() -> service.buscarParaEdicao(id)).isInstanceOf(GrupoNaoEncontradoException.class);
+    }
+
+    @Test
+    void atualizarNormalizaADescricaoEGrava() {
+        var id = java.util.UUID.randomUUID();
+        var disciplina = disciplinaComId(id);
+        disciplina.setDescricao("  Nova descrição  ");
+        when(repository.existsById(id)).thenReturn(true);
+        when(repository.save(disciplina)).thenReturn(disciplina);
+
+        var atualizada = service.atualizar(disciplina);
+
+        assertThat(atualizada.getDescricao()).isEqualTo("Nova descrição");
+        verify(acessoAoGrupo).exigirDono(id, "Você não tem permissão para editar o grupo.");
+    }
+
+    @Test
+    void atualizarRejeitaDescricaoInvalidaSemConsultarOBanco() {
+        var id = java.util.UUID.randomUUID();
+        var disciplina = disciplinaComId(id);
+        disciplina.setDescricao("a".repeat(501));
+
+        assertThatThrownBy(() -> service.atualizar(disciplina)).isInstanceOf(RequisicaoInvalidaException.class);
+
+        verify(repository, never()).existsById(any());
+        verify(repository, never()).save(any(Disciplina.class));
+    }
+
+    @Test
+    void atualizarConfereODonoDeNovo() {
+        var id = java.util.UUID.randomUUID();
+        var disciplina = disciplinaComId(id);
+        when(repository.existsById(id)).thenReturn(true);
+        doThrow(new AcessoNegadoException("não pode"))
+            .when(acessoAoGrupo).exigirDono(id, "Você não tem permissão para editar o grupo.");
+
+        assertThatThrownBy(() -> service.atualizar(disciplina)).isInstanceOf(AcessoNegadoException.class);
+
+        verify(repository, never()).save(any(Disciplina.class));
+    }
 }

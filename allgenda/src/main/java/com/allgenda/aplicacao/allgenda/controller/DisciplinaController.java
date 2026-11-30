@@ -5,6 +5,7 @@ import com.allgenda.aplicacao.allgenda.dto.request.DisciplinaUpdateDTO;
 import com.allgenda.aplicacao.allgenda.dto.response.DisciplinaResponseDTO;
 import com.allgenda.aplicacao.allgenda.mapper.DisciplinaMapper;
 import com.allgenda.aplicacao.allgenda.model.Disciplina;
+import com.allgenda.framework.exception.GrupoNaoEncontradoException;
 import com.allgenda.framework.service.GrupoService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -46,7 +47,12 @@ public class DisciplinaController {
 
     @PatchMapping("/{id}")
     public DisciplinaResponseDTO atualizar(@PathVariable UUID id, @RequestBody DisciplinaUpdateDTO dto) {
-        return mapper.toDto(service.atualizarDescricao(id, dto == null ? null : dto.descricao()));
+        // núcleo: 404 e só o dono; um grupo que não é disciplina não existe para esta rota
+        if (!(service.buscarParaEdicao(id) instanceof Disciplina disciplina)) {
+            throw new GrupoNaoEncontradoException(id);
+        }
+        disciplina.setDescricao(dto == null ? null : dto.descricao());      // ausente ou em branco: sem descrição
+        return mapper.toDto((Disciplina) service.atualizar(disciplina));    // núcleo: confere, valida e grava
     }
 
     @DeleteMapping("/{id}")

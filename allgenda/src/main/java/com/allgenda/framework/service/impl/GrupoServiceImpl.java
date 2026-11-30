@@ -100,13 +100,30 @@ public class GrupoServiceImpl implements GrupoService {
     }
 
     @Override
-    @Transactional
-    public Grupo atualizarDescricao(UUID id, String descricao) {
+    @Transactional(readOnly = true)
+    public Grupo buscarParaEdicao(UUID id) {
         Grupo grupo = repository.findById(id)
             .orElseThrow(() -> new GrupoNaoEncontradoException(id));       // 404
         acesso.exigirDono(id, "Você não tem permissão para editar o grupo.");       // 403
+        return grupo;
+    }
 
-        grupo.setDescricao(normalizarDescricao(descricao));               // 400 se passar do limite
+    @Override
+    @Transactional
+    public Grupo atualizar(Grupo grupo) {
+        // primeiro as validações que não consultam o banco: o grupo recebido já vem alterado, e uma consulta
+        // antes de validar gravaria nele um valor inválido
+        if (grupo.getNome() == null || grupo.getNome().isBlank()) {
+            throw new RequisicaoInvalidaException("O nome do grupo é obrigatório.");   // 400
+        }
+        grupo.setNome(grupo.getNome().trim());
+        grupo.setDescricao(normalizarDescricao(grupo.getDescricao()));    // 400 se passar do limite
+        grupo.validarAplicacao();                                         // 400, o que é só da subclasse
+
+        if (grupo.getId() == null || !repository.existsById(grupo.getId())) {
+            throw new GrupoNaoEncontradoException(grupo.getId());          // 404
+        }
+        acesso.exigirDono(grupo.getId(), "Você não tem permissão para editar o grupo.");       // 403
         return repository.save(grupo);
     }
 
