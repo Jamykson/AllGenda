@@ -12,6 +12,7 @@ import com.allgenda.framework.repository.ImagemAnotacaoRepository;
 import com.allgenda.framework.repository.ImagemEncontroRepository;
 import com.allgenda.framework.service.EncontroService;
 import com.allgenda.framework.service.RemocaoArquivos;
+import org.hibernate.Hibernate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -87,7 +88,7 @@ public class EncontroServiceImpl implements EncontroService {
     public Encontro buscarParaEdicao(UUID id) {
         Encontro encontro = buscar(id);                                           // 404
         acesso.exigirDono(encontro.getGrupo().getId(), "Você não tem permissão para editar o encontro.");  // 403
-        return encontro;
+        return (Encontro) Hibernate.unproxy(encontro); // o controller testa o tipo da aplicação; um proxy não passaria
     }
 
     @Override

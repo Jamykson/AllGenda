@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
+import org.hibernate.Hibernate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -105,7 +106,7 @@ public class GrupoServiceImpl implements GrupoService {
         Grupo grupo = repository.findById(id)
             .orElseThrow(() -> new GrupoNaoEncontradoException(id));       // 404
         acesso.exigirDono(id, "Você não tem permissão para editar o grupo.");       // 403
-        return grupo;
+        return (Grupo) Hibernate.unproxy(grupo); // o controller testa o tipo da aplicação; um proxy não passaria
     }
 
     @Override

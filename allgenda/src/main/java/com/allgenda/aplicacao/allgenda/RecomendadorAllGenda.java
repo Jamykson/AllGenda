@@ -6,6 +6,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.hibernate.Hibernate;
 import org.springframework.stereotype.Service;
 
 import com.allgenda.aplicacao.allgenda.model.Avaliacao;
@@ -56,6 +57,7 @@ public class RecomendadorAllGenda extends Recomendador {
 
     private Recomendacao avaliacaoProxima(ContextoDeRecomendacao contexto) {
         return contexto.eventos().stream()
+                .map(Hibernate::unproxy) // pode ser proxy do Hibernate
                 .filter(Avaliacao.class::isInstance)
                 .map(Avaliacao.class::cast)
                 .filter(avaliacao -> avaliacao.diasAteAvaliacao(contexto.hoje()) >= 0)

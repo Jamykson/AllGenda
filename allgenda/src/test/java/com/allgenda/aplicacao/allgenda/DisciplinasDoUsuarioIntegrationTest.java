@@ -110,4 +110,32 @@ class DisciplinasDoUsuarioIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[*].id", contains(disciplinaId)));
     }
+
+    // Regressão: a lista carrega a disciplina pela participação (associação preguiçosa), e os atributos próprios da
+    // Disciplina não podem sumir nesse caminho. Aqui não há transação de teste, então é o caminho real.
+    @Test
+    void listaEBuscaDevolvemOsAtributosDaDisciplinaDepoisDeGravados() throws Exception {
+        mvc.perform(comToken(get("/api/disciplinas"), dono))
+                .andExpect(jsonPath("$[0].codigo").value("DIM0138"))
+                .andExpect(jsonPath("$[0].professor").value("Profa. Ana"))
+                .andExpect(jsonPath("$[0].semestre").value("2026.2"))
+                .andExpect(jsonPath("$[0].rotulo").value("DIM0138 · PDS"));
+        mvc.perform(comToken(get("/api/disciplinas/{id}", disciplinaId), dono))
+                .andExpect(jsonPath("$.codigo").value("DIM0138"))
+                .andExpect(jsonPath("$.professor").value("Profa. Ana"));
+    }
+
+    @Test
+    void editarPeloDonoMantemOsAtributosNaListaEOPatchEncontraADisciplina() throws Exception {
+        mvc.perform(comToken(patch("/api/disciplinas/{id}", disciplinaId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"descricao\":\"Nova\",\"codigo\":\"DIM0999\",\"professor\":\"Prof. Beto\",\"semestre\":\"2027.1\"}"), dono))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.codigo").value("DIM0999"));
+        mvc.perform(comToken(get("/api/disciplinas"), dono))
+                .andExpect(jsonPath("$[0].codigo").value("DIM0999"))
+                .andExpect(jsonPath("$[0].professor").value("Prof. Beto"))
+                .andExpect(jsonPath("$[0].semestre").value("2027.1"))
+                .andExpect(jsonPath("$[0].descricao").value("Nova"));
+    }
 }
