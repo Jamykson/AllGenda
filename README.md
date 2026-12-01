@@ -20,7 +20,7 @@ instanciado nele. Tudo fica num só módulo Maven (`allgenda/`), em dois pacotes
   ganchos `rotulo()`, `resumo()` e `validarAplicacao()`), o `Recomendador` e o `AssistenteBase`.
 - `com.allgenda.aplicacao.allgenda`: a aplicação AllGenda. Disciplina, Aula e Avaliação são subclasses de
   Grupo, Encontro e Evento; `RecomendadorAllGenda` e `AssistenteTutor` herdam do núcleo. Os controllers, DTOs
-  e mappers das rotas `/api/disciplinas`, `/api/aulas` etc. ficam aqui.
+  e mappers das rotas `/api/disciplinas`, `/api/aulas`, `/api/avaliacoes` etc. ficam aqui; os controllers genéricos (participantes, convites, recorrência, anotações, tags, imagens) estão no núcleo, com rotas neutras (`/api/grupos/...`, `/api/encontros/...`).
 
 O núcleo não depende da aplicação: as subclasses da aplicação é que o estendem.
 

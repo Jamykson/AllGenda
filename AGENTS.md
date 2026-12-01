@@ -6,9 +6,9 @@
 - `allgenda/`: back-end Spring Boot com Java 25, Maven, Spring MVC, Spring Data JPA e PostgreSQL.
 - O cliente da API do front-end é configurado em `frontend/app/plugins/axios.ts`.
 - O back-end é um framework com uma aplicação instanciada nele, num só módulo Maven (`docs/framework/` explica o projeto):
-  - `allgenda/src/main/java/com/allgenda/framework/`: o núcleo (pontos fixos) e os pontos variáveis. Pacotes `model` (Grupo, Encontro, Evento, Anotacao...), `acesso` (AcessoAoGrupo: participante aceito e dono), `assistente` (AssistenteBase), `recomendacao` (Recomendador), `repository`, `service`, `exception`, `config` e os controllers neutros de login e cadastro.
-  - `allgenda/src/main/java/com/allgenda/aplicacao/allgenda/`: a aplicação AllGenda (Disciplina, Aula, Avaliacao, RecomendadorAllGenda, AssistenteTutor) e a camada web dela: os endpoints em `controller/`, os DTOs em `dto/` e os mappers em `mapper/`.
-  - O núcleo nunca importa `com.allgenda.aplicacao` (o teste `NucleoNaoDependeDaAplicacaoTest` garante). Os services do núcleo recebem e devolvem entidades e records neutros; a conversão de e para DTOs fica nos controllers da aplicação.
+  - `allgenda/src/main/java/com/allgenda/framework/`: o núcleo (pontos fixos) e os pontos variáveis. Pacotes `model` (Grupo, Encontro, Evento, Anotacao...), `acesso` (AcessoAoGrupo: participante aceito e dono), `assistente` (AssistenteBase), `recomendacao` (Recomendador), `repository`, `service`, `exception`, `config` e os controllers neutros (login, cadastro, participantes, convites, recorrência, anotações, tags e imagens do encontro), com DTOs e mappers próprios em `controller/`, `dto/` e `mapper/`.
+  - `allgenda/src/main/java/com/allgenda/aplicacao/allgenda/`: a aplicação AllGenda (Disciplina, Aula, Avaliacao, RecomendadorAllGenda, AssistenteTutor) e a camada web só do que depende dos tipos dela (disciplinas, aulas, avaliações, assistente e recomendações): endpoints em `controller/`, DTOs em `dto/` e mappers em `mapper/`.
+  - O núcleo nunca importa `com.allgenda.aplicacao` (o teste `NucleoNaoDependeDaAplicacaoTest` garante). Os services do núcleo recebem e devolvem entidades e records neutros; a conversão de e para DTOs fica nos controllers. O núcleo usa só vocabulário genérico (grupo, encontro, evento; o teste `NucleoUsaVocabularioGenericoTest` garante).
 
 ## Ferramentas
 
