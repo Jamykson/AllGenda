@@ -112,9 +112,9 @@ class AssistenteIntegrationTest {
         outraAulaId = criar("/api/aulas", "{\"disciplinaId\":\"" + disciplinaId
                 + "\",\"data\":\"2026-10-22\",\"horario\":\"08:00\",\"topico\":\"Outra\"}", tokenAutor);
 
-        anotacaoId = criar("/api/anotacoes", "{\"aulaId\":\"" + aulaId
+        anotacaoId = criar("/api/anotacoes", "{\"encontroId\":\"" + aulaId
                 + "\",\"titulo\":\"Padrões GoF\",\"conteudo\":\"Observer usa List<Listener>\",\"tags\":[\"Prova\"]}", tokenAutor);
-        criar("/api/anotacoes", "{\"aulaId\":\"" + aulaId + "\",\"conteudo\":\"Singleton é controverso\"}", tokenColega);
+        criar("/api/anotacoes", "{\"encontroId\":\"" + aulaId + "\",\"conteudo\":\"Singleton é controverso\"}", tokenColega);
 
         String resposta = mvc.perform(comToken(multipart("/api/aulas/{id}/imagens", aulaId)
                         .file(new MockMultipartFile("arquivo", "quadro.png", "image/png", PNG))
@@ -200,7 +200,7 @@ class AssistenteIntegrationTest {
 
     @Test
     void perguntaNaPaginaDaDisciplinaUsaAsAulasTodasSemAulaEmDestaque() throws Exception {
-        criar("/api/anotacoes", "{\"aulaId\":\"" + outraAulaId + "\",\"conteudo\":\"Conteúdo da outra aula\"}", tokenColega);
+        criar("/api/anotacoes", "{\"encontroId\":\"" + outraAulaId + "\",\"conteudo\":\"Conteúdo da outra aula\"}", tokenColega);
 
         String corpo = respostaCompleta(perguntaDaDisciplina(disciplinaId,
                 "[{\"papel\":\"USUARIO\",\"texto\":\"Resuma a disciplina\"}]", tokenColega));
@@ -215,7 +215,7 @@ class AssistenteIntegrationTest {
 
     @Test
     void perguntaNaPaginaDaAulaTambemVeOMaterialDeOutrasAulas() throws Exception {
-        criar("/api/anotacoes", "{\"aulaId\":\"" + outraAulaId + "\",\"conteudo\":\"Conteúdo da outra aula\"}", tokenColega);
+        criar("/api/anotacoes", "{\"encontroId\":\"" + outraAulaId + "\",\"conteudo\":\"Conteúdo da outra aula\"}", tokenColega);
 
         respostaCompleta(pergunta(aulaId, "[{\"papel\":\"USUARIO\",\"texto\":\"Compare as aulas\"}]", tokenAutor));
 
@@ -267,7 +267,7 @@ class AssistenteIntegrationTest {
         String outraDisciplinaId = criar("/api/disciplinas", "{\"nome\":\"Outra disciplina\",\"codigo\":\"DIM0138\",\"professor\":\"Profa. Ana\",\"semestre\":\"2026.2\"}", tokenAutor);
         String aulaDeFora = criar("/api/aulas", "{\"disciplinaId\":\"" + outraDisciplinaId
                 + "\",\"data\":\"2026-10-21\",\"horario\":\"10:00\",\"topico\":\"Outro tema\"}", tokenAutor);
-        String deOutraDisciplina = criar("/api/anotacoes", "{\"aulaId\":\"" + aulaDeFora + "\",\"conteudo\":\"Outra\"}", tokenAutor);
+        String deOutraDisciplina = criar("/api/anotacoes", "{\"encontroId\":\"" + aulaDeFora + "\",\"conteudo\":\"Outra\"}", tokenAutor);
         mvc.perform(pergunta(aulaId, """
                 [{"papel":"USUARIO","texto":"Explique","foco":{"tipo":"ANOTACAO","id":"%s"}}]
                 """.formatted(deOutraDisciplina), tokenAutor))

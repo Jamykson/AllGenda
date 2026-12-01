@@ -1,6 +1,6 @@
-package com.allgenda.aplicacao.allgenda.mapper;
+package com.allgenda.framework.mapper;
 
-import com.allgenda.aplicacao.allgenda.dto.response.TagResponseDTO;
+import com.allgenda.framework.dto.response.TagResponseDTO;
 import com.allgenda.framework.model.Tag;
 import org.springframework.stereotype.Component;
 

@@ -1,8 +1,8 @@
-package com.allgenda.aplicacao.allgenda.controller;
+package com.allgenda.framework.controller;
 
-import com.allgenda.aplicacao.allgenda.dto.request.TagUpdateDTO;
-import com.allgenda.aplicacao.allgenda.dto.response.TagResponseDTO;
-import com.allgenda.aplicacao.allgenda.mapper.TagMapper;
+import com.allgenda.framework.dto.request.TagUpdateDTO;
+import com.allgenda.framework.dto.response.TagResponseDTO;
+import com.allgenda.framework.mapper.TagMapper;
 import com.allgenda.framework.service.TagService;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
@@ -10,7 +10,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.UUID;
 
-// Tags são da disciplina. Criar uma tag acontece ao atribuí-la a uma anotação (POST /api/anotacoes/{id}/tags).
+// Tags são do grupo. Criar uma tag acontece ao atribuí-la a uma anotação (POST /api/anotacoes/{id}/tags).
 @RestController
 @RequestMapping("/api/tags")
 public class TagController {
@@ -23,10 +23,10 @@ public class TagController {
         this.mapper = mapper;
     }
 
-    // ?disciplinaId=: as tags da disciplina; sem filtro: as de todas as disciplinas do usuário
+    // ?grupoId=: as tags do grupo; sem filtro: as de todos os grupos do usuário
     @GetMapping
-    public List<TagResponseDTO> listar(@RequestParam(required = false) UUID disciplinaId) {
-        return mapper.toDtoList(service.listar(disciplinaId));
+    public List<TagResponseDTO> listar(@RequestParam(required = false) UUID grupoId) {
+        return mapper.toDtoList(service.listar(grupoId));
     }
 
     @PatchMapping("/{id}")

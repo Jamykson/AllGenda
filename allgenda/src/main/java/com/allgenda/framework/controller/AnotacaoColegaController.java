@@ -1,7 +1,7 @@
-package com.allgenda.aplicacao.allgenda.controller;
+package com.allgenda.framework.controller;
 
-import com.allgenda.aplicacao.allgenda.dto.response.AnotacaoResponseDTO;
-import com.allgenda.aplicacao.allgenda.mapper.AnotacaoMapper;
+import com.allgenda.framework.dto.response.AnotacaoResponseDTO;
+import com.allgenda.framework.mapper.AnotacaoMapper;
 import com.allgenda.framework.service.AnotacaoService;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -12,7 +12,7 @@ import java.util.List;
 import java.util.UUID;
 
 @RestController
-@RequestMapping("/api/disciplinas/{disciplinaId}/anotacoes")
+@RequestMapping("/api/grupos/{grupoId}/anotacoes")
 public class AnotacaoColegaController {
 
     private final AnotacaoService service;
@@ -24,7 +24,7 @@ public class AnotacaoColegaController {
     }
 
     @GetMapping("/colegas")
-    public List<AnotacaoResponseDTO> listar(@PathVariable UUID disciplinaId) {
-        return mapper.toDtoList(service.listarDosColegas(disciplinaId));
+    public List<AnotacaoResponseDTO> listar(@PathVariable UUID grupoId) {
+        return mapper.toDtoList(service.listarDosColegas(grupoId));
     }
 }

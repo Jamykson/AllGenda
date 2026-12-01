@@ -143,7 +143,7 @@ class ImagemAnotacaoIntegrationTest {
         String chave = imagens.findById(UUID.fromString(imagemId)).orElseThrow().getChaveArmazenamento();
         assertThat(armazenamento.carregar(chave)).isPresent();
 
-        mvc.perform(comToken(get("/api/anotacoes").param("aulaId", aulaId.toString()), tokenAutor))
+        mvc.perform(comToken(get("/api/anotacoes").param("encontroId", aulaId.toString()), tokenAutor))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].imagens[0].id").value(imagemId))
                 .andExpect(jsonPath("$[0].imagens[0].url").value("/api/anotacoes/" + anotacaoId + "/imagens/" + imagemId));

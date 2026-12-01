@@ -83,7 +83,7 @@ class ExclusaoDisciplinaIntegrationTest {
 
     // cria uma anotação na aula com a quantidade pedida de imagens e devolve as chaves dos arquivos
     private List<String> criarAnotacaoComImagens(String aulaId, int quantidade) throws Exception {
-        String anotacaoId = criar("/api/anotacoes", "{\"aulaId\":\"" + aulaId + "\",\"conteudo\":\"Quadro\",\"tags\":[\"java\"]}");
+        String anotacaoId = criar("/api/anotacoes", "{\"encontroId\":\"" + aulaId + "\",\"conteudo\":\"Quadro\",\"tags\":[\"java\"]}");
         List<String> chaves = new ArrayList<>();
         for (int i = 0; i < quantidade; i++) {
             String resposta = mvc.perform(comToken(multipart("/api/anotacoes/{id}/imagens", anotacaoId)

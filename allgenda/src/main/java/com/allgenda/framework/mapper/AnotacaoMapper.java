@@ -1,7 +1,7 @@
-package com.allgenda.aplicacao.allgenda.mapper;
+package com.allgenda.framework.mapper;
 
-import com.allgenda.aplicacao.allgenda.dto.response.AnotacaoResponseDTO;
-import com.allgenda.aplicacao.allgenda.dto.response.ImagemAnotacaoResponseDTO;
+import com.allgenda.framework.dto.response.AnotacaoResponseDTO;
+import com.allgenda.framework.dto.response.ImagemAnotacaoResponseDTO;
 import com.allgenda.framework.model.Anotacao;
 import com.allgenda.framework.model.ImagemAnotacao;
 import com.allgenda.framework.model.Tag;

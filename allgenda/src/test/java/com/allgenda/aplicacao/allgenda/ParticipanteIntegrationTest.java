@@ -87,7 +87,7 @@ class ParticipanteIntegrationTest {
     }
 
     private String anotar(String conteudo, String visibilidade, Pessoa quem) throws Exception {
-        return criar("/api/anotacoes", "{\"aulaId\":\"" + aulaId + "\",\"conteudo\":\"" + conteudo
+        return criar("/api/anotacoes", "{\"encontroId\":\"" + aulaId + "\",\"conteudo\":\"" + conteudo
                 + "\",\"visibilidade\":\"" + visibilidade + "\"}", quem);
     }
 
@@ -135,16 +135,16 @@ class ParticipanteIntegrationTest {
         mvc.perform(comToken(get("/api/disciplinas/{id}/participantes", disciplinaId), dono))
                 .andExpect(jsonPath("$.length()").value(1));
         // a anotação do grupo fica; a privada continua invisível para o dono
-        mvc.perform(comToken(get("/api/anotacoes").param("aulaId", aulaId), dono))
+        mvc.perform(comToken(get("/api/anotacoes").param("encontroId", aulaId), dono))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[*].id", containsInAnyOrder(doGrupo)))
                 .andExpect(jsonPath("$[0].autorId").value(membro.id().toString()));
-        mvc.perform(comToken(get("/api/anotacoes").param("aulaId", aulaId), dono))
+        mvc.perform(comToken(get("/api/anotacoes").param("encontroId", aulaId), dono))
                 .andExpect(jsonPath("$[?(@.id=='" + privada + "')]").isEmpty());
 
         // pode ser convidado de novo e, ao aceitar, volta a ver as próprias anotações
         convidarEAceitar(membro);
-        mvc.perform(comToken(get("/api/anotacoes").param("aulaId", aulaId), membro))
+        mvc.perform(comToken(get("/api/anotacoes").param("encontroId", aulaId), membro))
                 .andExpect(jsonPath("$[*].id", containsInAnyOrder(doGrupo, privada)));
     }
 

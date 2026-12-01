@@ -1,4 +1,4 @@
-package com.allgenda.aplicacao.allgenda.dto.request;
+package com.allgenda.framework.dto.request;
 
 // substitui título e conteúdo: um campo ausente ou vazio fica sem valor, mas ao menos um dos dois é obrigatório
 public record AnotacaoUpdateDTO(String titulo, String conteudo) {} 

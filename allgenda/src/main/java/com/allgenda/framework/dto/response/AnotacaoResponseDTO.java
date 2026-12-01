@@ -1,4 +1,4 @@
-package com.allgenda.aplicacao.allgenda.dto.response;
+package com.allgenda.framework.dto.response;
 
 import com.allgenda.framework.model.VisibilidadeAnotacao;
 
@@ -15,10 +15,10 @@ public record AnotacaoResponseDTO(
     UUID autorId, // o front compara com o id do usuário logado para saber se a anotação é dele
     String autorNome,
     List<String> tags,
-    String disciplinaNome,
-    UUID aulaId,
-    LocalDate aulaData,
-    String aulaTopico,
+    String grupoNome,
+    UUID encontroId,
+    LocalDate encontroData,
+    String encontroResumo,
     List<ImagemAnotacaoResponseDTO> imagens,
     VisibilidadeAnotacao visibilidade // PRIVADA: só o autor a vê
 ) {}

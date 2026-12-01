@@ -1,7 +1,7 @@
-package com.allgenda.aplicacao.allgenda.controller;
+package com.allgenda.framework.controller;
 
-import com.allgenda.aplicacao.allgenda.dto.response.ImagemAnotacaoResponseDTO;
-import com.allgenda.aplicacao.allgenda.mapper.AnotacaoMapper;
+import com.allgenda.framework.dto.response.ImagemAnotacaoResponseDTO;
+import com.allgenda.framework.mapper.AnotacaoMapper;
 import com.allgenda.framework.service.ImagemAnotacaoService;
 import com.allgenda.framework.service.ImagemArquivo;
 import org.springframework.core.io.Resource;
