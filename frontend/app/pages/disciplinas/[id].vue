@@ -6,12 +6,14 @@
       </NuxtLink>
 
       <h1 class="titulo-disciplina">
-        {{ disciplina?.nome ?? 'Carregando...' }}
+        {{ disciplina ? rotuloDaDisciplina(disciplina) : 'Carregando...' }}
       </h1>
 
-      <p v-if="disciplina?.codigo" class="descricao-disciplina">
-        {{ disciplina.codigo }} · {{ disciplina.semestre }} · {{ disciplina.professor }}
-      </p>
+      <dl v-if="disciplina?.codigo" class="dados-disciplina" aria-label="Dados da disciplina">
+        <div><dt>Código</dt><dd>{{ disciplina?.codigo }}</dd></div>
+        <div><dt>Professor</dt><dd>{{ disciplina?.professor }}</dd></div>
+        <div><dt>Semestre</dt><dd>{{ disciplina?.semestre }}</dd></div>
+      </dl>
 
       <p v-if="disciplina?.descricao" class="descricao-disciplina">
         {{ disciplina.descricao }}
@@ -406,5 +408,25 @@ onMounted(() => {
 .botao-salvar:focus-visible {
   outline: 2px solid #2563eb;
   outline-offset: 2px;
+}
+
+.dados-disciplina {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+  margin: 0;
+  color: #334155;
+  font-size: 13px;
+}
+
+.dados-disciplina dt {
+  color: #64748b;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.dados-disciplina dd {
+  margin: 0;
 }
 </style>

@@ -47,12 +47,8 @@ onMounted(() => carregar())
         <span class="icone-disciplina" aria-hidden="true">
           {{ disciplina.icone || disciplina.nome[0] }}
         </span>
-        <h3>{{ disciplina.nome }}</h3>
+        <h3>{{ rotuloDaDisciplina(disciplina) }}</h3>
       </div>
-
-      <p v-if="disciplina.codigo" class="descricao-disciplina">
-        {{ disciplina.codigo }} · {{ disciplina.semestre }} · {{ disciplina.professor }}
-      </p>
 
       <p v-if="disciplina.descricao" class="descricao-disciplina">
         {{ disciplina.descricao }}

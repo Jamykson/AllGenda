@@ -66,9 +66,11 @@ const emit = defineEmits([
 				</button>
 			</header>
 
-			<p v-if="disciplina.codigo" class="descricao-disciplina">
-				{{ disciplina.codigo }} · {{ disciplina.semestre }} · {{ disciplina.professor }}
-			</p>
+			<dl v-if="disciplina.codigo" class="dados-disciplina" aria-label="Dados da disciplina">
+			  <div><dt>Código</dt><dd>{{ disciplina.codigo }}</dd></div>
+			  <div><dt>Professor</dt><dd>{{ disciplina.professor }}</dd></div>
+			  <div><dt>Semestre</dt><dd>{{ disciplina.semestre }}</dd></div>
+			</dl>
 			<p v-if="disciplina.descricao" class="descricao-disciplina">{{ disciplina.descricao }}</p>
 			<EditarDadosDisciplina v-if="ehDono" :disciplina="disciplina" />
 
@@ -193,5 +195,25 @@ const emit = defineEmits([
 		padding: 18px;
 	}
 
+}
+
+.dados-disciplina {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+  margin: 0;
+  color: #334155;
+  font-size: 13px;
+}
+
+.dados-disciplina dt {
+  color: #64748b;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.dados-disciplina dd {
+  margin: 0;
 }
 </style>
