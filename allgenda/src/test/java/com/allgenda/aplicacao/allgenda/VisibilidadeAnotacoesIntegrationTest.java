@@ -98,7 +98,7 @@ class VisibilidadeAnotacoesIntegrationTest {
 
     // o dono convida e o convidado aceita; devolve o id do convite
     private String convidar(Pessoa convidado) throws Exception {
-        return criar("/api/disciplinas/" + disciplinaId + "/convites",
+        return criar("/api/grupos/" + disciplinaId + "/convites",
                 "{\"email\":\"" + convidado.email() + "\"}", dono);
     }
 

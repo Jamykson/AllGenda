@@ -1,4 +1,4 @@
-package com.allgenda.aplicacao.allgenda.controller;
+package com.allgenda.framework.controller;
 
 import java.util.List;
 import java.util.UUID;
@@ -14,14 +14,14 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.allgenda.aplicacao.allgenda.dto.request.ConviteRequestDTO;
-import com.allgenda.aplicacao.allgenda.dto.response.ConviteResponseDTO;
-import com.allgenda.aplicacao.allgenda.mapper.ConviteMapper;
+import com.allgenda.framework.dto.request.ConviteRequestDTO;
+import com.allgenda.framework.dto.response.ConviteResponseDTO;
+import com.allgenda.framework.mapper.ConviteMapper;
 import com.allgenda.framework.model.StatusParticipacao;
 import com.allgenda.framework.service.ConviteService;
 
 @RestController
-@RequestMapping("/api") // os caminhos de convite vivem em dois prefixos (/disciplinas/... e /convites/...)
+@RequestMapping("/api") // os caminhos de convite vivem em dois prefixos (/grupos/... e /convites/...)
 public class ConviteController {
 
     private final ConviteService service;
@@ -32,9 +32,9 @@ public class ConviteController {
         this.mapper = mapper;
     }
 
-    @PostMapping("/disciplinas/{disciplinaId}/convites")
-    public ResponseEntity<ConviteResponseDTO> enviar(@PathVariable UUID disciplinaId, @RequestBody ConviteRequestDTO dto) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(mapper.toDto(service.enviar(disciplinaId, dto.email())));
+    @PostMapping("/grupos/{grupoId}/convites")
+    public ResponseEntity<ConviteResponseDTO> enviar(@PathVariable UUID grupoId, @RequestBody ConviteRequestDTO dto) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(mapper.toDto(service.enviar(grupoId, dto.email())));
     }
 
     @GetMapping("/convites")

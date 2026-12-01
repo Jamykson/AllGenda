@@ -104,7 +104,7 @@ class AssistenteIntegrationTest {
         tokenDeFora = cadastrarELogar("Visitante", sufixo);
 
         disciplinaId = criar("/api/disciplinas", "{\"nome\":\"PDS\",\"codigo\":\"DIM0138\",\"professor\":\"Profa. Ana\",\"semestre\":\"2026.2\"}", tokenAutor);
-        String conviteId = criar("/api/disciplinas/" + disciplinaId + "/convites", "{\"email\":\"colega-" + sufixo + "@example.com\"}", tokenAutor);
+        String conviteId = criar("/api/grupos/" + disciplinaId + "/convites", "{\"email\":\"colega-" + sufixo + "@example.com\"}", tokenAutor);
         mvc.perform(comToken(patch("/api/convites/{id}/aceitar", conviteId), tokenColega)).andExpect(status().isOk());
 
         aulaId = criar("/api/aulas", "{\"disciplinaId\":\"" + disciplinaId

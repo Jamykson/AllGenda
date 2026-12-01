@@ -68,7 +68,7 @@ class ConviteIntegrationTest {
     }
 
     private ResultActions convidar(String disciplinaId, String email, String token) throws Exception {
-        return mvc.perform(comToken(post("/api/disciplinas/{id}/convites", disciplinaId)
+        return mvc.perform(comToken(post("/api/grupos/{id}/convites", disciplinaId)
                 .contentType(MediaType.APPLICATION_JSON).content("{\"email\":\"" + email + "\"}"), token));
     }
 
@@ -88,7 +88,8 @@ class ConviteIntegrationTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.papel").value("MEMBRO"))
                 .andExpect(jsonPath("$.status").value("PENDENTE"))
-                .andExpect(jsonPath("$.disciplinaId").value(disciplinaId))
+                .andExpect(jsonPath("$.grupoId").value(disciplinaId))
+                .andExpect(jsonPath("$.grupoNome").exists())
                 .andReturn().getResponse().getContentAsString();
         String conviteId = JsonPath.read(resposta, "$.id");
 

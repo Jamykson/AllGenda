@@ -102,7 +102,7 @@ class AnotacaoPrivadaIntegrationTest {
         estranho = criarPessoa("Estranho");
 
         disciplinaId = criar("/api/disciplinas", "{\"nome\":\"PDS\",\"codigo\":\"DIM0138\",\"professor\":\"Profa. Ana\",\"semestre\":\"2026.2\"}", autor);
-        String conviteId = criar("/api/disciplinas/" + disciplinaId + "/convites", "{\"email\":\"" + colega.email() + "\"}", autor);
+        String conviteId = criar("/api/grupos/" + disciplinaId + "/convites", "{\"email\":\"" + colega.email() + "\"}", autor);
         mvc.perform(comToken(patch("/api/convites/{id}/aceitar", conviteId), colega)).andExpect(status().isOk());
         aulaId = criar("/api/aulas", "{\"disciplinaId\":\"" + disciplinaId
                 + "\",\"data\":\"2026-10-19\",\"horario\":\"08:00\",\"topico\":\"Strategy\"}", autor);

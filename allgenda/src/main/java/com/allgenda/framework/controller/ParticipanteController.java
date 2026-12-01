@@ -1,6 +1,6 @@
-package com.allgenda.aplicacao.allgenda.controller;
+package com.allgenda.framework.controller;
 
-import com.allgenda.aplicacao.allgenda.dto.response.ParticipanteResponseDTO;
+import com.allgenda.framework.dto.response.ParticipanteResponseDTO;
 import com.allgenda.framework.service.ParticipanteService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -13,7 +13,7 @@ import java.util.List;
 import java.util.UUID;
 
 @RestController
-@RequestMapping("/api/disciplinas/{disciplinaId}/participantes")
+@RequestMapping("/api/grupos/{grupoId}/participantes")
 public class ParticipanteController {
 
     private final ParticipanteService service;
@@ -23,9 +23,9 @@ public class ParticipanteController {
     }
 
     @GetMapping
-    public List<ParticipanteResponseDTO> listar(@PathVariable UUID disciplinaId) {
+    public List<ParticipanteResponseDTO> listar(@PathVariable UUID grupoId) {
         // o JSON mostra a pessoa, o papel e quantas anotações do grupo ela escreveu
-        return service.listar(disciplinaId).stream()
+        return service.listar(grupoId).stream()
                 .map(participante -> new ParticipanteResponseDTO(
                         participante.participacao().getUsuario().getId(),
                         participante.participacao().getUsuario().getNome(),
@@ -35,8 +35,8 @@ public class ParticipanteController {
     }
 
     @DeleteMapping("/{usuarioId}")
-    public ResponseEntity<Void> remover(@PathVariable UUID disciplinaId, @PathVariable UUID usuarioId) {
-        service.remover(disciplinaId, usuarioId);
+    public ResponseEntity<Void> remover(@PathVariable UUID grupoId, @PathVariable UUID usuarioId) {
+        service.remover(grupoId, usuarioId);
         return ResponseEntity.noContent().build();
     }
 }

@@ -85,7 +85,7 @@ class AnotacaoColegaIntegrationTest {
 
     // o dono convida a pessoa e devolve o id do convite
     private String convidar(Pessoa convidado) throws Exception {
-        return criar("/api/disciplinas/" + disciplinaId + "/convites",
+        return criar("/api/grupos/" + disciplinaId + "/convites",
                 "{\"email\":\"" + convidado.email() + "\"}", dono);
     }
 

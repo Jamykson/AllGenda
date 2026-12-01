@@ -82,7 +82,7 @@ class EdicaoAulaIntegrationTest {
     }
 
     private void convidarEAceitar(Pessoa convidado) throws Exception {
-        String conviteId = criar("/api/disciplinas/" + disciplinaId + "/convites", "{\"email\":\"" + convidado.email() + "\"}", dono);
+        String conviteId = criar("/api/grupos/" + disciplinaId + "/convites", "{\"email\":\"" + convidado.email() + "\"}", dono);
         mvc.perform(comToken(patch("/api/convites/{id}/aceitar", conviteId), convidado)).andExpect(status().isOk());
     }
 

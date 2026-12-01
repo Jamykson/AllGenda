@@ -72,7 +72,7 @@ class DisciplinasDoUsuarioIntegrationTest {
     }
 
     private String convidar() throws Exception {
-        return criar("/api/disciplinas/" + disciplinaId + "/convites",
+        return criar("/api/grupos/" + disciplinaId + "/convites",
                 "{\"email\":\"" + convidado.email() + "\"}", dono);
     }
 
