@@ -12,7 +12,7 @@ import com.allgenda.framework.repository.ParticipacaoRepository;
 import com.allgenda.framework.repository.TagRepository;
 import com.allgenda.framework.repository.UsuarioRepository;
 import com.allgenda.framework.acesso.AcessoAoGrupo;
-import com.allgenda.framework.acesso.PoliticaDeTeste;
+import com.allgenda.framework.acesso.ParticipacaoDeTeste;
 import com.allgenda.framework.service.UsuarioAutenticado;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -64,7 +64,7 @@ class TagServiceImplTest {
     void setUp() {
         UsuarioAutenticado autenticado = new UsuarioAutenticado(usuarioRepository);
         service = new TagServiceImpl(repository, anotacaoRepository, grupoRepository, participacaoRepository,
-                autenticado, new AcessoAoGrupo(participacaoRepository, autenticado, PoliticaDeTeste.politica()));
+                autenticado, new AcessoAoGrupo(participacaoRepository, autenticado));
         disciplina = new Disciplina();
         ReflectionTestUtils.setField(disciplina, "id", disciplinaId);
         SecurityContextHolder.getContext().setAuthentication(
@@ -84,7 +84,7 @@ class TagServiceImplTest {
 
     private void participa(boolean participa) {
         when(participacaoRepository.findByUsuarioIdAndGrupoId(usuarioId, disciplinaId))
-                .thenReturn(participa ? PoliticaDeTeste.membroAceito() : Optional.empty());
+                .thenReturn(participa ? ParticipacaoDeTeste.membroAceito() : Optional.empty());
     }
 
     @Test

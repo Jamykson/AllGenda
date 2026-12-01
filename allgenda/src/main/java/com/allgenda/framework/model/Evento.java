@@ -36,11 +36,9 @@ public abstract class Evento {
     @JoinColumn(name = "grupo_id", nullable = false)
     private Grupo grupo;
 
-    // nome do tipo no registro de tipos (ex.: "AVALIACAO"), definido pela subclasse
-    public abstract String tipo();
-
-    // nome do tipo de evento dentro da aplicação (no AllGenda, o nome do enum: PROVA ou ENTREGA)
-    public abstract String subtipo();
+    // Gancho (Template Method): valida os atributos que só a subclasse tem; ver Grupo.validarAplicacao().
+    public void validarAplicacao() {
+    }
 
     public UUID getId() {
         return id;

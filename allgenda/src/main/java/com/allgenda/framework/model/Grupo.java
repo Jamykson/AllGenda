@@ -17,8 +17,8 @@ import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 
 // Ponto fixo do framework: um grupo de pessoas que se reúnem em encontros, registram eventos e escrevem
-// anotações. É abstrato: cada aplicação cria a sua subclasse (no AllGenda, Disciplina) e uma fábrica
-// para ela. Herança JOINED: os campos comuns ficam em "grupos" e os da subclasse, na tabela dela.
+// anotações. É abstrato: cada aplicação herda dele e cria a sua subclasse (no AllGenda, Disciplina), com os
+// atributos e o comportamento que só ela tem. Herança JOINED: os campos comuns ficam em "grupos" e os da subclasse, na tabela dela.
 @Entity
 @Table(name = "grupos")
 @Inheritance(strategy = InheritanceType.JOINED)
@@ -50,8 +50,17 @@ public abstract class Grupo implements Serializable {
     @OneToMany(mappedBy = "grupo")
     private List<Participacao> participacoes = new ArrayList<>();
 
-    // nome do tipo no registro de tipos (ex.: "DISCIPLINA"), definido pela subclasse
-    public abstract String tipo();
+    // Gancho: como o grupo aparece em textos (assistente, recomendações). O padrão é o nome; a subclasse pode
+    // sobrescrever (no AllGenda, a Disciplina junta o código e o nome).
+    public String rotulo() {
+        return nome;
+    }
+
+    // Gancho (Template Method): valida os atributos que só a subclasse tem. O núcleo chama este método ao criar
+    // e ao editar, depois de validar o que é comum, e a subclasse lança RequisicaoInvalidaException (400) se
+    // algo estiver inválido. O padrão não valida nada.
+    public void validarAplicacao() {
+    }
 
     public UUID getId() {
         return id;

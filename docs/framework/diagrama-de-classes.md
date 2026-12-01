@@ -1,5 +1,7 @@
 # Diagrama de classes: do AllGenda (versão 1) ao framework
 
+> **DESATUALIZADO.** Este arquivo descreve a versão anterior do desenho do framework (política de acesso por ações, fábricas e registro de tipos), que foi substituída por herança e ganchos. A descrição atual está em [`README.md`](README.md). Os diagramas serão refeitos.
+
 Este documento acompanha a entrega "diagrama de classes indicando as mudanças feitas na versão 1 para atender o framework, o código-fonte do framework e a aplicação 1 instanciada". Os diagramas estão em Mermaid (o GitHub desenha direto). As imagens para slides estão em `docs/framework/img/`.
 
 **Legenda das marcações**

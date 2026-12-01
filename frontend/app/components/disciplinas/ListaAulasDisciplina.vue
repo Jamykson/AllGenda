@@ -6,6 +6,7 @@ interface Aula {
   data: string
   horario: string
   topico: string | null
+  local?: string | null
   recorrente?: boolean
   cancelada?: boolean
   anotacoes?: number
@@ -30,7 +31,7 @@ const erro = ref('')
 // só o dono edita, cancela e exclui aulas
 const ehDono = ref(false)
 const editandoId = ref<string | null>(null)
-const rascunho = reactive({ data: '', horario: '', topico: '' })
+const rascunho = reactive({ data: '', horario: '', topico: '', local: '' })
 const ocupadaId = ref<string | null>(null)
 const erroAcao = ref('')
 
@@ -54,13 +55,14 @@ function comecarEdicao(aula: Aula) {
   rascunho.data = aula.data
   rascunho.horario = aula.horario
   rascunho.topico = aula.topico ?? ''
+  rascunho.local = aula.local ?? ''
   erroAcao.value = ''
   editandoId.value = aula.id
 }
 
 async function salvarEdicao(aula: Aula) {
-  if (!rascunho.data || !rascunho.horario.trim() || !rascunho.topico.trim()) {
-    erroAcao.value = 'Data, horário e tópico são obrigatórios.'
+  if (!rascunho.data || !rascunho.horario.trim()) {
+    erroAcao.value = 'Data e horário são obrigatórios.'
     return
   }
   ocupadaId.value = aula.id
@@ -69,7 +71,9 @@ async function salvarEdicao(aula: Aula) {
     const atualizada = await atualizarAula<Aula>(aula.id, {
       data: rascunho.data,
       horario: rascunho.horario.trim(),
-      topico: rascunho.topico.trim()
+      // tópico e local são opcionais: texto vazio limpa o campo
+      topico: rascunho.topico.trim(),
+      local: rascunho.local.trim()
     })
     Object.assign(aula, atualizada)
     ordenar()
@@ -78,6 +82,30 @@ async function salvarEdicao(aula: Aula) {
   catch (err) {
     console.error('[aulas] falha ao editar:', err)
     erroAcao.value = mensagemDeErro(err, 'Não foi possível salvar a aula.')
+  }
+  finally {
+    ocupadaId.value = null
+  }
+}
+
+// uma ocorrência da recorrência ainda não existe no backend: o dono a cria (só ele pode)
+async function criarAula(aula: Aula) {
+  ocupadaId.value = aula.id
+  erroAcao.value = ''
+  try {
+    const criada = await cadastrarAulaRecorrente({
+      id: aula.id,
+      data: aula.data,
+      horario: aula.horario,
+      topico: null,
+      recorrente: true,
+      disciplinaId: props.disciplinaId
+    })
+    Object.assign(aula, criada, { recorrente: false })
+  }
+  catch (err) {
+    console.error('[aulas] falha ao criar a aula:', err)
+    erroAcao.value = mensagemDeErro(err, 'Não foi possível criar a aula.')
   }
   finally {
     ocupadaId.value = null
@@ -373,7 +401,8 @@ watch(() => recorrencias.value[props.disciplinaId], (nova, antiga) => {
         <form v-if="editandoId === aula.id" class="edicao-aula" @click.stop @submit.prevent="salvarEdicao(aula)">
           <input v-model="rascunho.data" type="date" aria-label="Data da aula" :disabled="ocupadaId === aula.id">
           <input v-model="rascunho.horario" type="text" aria-label="Horário da aula" placeholder="08:00" :disabled="ocupadaId === aula.id">
-          <input v-model="rascunho.topico" type="text" aria-label="Tópico da aula" placeholder="Tópico" :disabled="ocupadaId === aula.id">
+          <input v-model="rascunho.topico" type="text" aria-label="Tópico da aula" placeholder="Tópico (opcional)" :disabled="ocupadaId === aula.id">
+          <input v-model="rascunho.local" type="text" aria-label="Local da aula" placeholder="Local (opcional)" :disabled="ocupadaId === aula.id">
           <div class="acoes-aula">
             <button type="submit" :disabled="ocupadaId === aula.id">Salvar</button>
             <button type="button" :disabled="ocupadaId === aula.id" @click="editandoId = null">Cancelar edição</button>
@@ -388,10 +417,13 @@ watch(() => recorrencias.value[props.disciplinaId], (nova, antiga) => {
             </time>
           </div>
           <div class="detalhes-aula">
-            <strong>{{ aula.topico || 'Aula recorrente' }}</strong>
+            <strong>{{ aula.topico || 'Aula' }}</strong>
+            <span v-if="aula.local" class="local-aula">{{ aula.local }}</span>
             <span v-if="aula.cancelada" class="selo-cancelada">Cancelada</span>
+            <span v-if="aula.recorrente && !ehDono" class="local-aula">Ainda não aberta pelo dono</span>
           </div>
           <div v-if="ehDono" class="acoes-aula" @click.stop @keydown.stop>
+            <button v-if="aula.recorrente" type="button" :disabled="ocupadaId === aula.id" @click="criarAula(aula)">Criar aula</button>
             <button v-if="podeAgir(aula)" type="button" :disabled="ocupadaId === aula.id" @click="comecarEdicao(aula)">Editar</button>
             <button type="button" :disabled="ocupadaId === aula.id" @click="alternarCancelamento(aula)">
               {{ aula.cancelada ? 'Reativar' : 'Cancelar aula' }}
@@ -405,6 +437,11 @@ watch(() => recorrencias.value[props.disciplinaId], (nova, antiga) => {
 </template>
 
 <style scoped>
+.local-aula {
+  color: #64748b;
+  font-size: 12px;
+}
+
 .lista-aulas {
   margin-top: 24px;
   padding-top: 20px;

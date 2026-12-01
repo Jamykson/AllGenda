@@ -61,7 +61,7 @@ class ConviteIntegrationTest {
 
     private String criarDisciplina() throws Exception {
         String resposta = mvc.perform(comToken(post("/api/disciplinas")
-                        .contentType(MediaType.APPLICATION_JSON).content("{\"nome\":\"PDS\"}"), tokenDono))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"nome\":\"PDS\",\"codigo\":\"DIM0138\",\"professor\":\"Profa. Ana\",\"semestre\":\"2026.2\"}"), tokenDono))
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
         return JsonPath.read(resposta, "$.id");

@@ -6,12 +6,21 @@
       </NuxtLink>
 
       <h1 class="titulo-disciplina">
-        {{ disciplina?.nome ?? 'Carregando...' }}
+        {{ disciplina ? rotuloDaDisciplina(disciplina) : 'Carregando...' }}
       </h1>
+
+      <dl v-if="disciplina?.codigo" class="dados-disciplina" aria-label="Dados da disciplina">
+        <div><dt>Código</dt><dd>{{ disciplina?.codigo }}</dd></div>
+        <div><dt>Professor</dt><dd>{{ disciplina?.professor }}</dd></div>
+        <div><dt>Semestre</dt><dd>{{ disciplina?.semestre }}</dd></div>
+      </dl>
 
       <p v-if="disciplina?.descricao" class="descricao-disciplina">
         {{ disciplina.descricao }}
       </p>
+
+      <RecomendacoesCard :disciplina-id="disciplinaId" @perguntar="perguntarNoAssistente($event.pergunta, $event.encontroId)" />
+      <p v-if="erroAssistente" class="erro-formulario" role="alert">{{ erroAssistente }}</p>
 
       <nav class="links-anotacoes" aria-label="Anotações da disciplina">
         <NuxtLink :to="{ path: '/pesquisar', query: { disciplinaId } }" class="link-anotacoes">
@@ -22,7 +31,7 @@
         </NuxtLink>
       </nav>
 
-      <form @submit.prevent="cadastrar" class="formulario-aula">
+      <form v-if="ehDono" @submit.prevent="cadastrar" class="formulario-aula">
         <div class="campo-formulario">
           <label class="campo-label">Data</label>
           <input
@@ -43,10 +52,19 @@
           />
         </div>
         <div class="campo-formulario">
-          <label class="campo-label">Tópico</label>
+          <label class="campo-label">Tópico (opcional)</label>
           <input
             v-model="topico"
             type="text"
+            class="campo-input"
+          />
+        </div>
+        <div class="campo-formulario">
+          <label class="campo-label">Local (opcional)</label>
+          <input
+            v-model="local"
+            type="text"
+            placeholder="ex: Sala 12, Laboratório 3"
             class="campo-input"
           />
         </div>
@@ -75,6 +93,7 @@
               <span class="data-aula">{{ a.data }}</span>
               <span class="detalhe-aula"> · {{ a.horario }}</span>
               <span v-if="a.topico"> — {{ a.topico }}</span>
+              <span v-if="a.local" class="detalhe-aula"> · {{ a.local }}</span>
             </NuxtLink>
           </li>
         </ul>
@@ -88,13 +107,17 @@ interface Disciplina {
   id: string
   nome: string
   descricao?: string | null
+  codigo?: string
+  professor?: string
+  semestre?: string
 }
 
 interface Aula {
   id: string
   data: string
   horario: string
-  topico: string
+  topico: string | null
+  local: string | null
   disciplinaNome: string
 }
 
@@ -102,12 +125,19 @@ const route = useRoute()
 const disciplinaId = route.params.id as string
 
 const { $api } = useNuxtApp()
+const { listarParticipantes } = useDisciplinas()
+const { usuario } = useAuth()
+
+// só o dono da disciplina cadastra aulas
+const ehDono = ref(false)
 
 const disciplina = ref<Disciplina | null>(null)
 const data = ref('')
 const horario = ref('')
 const topico = ref('')
+const local = ref('')
 const erro = ref('')
+const erroAssistente = ref('')
 const salvando = ref(false)
 const carregando = ref(true)
 const aulas = ref<Aula[]>([])
@@ -150,12 +180,14 @@ async function cadastrar() {
       disciplinaId,
       data: data.value,
       horario: horario.value.trim(),
-      topico: topico.value.trim()
+      topico: topico.value.trim() || null,
+      local: local.value.trim() || null
     })
     aulas.value.push(nova)
     data.value = ''
     horario.value = ''
     topico.value = ''
+    local.value = ''
   } catch (err) {
     console.error('[aulas] falha ao cadastrar:', err)
     erro.value = 'Não foi possível salvar. Tente novamente.'
@@ -164,9 +196,36 @@ async function cadastrar() {
   }
 }
 
+// O assistente fica na página de uma aula (e responde com o material de toda a disciplina). A pergunta
+// vai pela URL, para a página abrir o assistente com ela escrita. Sem aula indicada, vai para a última
+// aula que já aconteceu (ou a primeira, se nenhuma aconteceu).
+async function perguntarNoAssistente(pergunta: string | null, encontroId: string | null) {
+  if (!pergunta) return
+  const hoje = new Date().toLocaleDateString('en-CA')
+  const passadas = aulasOrdenadas.value.filter(aula => aula.data <= hoje)
+  const aula = encontroId
+    ? { id: encontroId }
+    : (passadas.at(-1) ?? aulasOrdenadas.value[0])
+  if (!aula) {
+    erroAssistente.value = 'Cadastre uma aula para usar o assistente.'
+    return
+  }
+  await navigateTo({ path: `/aulas/${aula.id}`, query: { pergunta } })
+}
+
+async function descobrirDono() {
+  try {
+    const participantes = await listarParticipantes(disciplinaId)
+    ehDono.value = participantes.some(p => p.papel === 'DONO' && p.usuarioId === usuario.value?.id)
+  } catch {
+    ehDono.value = false
+  }
+}
+
 onMounted(() => {
   carregarDisciplina()
   listarAulas()
+  descobrirDono()
 })
 </script>
 
@@ -349,5 +408,25 @@ onMounted(() => {
 .botao-salvar:focus-visible {
   outline: 2px solid #2563eb;
   outline-offset: 2px;
+}
+
+.dados-disciplina {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+  margin: 0;
+  color: #334155;
+  font-size: 13px;
+}
+
+.dados-disciplina dt {
+  color: #64748b;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.dados-disciplina dd {
+  margin: 0;
 }
 </style>

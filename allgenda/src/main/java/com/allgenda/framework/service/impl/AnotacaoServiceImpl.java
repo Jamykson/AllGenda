@@ -1,7 +1,6 @@
 package com.allgenda.framework.service.impl;
 import com.allgenda.framework.exception.AcessoNegadoException;
 import com.allgenda.framework.acesso.AcessoAoGrupo;
-import com.allgenda.framework.acesso.Acao;
 import com.allgenda.framework.exception.AnotacaoNaoEncontradaException;
 import com.allgenda.framework.exception.EncontroNaoEncontradoException;
 import com.allgenda.framework.exception.GrupoNaoEncontradoException;
@@ -72,7 +71,7 @@ public class AnotacaoServiceImpl implements AnotacaoService {
 
         Encontro encontro = encontroRepository.findById(nova.encontroId())
                 .orElseThrow(() -> new EncontroNaoEncontradoException(nova.encontroId()));   // 404
-        acesso.exigir(Acao.CRIAR_ANOTACAO, encontro.getGrupo().getId(), SEM_ACESSO);   // 403
+        acesso.exigirParticipanteAceito(encontro.getGrupo().getId(), SEM_ACESSO);   // 403
 
         Anotacao anotacao = new Anotacao();
         anotacao.setTitulo(titulo);
@@ -95,7 +94,7 @@ public class AnotacaoServiceImpl implements AnotacaoService {
 
         Anotacao anotacao = buscarVisivel(anotacaoId);
         // qualquer participante que possa anotar pode acrescentar tags, não só o autor (decisão do grupo, #64)
-        acesso.exigir(Acao.CRIAR_ANOTACAO, anotacao.getEncontro().getGrupo().getId(), SEM_ACESSO);
+        acesso.exigirParticipanteAceito(anotacao.getEncontro().getGrupo().getId(), SEM_ACESSO);
 
         // as tags são acrescentadas às existentes; como tags é um Set, uma tag já associada não é duplicada
         tagService.buscarOuCriar(anotacao.getEncontro().getGrupo(), nomesTags).forEach(anotacao::addTag);
@@ -112,7 +111,7 @@ public class AnotacaoServiceImpl implements AnotacaoService {
 
         Anotacao anotacao = buscarVisivel(anotacaoId);
         // como acrescentar, remover é permitido a qualquer participante que possa anotar
-        acesso.exigir(Acao.CRIAR_ANOTACAO, anotacao.getEncontro().getGrupo().getId(), SEM_ACESSO);
+        acesso.exigirParticipanteAceito(anotacao.getEncontro().getGrupo().getId(), SEM_ACESSO);
 
         // a busca ignora maiúsculas, como a criação de tags; uma tag que a anotação não tem não é erro
         String nome = nomeTag.strip();
@@ -129,7 +128,7 @@ public class AnotacaoServiceImpl implements AnotacaoService {
     public List<Anotacao> listarPorEncontro(UUID encontroId) {
         Encontro encontro = encontroRepository.findById(encontroId)
                 .orElseThrow(() -> new EncontroNaoEncontradoException(encontroId));  
-        acesso.exigir(Acao.VER_CONTEUDO, encontro.getGrupo().getId(), SEM_ACESSO);     //403
+        acesso.exigirParticipanteAceito(encontro.getGrupo().getId(), SEM_ACESSO);     //403
         return soVisiveis(anotacaoRepository.findByEncontroIdOrderByDataCriacaoAsc(encontroId));
     }
 
@@ -139,7 +138,7 @@ public class AnotacaoServiceImpl implements AnotacaoService {
         if (!grupoRepository.existsById(grupoId)) {    //404
             throw new GrupoNaoEncontradoException(grupoId);
         }
-        acesso.exigir(Acao.VER_CONTEUDO, grupoId, SEM_ACESSO);
+        acesso.exigirParticipanteAceito(grupoId, SEM_ACESSO);
         if (tag == null || tag.isBlank()) {
             return soVisiveis(anotacaoRepository.findByEncontroGrupoIdOrderByEncontroDataAscDataCriacaoAsc(grupoId));
         }
@@ -265,7 +264,7 @@ public class AnotacaoServiceImpl implements AnotacaoService {
         if (!grupoRepository.existsById(grupoId)) {    // 404
             throw new GrupoNaoEncontradoException(grupoId);
         }
-        acesso.exigir(Acao.VER_CONTEUDO, grupoId, SEM_ACESSO);    // 403
+        acesso.exigirParticipanteAceito(grupoId, SEM_ACESSO);    // 403
         return soVisiveis(anotacaoRepository
                 .findByEncontroGrupoIdAndAutorIdNotOrderByEncontroDataAscDataCriacaoAsc(grupoId, usuarioAutenticado.id()));
     }

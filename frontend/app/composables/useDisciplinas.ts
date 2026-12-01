@@ -1,4 +1,4 @@
-import type { Disciplina, NovaDisciplina, Participante } from '~/types/disciplina'
+import type { DadosEditaveisDaDisciplina, Disciplina, NovaDisciplina, Participante } from '~/types/disciplina'
 
 const CHAVE_PERSONALIZACOES =
   'allgenda-personalizacoes-disciplinas'
@@ -99,7 +99,10 @@ export function useDisciplinas() {
       '/api/disciplinas',
       {
         nome: nova.nome,
-        descricao: nova.descricao.trim() || null
+        descricao: nova.descricao.trim() || null,
+        codigo: nova.codigo,
+        professor: nova.professor,
+        semestre: nova.semestre
       }
     )
 
@@ -135,10 +138,14 @@ export function useDisciplinas() {
     esquecerRecorrencia(disciplinaId)
   }
 
-  // só o dono edita; descrição vazia deixa a disciplina sem descrição
-  async function atualizarDescricao(disciplinaId: string, descricao: string): Promise<Disciplina> {
+  // só o dono edita; o PATCH substitui os quatro campos. Descrição vazia deixa a disciplina sem descrição;
+  // código, professor e semestre são obrigatórios. O nome não muda aqui (é só um apelido local).
+  async function atualizar(disciplinaId: string, dados: DadosEditaveisDaDisciplina): Promise<Disciplina> {
     const { data } = await $api.patch<Disciplina>(`/api/disciplinas/${disciplinaId}`, {
-      descricao: descricao.trim() || null
+      descricao: dados.descricao.trim() || null,
+      codigo: dados.codigo.trim(),
+      professor: dados.professor.trim(),
+      semestre: dados.semestre.trim()
     })
     return data
   }
@@ -208,7 +215,7 @@ export function useDisciplinas() {
     listar,
     criar,
     excluir,
-    atualizarDescricao,
+    atualizar,
     listarParticipantes,
     removerParticipante,
     atualizarCor,

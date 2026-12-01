@@ -34,9 +34,14 @@ const {
   renomearTag,
   excluirTag
 } = useAnotacoes()
-const { listar: listarDisciplinas } = useDisciplinas()
+const { listar: listarDisciplinas, listarParticipantes } = useDisciplinas()
+const { usuario } = useAuth()
 
 const aula = ref<AulaDaPagina | null>(null)
+// só vale para uma aula recorrente (ainda não criada): só o dono da disciplina cria a aula; null = ainda descobrindo
+const ehDono = ref<boolean | null>(null)
+const criandoAula = ref(false)
+const erroCriarAula = ref('')
 const carregandoAula = ref(true)
 const erroAula = ref('')
 const anotacoes = ref<Anotacao[]>([])
@@ -56,6 +61,7 @@ const fracaoPainel = ref(FRACAO_INICIAL)
 const listaRecolhida = ref(false)
 const assistenteRecolhido = ref(true)
 const focoAssistente = ref<FocoAssistente | null>(null)
+const sugestaoAssistente = ref<string | null>(null)
 const colunaPrincipal = ref<HTMLElement | null>(null)
 let redimensionando = false
 
@@ -94,6 +100,8 @@ async function carregar() {
   tagsDaDisciplina.value = []
   selecionadaId.value = null
   focoAssistente.value = null
+  ehDono.value = null
+  erroCriarAula.value = ''
 
   try {
     // a lista de disciplinas traz o nome personalizado; sem ela, fica o nome do backend
@@ -138,8 +146,38 @@ async function carregar() {
   }
 
   if (chave === chaveCarregada) {
+    if (aula.value?.recorrente) void descobrirDono(chave, aula.value.disciplinaId)
     void carregarTags()
     await carregarConteudo(chave)
+  }
+}
+
+// Uma aula que ainda não existe só é criada pelo dono da disciplina; os outros esperam por ele.
+async function descobrirDono(chave: string, disciplinaId: string) {
+  let dono = false
+  try {
+    const participantes = await listarParticipantes(disciplinaId)
+    dono = participantes.some(p => p.papel === 'DONO' && p.usuarioId === usuario.value?.id)
+  }
+  catch (erro) {
+    console.error('[aula] erro ao descobrir o dono da disciplina:', erro)
+  }
+  if (chave === chaveCarregada) ehDono.value = dono
+}
+
+// o dono cria a aula antes de qualquer anotação; depois disso a página passa a ser /aulas/{id}
+async function criarAula() {
+  criandoAula.value = true
+  erroCriarAula.value = ''
+  try {
+    await obterAulaId()
+  }
+  catch (erro) {
+    console.error('[aula] erro ao criar a aula:', erro)
+    erroCriarAula.value = mensagemDeErro(erro, 'Não foi possível criar a aula.')
+  }
+  finally {
+    criandoAula.value = false
   }
 }
 
@@ -167,6 +205,8 @@ async function carregarConteudo(chave: string) {
 
   // abre a anotação pedida na URL (ex: vinda da pesquisa) ou a primeira; sem anotações, o editor
   // já começa uma nova
+  const perguntaPedida = texto(route.query.pergunta)
+  if (perguntaPedida && aula.value && !aula.value.recorrente) sugerirPergunta(perguntaPedida)
   const pedida = texto(route.query.anotacao)
   selecionadaId.value = anotacoes.value.find(anotacao => anotacao.id === pedida)?.id ?? anotacoes.value[0]?.id ?? null
   chaveEditor.value++
@@ -254,6 +294,13 @@ function aoExcluirAnotacao(anotacaoId: string) {
   const vizinha = anotacoes.value[Math.min(indice, anotacoes.value.length - 1)]
   selecionadaId.value = vizinha?.id ?? null
   chaveEditor.value++
+}
+
+// uma recomendação pede uma pergunta: o assistente abre com ela escrita, e quem envia é a pessoa
+function sugerirPergunta(pergunta: string | null) {
+  if (!pergunta) return
+  sugestaoAssistente.value = pergunta
+  assistenteRecolhido.value = false
 }
 
 // "Perguntar ao assistente" numa imagem ou anotação abre o assistente com ela em foco
@@ -355,9 +402,9 @@ useHead(() => ({ title: aula.value ? `${aula.value.disciplinaNome} · ${formatar
       </button>
       <div class="identificacao">
         <h1>{{ aula?.disciplinaNome ?? (carregandoAula ? 'Carregando aula...' : 'Aula') }}</h1>
-        <p v-if="aula?.topico && aula.topico !== TOPICO_AULA_RECORRENTE" class="topico-aula">{{ aula.topico }}</p>
+        <p v-if="aula?.topico" class="topico-aula">{{ aula.topico }}</p>
         <p v-if="aula">
-          {{ formatarDataDaAula(aula.data) }} · {{ aula.horario }}
+          {{ formatarDataDaAula(aula.data) }} · {{ aula.horario }}<template v-if="aula.local"> · {{ aula.local }}</template>
           <span v-if="aula.recorrente" class="selo">Aula recorrente</span>
         </p>
       </div>
@@ -365,8 +412,31 @@ useHead(() => ({ title: aula.value ? `${aula.value.disciplinaNome} · ${formatar
 
     <p v-if="erroAula" class="mensagem-erro erro-pagina" role="alert">{{ erroAula }}</p>
 
+    <p v-else-if="aula?.recorrente && ehDono === null" class="aviso-aula" role="status">Carregando aula...</p>
+
+    <p v-else-if="aula?.recorrente && !ehDono" class="aviso-aula" role="status">
+      Esta aula ainda não foi aberta pelo dono da disciplina. Quando ele criar a aula, você poderá anotar nela e enviar imagens.
+    </p>
+
+    <template v-else-if="aula">
+    <details v-if="!aula.recorrente" class="recomendacoes-aula">
+      <summary>Recomendações</summary>
+      <RecomendacoesCard
+        :disciplina-id="aula.disciplinaId"
+        :aula-id="aula.id"
+        @perguntar="sugerirPergunta($event.pergunta)"
+      />
+    </details>
+
+    <div v-if="aula.recorrente" class="aviso-aula">
+      <span>Esta aula está na agenda, mas ainda não foi criada.</span>
+      <button type="button" class="botao-criar-aula" :disabled="criandoAula" @click="criarAula">
+        {{ criandoAula ? 'Criando...' : 'Criar esta aula' }}
+      </button>
+      <span v-if="erroCriarAula" class="mensagem-erro" role="alert">{{ erroCriarAula }}</span>
+    </div>
+
     <div
-      v-else-if="aula"
       class="area-aula"
       :class="{
         'com-lista-recolhida': listaRecolhida,
@@ -440,15 +510,63 @@ useHead(() => ({ title: aula.value ? `${aula.value.disciplinaNome} · ${formatar
       <PainelAssistente
         v-show="modoPainel !== 'maximizado'"
         v-model:foco="focoAssistente"
+        v-model:sugestao="sugestaoAssistente"
         :aula-id="aulaIdNoBackend"
         :recolhida="assistenteRecolhido"
         @alternar="assistenteRecolhido = !assistenteRecolhido"
       />
     </div>
+    </template>
   </div>
 </template>
 
 <style scoped>
+.recomendacoes-aula {
+  padding: 8px 20px;
+  border-bottom: 1px solid #e2e8f0;
+  background: #fff;
+}
+
+.recomendacoes-aula summary {
+  color: #1e3a8a;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.recomendacoes-aula[open] summary {
+  margin-bottom: 8px;
+}
+
+.aviso-aula {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 12px 20px;
+  border-bottom: 1px solid #e2e8f0;
+  background: #eff6ff;
+  color: #1e3a8a;
+  font-size: 14px;
+}
+
+.botao-criar-aula {
+  padding: 6px 14px;
+  border: 1px solid #2563eb;
+  border-radius: 6px;
+  background: #2563eb;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.botao-criar-aula:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
 .pagina-aula {
   display: flex;
   flex-direction: column;

@@ -1,12 +1,12 @@
 package com.allgenda.aplicacao.allgenda;
 
+import com.allgenda.framework.model.PapelParticipacao;
 import com.allgenda.framework.dto.request.LoginRequestDTO;
 import com.allgenda.framework.dto.request.UsuarioRequestDTO;
 import com.allgenda.framework.dto.response.UsuarioResponseDTO;
 import com.allgenda.aplicacao.allgenda.model.Aula;
 import com.allgenda.aplicacao.allgenda.model.Disciplina;
-import com.allgenda.aplicacao.allgenda.model.PapelAllGenda;
-import com.allgenda.framework.acesso.Papel;
+
 import com.allgenda.framework.model.Participacao;
 import com.allgenda.framework.model.StatusParticipacao;
 import com.allgenda.framework.repository.EncontroRepository;
@@ -88,10 +88,13 @@ class ImagemAulaIntegrationTest {
         tokenDeFora = auth.login(new LoginRequestDTO(deFora.email(), "senha-forte-123")).token();
 
         var disciplina = new Disciplina();
+        disciplina.setCodigo("DIM0138");
+        disciplina.setProfessor("Profa. Ana");
+        disciplina.setSemestre("2026.2");
         disciplina.setNome("PDS");
         disciplina = disciplinas.save(disciplina);
-        participar(autor, disciplina, PapelAllGenda.DONO);
-        participar(colega, disciplina, PapelAllGenda.MEMBRO);
+        participar(autor, disciplina, PapelParticipacao.DONO);
+        participar(colega, disciplina, PapelParticipacao.MEMBRO);
 
         var aula = new Aula();
         aula.setGrupo(disciplina);
@@ -105,7 +108,7 @@ class ImagemAulaIntegrationTest {
                 nome.toLowerCase() + "-" + sufixo + "@example.com", "senha-forte-123"));
     }
 
-    private void participar(UsuarioResponseDTO usuario, Disciplina disciplina, Papel papel) {
+    private void participar(UsuarioResponseDTO usuario, Disciplina disciplina, PapelParticipacao papel) {
         var participacao = new Participacao();
         participacao.setUsuario(usuarios.findById(usuario.id()).orElseThrow());
         participacao.setGrupo(disciplina);

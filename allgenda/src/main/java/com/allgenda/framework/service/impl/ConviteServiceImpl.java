@@ -15,6 +15,7 @@ import com.allgenda.framework.exception.GrupoNaoEncontradoException;
 import com.allgenda.framework.exception.RequisicaoInvalidaException;
 import com.allgenda.framework.exception.UsuarioNaoEncontradoException;
 import com.allgenda.framework.model.Grupo;
+import com.allgenda.framework.model.PapelParticipacao;
 import com.allgenda.framework.model.Participacao;
 import com.allgenda.framework.model.StatusParticipacao;
 import com.allgenda.framework.model.Usuario;
@@ -23,8 +24,6 @@ import com.allgenda.framework.repository.ParticipacaoRepository;
 import com.allgenda.framework.repository.UsuarioRepository;
 import com.allgenda.framework.service.ConviteService;
 import com.allgenda.framework.acesso.AcessoAoGrupo;
-import com.allgenda.framework.acesso.Acao;
-import com.allgenda.framework.acesso.PoliticaDeAcesso;
 import com.allgenda.framework.service.UsuarioAutenticado;
 
 @Service
@@ -38,20 +37,17 @@ public class ConviteServiceImpl implements ConviteService {
     private final UsuarioRepository usuarioRepository;
     private final UsuarioAutenticado usuarioAutenticado;
     private final AcessoAoGrupo acesso;
-    private final PoliticaDeAcesso politica;
 
     public ConviteServiceImpl(ParticipacaoRepository participacaoRepository,
                               GrupoRepository grupoRepository,
                               UsuarioRepository usuarioRepository,
                               UsuarioAutenticado usuarioAutenticado,
-                              AcessoAoGrupo acesso,
-                              PoliticaDeAcesso politica) {
+                              AcessoAoGrupo acesso) {
         this.participacaoRepository = participacaoRepository;
         this.grupoRepository = grupoRepository;
         this.usuarioRepository = usuarioRepository;
         this.usuarioAutenticado = usuarioAutenticado;
         this.acesso = acesso;
-        this.politica = politica;
     }
 
     @Override
@@ -63,7 +59,7 @@ public class ConviteServiceImpl implements ConviteService {
           .orElseThrow(() -> new GrupoNaoEncontradoException(grupoId)); // 404
 
     UUID solicitanteId = usuarioAutenticado.id();
-    acesso.exigir(Acao.CONVIDAR, grupoId, "Você não tem permissão para convidar pessoas para este grupo.");   // 403
+    acesso.exigirDono(grupoId, "Você não tem permissão para convidar pessoas para este grupo.");   // 403
 
     Usuario destinatario = usuarioRepository.findByEmail(email)   // 404
         .orElseThrow(() -> new UsuarioNaoEncontradoException(email));
@@ -75,12 +71,12 @@ public class ConviteServiceImpl implements ConviteService {
             throw new ConflitoException("Este usuário já tem uma participação neste grupo.");   // 409
         }
 
-        // convite = participação com o papel e o status de ingresso definidos pela política; grava-se pelo lado dono da relação (Participacao)
+        // convite = participação de membro, pendente até a pessoa aceitar; grava-se pelo lado dono da relação (Participacao)
         Participacao convite = new Participacao();
         convite.setUsuario(destinatario);
         convite.setGrupo(grupo);
-        convite.setPapel(politica.papelDoConvidado());
-        convite.setStatus(politica.statusAoIngressar());
+        convite.setPapel(PapelParticipacao.MEMBRO);
+        convite.setStatus(StatusParticipacao.PENDENTE);
 
         return participacaoRepository.save(convite);
     }
@@ -90,7 +86,7 @@ public class ConviteServiceImpl implements ConviteService {
     public List<Participacao> listar(StatusParticipacao status) {
         UUID usuarioId = usuarioAutenticado.id();
         return 
-            participacaoRepository.findByUsuarioIdAndPapelAndStatus(usuarioId, politica.papelDoConvidado(), status);
+            participacaoRepository.findByUsuarioIdAndPapelAndStatus(usuarioId, PapelParticipacao.MEMBRO, status);
     }
 
     @Override

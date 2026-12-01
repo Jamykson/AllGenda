@@ -1,5 +1,6 @@
 package com.allgenda.framework.service.impl;
 
+import com.allgenda.framework.model.PapelParticipacao;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -33,12 +34,8 @@ import com.allgenda.framework.repository.RecorrenciaRepository;
 import com.allgenda.framework.repository.ImagemAnotacaoRepository;
 import com.allgenda.framework.repository.ImagemEncontroRepository;
 import com.allgenda.framework.acesso.AcessoAoGrupo;
-import com.allgenda.framework.acesso.Acao;
-import com.allgenda.framework.acesso.PoliticaDeTeste;
+import com.allgenda.framework.acesso.ParticipacaoDeTeste;
 import com.allgenda.framework.service.ArmazenamentoService;
-import com.allgenda.aplicacao.allgenda.FabricaDeDisciplina;
-import com.allgenda.framework.extensao.DadosDoGrupo;
-import com.allgenda.framework.extensao.RegistroDeTipos;
 import com.allgenda.framework.service.RemocaoArquivos;
 import com.allgenda.framework.service.UsuarioAutenticado;
 
@@ -66,10 +63,18 @@ class GrupoServiceImplTest {
 
     @BeforeEach
     void setUp() {
-        // o tipo vem da aplicação; aqui basta a fábrica de disciplina do AllGenda
-        RegistroDeTipos registro = new RegistroDeTipos();
-        registro.registrar(new FabricaDeDisciplina());
-        service = new GrupoServiceImpl(repository, participacaoRepository, recorrenciaRepository, imagemRepository, imagemEncontroRepository, new RemocaoArquivos(armazenamento), usuarioAutenticado, acessoAoGrupo, PoliticaDeTeste.politica(), registro);
+        service = new GrupoServiceImpl(repository, participacaoRepository, recorrenciaRepository, imagemRepository, imagemEncontroRepository, new RemocaoArquivos(armazenamento), usuarioAutenticado, acessoAoGrupo);
+    }
+
+    // o grupo chega montado pela aplicação; aqui basta a Disciplina do AllGenda
+    private static Disciplina disciplina(String nome, String descricao) {
+        Disciplina disciplina = new Disciplina();
+        disciplina.setCodigo("DIM0138");
+        disciplina.setProfessor("Profa. Ana");
+        disciplina.setSemestre("2026.2");
+        disciplina.setNome(nome);
+        disciplina.setDescricao(descricao);
+        return disciplina;
     }
 
     @Test
@@ -78,9 +83,7 @@ class GrupoServiceImplTest {
         when(repository.save(any(Disciplina.class)))
             .thenAnswer(invocation -> invocation.getArgument(0));
 
-        var criada = service.criar("DISCIPLINA", 
-            new DadosDoGrupo("  Física  ", "  Mecânica clássica  ")
-        );
+        var criada = service.criar(disciplina("  Física  ", "  Mecânica clássica  "));
 
         assertThat(criada.getNome()).isEqualTo("Física");
         assertThat(criada.getDescricao()).isEqualTo("Mecânica clássica");
@@ -89,7 +92,7 @@ class GrupoServiceImplTest {
 
     @Test
     void rejeitaNomeEmBranco() {
-        assertThatThrownBy(() -> service.criar("DISCIPLINA", new DadosDoGrupo("  ", null)))
+        assertThatThrownBy(() -> service.criar(disciplina("  ", null)))
             .isInstanceOf(RequisicaoInvalidaException.class);
 
         verify(repository, never()).save(any(Disciplina.class));
@@ -99,7 +102,7 @@ class GrupoServiceImplTest {
     void rejeitaDescricaoMaiorQueQuinhentosCaracteres() {
         String descricao = "a".repeat(501);
 
-        assertThatThrownBy(() -> service.criar("DISCIPLINA", new DadosDoGrupo("Física", descricao)))
+        assertThatThrownBy(() -> service.criar(disciplina("Física", descricao)))
             .isInstanceOf(RequisicaoInvalidaException.class);
 
         verify(repository, never()).save(any(Disciplina.class));
@@ -111,14 +114,14 @@ class GrupoServiceImplTest {
         when(usuarioAutenticado.obter()).thenReturn(usuario);
         when(repository.save(any(Disciplina.class))).thenAnswer(i -> i.getArgument(0));
 
-        service.criar("DISCIPLINA", new DadosDoGrupo("Física", null));
+        service.criar(disciplina("Física", null));
 
         var captor = org.mockito.ArgumentCaptor.forClass(Disciplina.class);
         verify(repository).save(captor.capture());
         verify(participacaoRepository).save(any(com.allgenda.framework.model.Participacao.class));
         assertThat(captor.getValue().getParticipacoes()).singleElement().satisfies(p -> {
             assertThat(p.getUsuario()).isSameAs(usuario);
-            assertThat(p.getPapel()).isEqualTo(PoliticaDeTeste.DONO);
+            assertThat(p.getPapel()).isEqualTo(PapelParticipacao.DONO);
             assertThat(p.getStatus()).isEqualTo(StatusParticipacao.ACEITO);
         });
     }
@@ -127,6 +130,9 @@ class GrupoServiceImplTest {
     void listaSomenteAsDisciplinasDeParticipacaoAceita() {
         var usuarioId = java.util.UUID.randomUUID();
         var disciplina = new Disciplina();
+        disciplina.setCodigo("DIM0138");
+        disciplina.setProfessor("Profa. Ana");
+        disciplina.setSemestre("2026.2");
         disciplina.setNome("PDS");
         var participacao = new Participacao();
         participacao.setGrupo(disciplina);
@@ -143,7 +149,7 @@ class GrupoServiceImplTest {
         var id = java.util.UUID.randomUUID();
         when(repository.findById(id)).thenReturn(java.util.Optional.of(new Disciplina()));
         doThrow(new AcessoNegadoException("Você não tem permissão para excluir o grupo."))
-            .when(acessoAoGrupo).exigir(Acao.EXCLUIR_GRUPO, id, "Você não tem permissão para excluir o grupo.");
+            .when(acessoAoGrupo).exigirDono(id, "Você não tem permissão para excluir o grupo.");
 
         assertThatThrownBy(() -> service.excluir(id)).isInstanceOf(AcessoNegadoException.class);
 
@@ -156,7 +162,7 @@ class GrupoServiceImplTest {
         var id = java.util.UUID.randomUUID();
         when(repository.findById(id)).thenReturn(java.util.Optional.of(new Disciplina()));
         doThrow(new AcessoNegadoException("Somente participantes do grupo têm acesso a ele."))
-            .when(acessoAoGrupo).exigir(Acao.VER_CONTEUDO, id, "Somente participantes do grupo têm acesso a ele.");
+            .when(acessoAoGrupo).exigirParticipanteAceito(id, "Somente participantes do grupo têm acesso a ele.");
 
         assertThatThrownBy(() -> service.buscarPorId(id)).isInstanceOf(AcessoNegadoException.class);
     }
@@ -165,6 +171,9 @@ class GrupoServiceImplTest {
     void excluiDisciplinaExistente() {
         var id = java.util.UUID.randomUUID();
         var disciplina = new Disciplina();
+        disciplina.setCodigo("DIM0138");
+        disciplina.setProfessor("Profa. Ana");
+        disciplina.setSemestre("2026.2");
         when(repository.findById(id)).thenReturn(java.util.Optional.of(disciplina));
 
         service.excluir(id);
@@ -189,6 +198,9 @@ class GrupoServiceImplTest {
     void excluirDisciplinaApagaOsArquivosDasImagensDepoisDoRegistro() {
         var id = java.util.UUID.randomUUID();
         var disciplina = new Disciplina();
+        disciplina.setCodigo("DIM0138");
+        disciplina.setProfessor("Profa. Ana");
+        disciplina.setSemestre("2026.2");
         when(repository.findById(id)).thenReturn(java.util.Optional.of(disciplina));
         when(imagemRepository.findChavesArmazenamentoByGrupoId(id)).thenReturn(List.of("a.png", "b.jpg"));
         when(imagemEncontroRepository.findChavesArmazenamentoByGrupoId(id)).thenReturn(List.of("avulsa.webp"));
@@ -206,6 +218,9 @@ class GrupoServiceImplTest {
     void seAExclusaoFalharOsArquivosFicam() {
         var id = java.util.UUID.randomUUID();
         var disciplina = new Disciplina();
+        disciplina.setCodigo("DIM0138");
+        disciplina.setProfessor("Profa. Ana");
+        disciplina.setSemestre("2026.2");
         when(repository.findById(id)).thenReturn(java.util.Optional.of(disciplina));
         when(imagemRepository.findChavesArmazenamentoByGrupoId(id)).thenReturn(List.of("a.png"));
         doThrow(new DataIntegrityViolationException("FK")).when(repository).delete(disciplina);
@@ -214,5 +229,81 @@ class GrupoServiceImplTest {
             .isInstanceOf(DataIntegrityViolationException.class);
 
         verify(armazenamento, never()).remover(anyString());
+    }
+
+    private static Disciplina disciplinaComId(java.util.UUID id) {
+        var disciplina = new Disciplina();
+        disciplina.setCodigo("DIM0138");
+        disciplina.setProfessor("Profa. Ana");
+        disciplina.setSemestre("2026.2");
+        disciplina.setNome("PDS");
+        org.springframework.test.util.ReflectionTestUtils.setField(disciplina, "id", id);
+        return disciplina;
+    }
+
+    @Test
+    void buscarParaEdicaoExigeODonoAntesDeDevolverOGrupo() {
+        var id = java.util.UUID.randomUUID();
+        when(repository.findById(id)).thenReturn(java.util.Optional.of(disciplinaComId(id)));
+        doThrow(new AcessoNegadoException("não pode"))
+            .when(acessoAoGrupo).exigirDono(id, "Você não tem permissão para editar o grupo.");
+
+        assertThatThrownBy(() -> service.buscarParaEdicao(id)).isInstanceOf(AcessoNegadoException.class);
+    }
+
+    @Test
+    void buscarParaEdicaoDevolveOGrupoDoDono() {
+        var id = java.util.UUID.randomUUID();
+        var disciplina = disciplinaComId(id);
+        when(repository.findById(id)).thenReturn(java.util.Optional.of(disciplina));
+
+        assertThat(service.buscarParaEdicao(id)).isSameAs(disciplina);
+    }
+
+    @Test
+    void buscarParaEdicaoDeGrupoInexistenteDa404() {
+        var id = java.util.UUID.randomUUID();
+        when(repository.findById(id)).thenReturn(java.util.Optional.empty());
+
+        assertThatThrownBy(() -> service.buscarParaEdicao(id)).isInstanceOf(GrupoNaoEncontradoException.class);
+    }
+
+    @Test
+    void atualizarNormalizaADescricaoEGrava() {
+        var id = java.util.UUID.randomUUID();
+        var disciplina = disciplinaComId(id);
+        disciplina.setDescricao("  Nova descrição  ");
+        when(repository.existsById(id)).thenReturn(true);
+        when(repository.save(disciplina)).thenReturn(disciplina);
+
+        var atualizada = service.atualizar(disciplina);
+
+        assertThat(atualizada.getDescricao()).isEqualTo("Nova descrição");
+        verify(acessoAoGrupo).exigirDono(id, "Você não tem permissão para editar o grupo.");
+    }
+
+    @Test
+    void atualizarRejeitaDescricaoInvalidaSemConsultarOBanco() {
+        var id = java.util.UUID.randomUUID();
+        var disciplina = disciplinaComId(id);
+        disciplina.setDescricao("a".repeat(501));
+
+        assertThatThrownBy(() -> service.atualizar(disciplina)).isInstanceOf(RequisicaoInvalidaException.class);
+
+        verify(repository, never()).existsById(any());
+        verify(repository, never()).save(any(Disciplina.class));
+    }
+
+    @Test
+    void atualizarConfereODonoDeNovo() {
+        var id = java.util.UUID.randomUUID();
+        var disciplina = disciplinaComId(id);
+        when(repository.existsById(id)).thenReturn(true);
+        doThrow(new AcessoNegadoException("não pode"))
+            .when(acessoAoGrupo).exigirDono(id, "Você não tem permissão para editar o grupo.");
+
+        assertThatThrownBy(() -> service.atualizar(disciplina)).isInstanceOf(AcessoNegadoException.class);
+
+        verify(repository, never()).save(any(Disciplina.class));
     }
 }

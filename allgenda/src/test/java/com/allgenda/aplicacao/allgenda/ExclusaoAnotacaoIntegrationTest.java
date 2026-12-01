@@ -69,7 +69,7 @@ class ExclusaoAnotacaoIntegrationTest {
         tokenAutor = auth.login(new LoginRequestDTO(autor.email(), "senha-forte-123")).token();
         tokenColega = auth.login(new LoginRequestDTO(colega.email(), "senha-forte-123")).token();
 
-        disciplinaId = criar("/api/disciplinas", "{\"nome\":\"PDS\"}");
+        disciplinaId = criar("/api/disciplinas", "{\"nome\":\"PDS\",\"codigo\":\"DIM0138\",\"professor\":\"Profa. Ana\",\"semestre\":\"2026.2\"}");
         aulaId = criar("/api/aulas", "{\"disciplinaId\":\"" + disciplinaId + "\",\"data\":\"2026-10-17\",\"horario\":\"08:00\",\"topico\":\"Padrões de projeto\"}");
         anotacaoId = criar("/api/anotacoes", "{\"aulaId\":\"" + aulaId + "\",\"conteudo\":\"Quadro\",\"tags\":[\"" + tag + "\"]}");
 

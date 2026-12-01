@@ -4,8 +4,9 @@ import com.allgenda.aplicacao.allgenda.dto.request.DisciplinaRequestDTO;
 import com.allgenda.aplicacao.allgenda.dto.request.DisciplinaUpdateDTO;
 import com.allgenda.aplicacao.allgenda.dto.response.DisciplinaResponseDTO;
 import com.allgenda.aplicacao.allgenda.mapper.DisciplinaMapper;
-import com.allgenda.framework.extensao.DadosDoGrupo;
 import com.allgenda.aplicacao.allgenda.model.Disciplina;
+import com.allgenda.framework.exception.GrupoNaoEncontradoException;
+import com.allgenda.framework.exception.RequisicaoInvalidaException;
 import com.allgenda.framework.service.GrupoService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -28,7 +29,13 @@ public class DisciplinaController {
 
     @PostMapping // responde a requisições POST (criar algo novo no servidor)
     public ResponseEntity<DisciplinaResponseDTO> cadastrar (@RequestBody DisciplinaRequestDTO dto) { // @RequestBody diz ao Spring "pegue o JSON do corpo da requisição e converta automaticamente pro tipo especificado" (usando os nomes dos campos do record pra casar com as chaves do JSON).
-        DisciplinaResponseDTO criada = mapper.toDto(service.criar(Disciplina.TIPO, new DadosDoGrupo(dto.nome(), dto.descricao())));
+        Disciplina disciplina = new Disciplina();
+        disciplina.setNome(dto.nome());
+        disciplina.setDescricao(dto.descricao());
+        disciplina.setCodigo(dto.codigo());
+        disciplina.setProfessor(dto.professor());
+        disciplina.setSemestre(dto.semestre());
+        DisciplinaResponseDTO criada = mapper.toDto(service.criar(disciplina));
         return ResponseEntity.status(HttpStatus.CREATED).body(criada); // Para um POST que cria algo, a convenção REST correta é devolver 201 Created, por isso definir o status manualmente.
     }
 
@@ -44,7 +51,18 @@ public class DisciplinaController {
 
     @PatchMapping("/{id}")
     public DisciplinaResponseDTO atualizar(@PathVariable UUID id, @RequestBody DisciplinaUpdateDTO dto) {
-        return mapper.toDto(service.atualizarDescricao(id, dto == null ? null : dto.descricao()));
+        // núcleo: 404 e só o dono; um grupo que não é disciplina não existe para esta rota
+        if (!(service.buscarParaEdicao(id) instanceof Disciplina disciplina)) {
+            throw new GrupoNaoEncontradoException(id);
+        }
+        if (dto == null) {
+            throw new RequisicaoInvalidaException("Corpo da requisição é obrigatório.");
+        }
+        disciplina.setDescricao(dto.descricao());                           // ausente ou em branco: sem descrição
+        disciplina.setCodigo(dto.codigo());                                 // os três a seguir são obrigatórios:
+        disciplina.setProfessor(dto.professor());                           // o núcleo chama validarAplicacao()
+        disciplina.setSemestre(dto.semestre());                             // e responde 400 se faltar algum
+        return mapper.toDto((Disciplina) service.atualizar(disciplina));    // núcleo: confere, valida e grava
     }
 
     @DeleteMapping("/{id}")

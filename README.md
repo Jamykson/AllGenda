@@ -7,7 +7,7 @@ tags, provas/entregas e colaboração entre colegas por disciplina.
 - `frontend/`: front-end (Nuxt 4, Vue 3, TypeScript)
 - `docs/api-contrato.md`: contrato da API (endpoints, erros e exemplos)
 - `mise.toml` e `compose.yaml`: ferramentas, variáveis de ambiente, tarefas e banco de dados
-- `docs/framework/`: o projeto do framework (diagramas de classes e roteiro da refatoração)
+- `docs/framework/`: o projeto do framework (veja o `README.md` dessa pasta)
 
 ## Estrutura do back-end
 
@@ -15,14 +15,14 @@ O back-end é um framework de **gestão colaborativa de encontros e conteúdo po
 instanciado nele. Tudo fica num só módulo Maven (`allgenda/`), em dois pacotes:
 
 - `com.allgenda.framework`: o núcleo. Grupo, Encontro, Evento, Anotação, participação, tags, recorrência,
-  imagens, usuários e autenticação, e o mecanismo do assistente de IA. Também define os três pontos variáveis:
-  tipos de grupo, encontro e evento (fábricas com registro), a política de acesso (papéis e ações) e o
-  comportamento do assistente.
+  imagens, usuários e autenticação, o acesso (participante aceito e dono) e o fluxo do assistente de IA e das
+  recomendações. Os três pontos variáveis são por herança: os tipos de grupo, encontro e evento (subclasses com
+  ganchos `rotulo()`, `resumo()` e `validarAplicacao()`), o `Recomendador` e o `AssistenteBase`.
 - `com.allgenda.aplicacao.allgenda`: a aplicação AllGenda. Disciplina, Aula e Avaliação são subclasses de
-  Grupo, Encontro e Evento; `DefinicaoAllGenda` registra os tipos, a política (DONO e MEMBRO) e o
-  assistente tutor. Os controllers, DTOs e mappers das rotas `/api/disciplinas`, `/api/aulas` etc. ficam aqui.
+  Grupo, Encontro e Evento; `RecomendadorAllGenda` e `AssistenteTutor` herdam do núcleo. Os controllers, DTOs
+  e mappers das rotas `/api/disciplinas`, `/api/aulas` etc. ficam aqui.
 
-O núcleo não depende da aplicação: é ela que se apresenta a ele pela `DefinicaoDaAplicacao`.
+O núcleo não depende da aplicação: as subclasses da aplicação é que o estendem.
 
 ## Como rodar
 

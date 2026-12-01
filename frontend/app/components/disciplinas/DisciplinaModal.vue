@@ -15,7 +15,7 @@ const { usuario } = useAuth()
 const participantes = ref<Participante[]>([])
 const erroParticipantes = ref("")
 
-// só o dono edita a descrição e remove participantes
+// só o dono edita os dados da disciplina e remove participantes
 const ehDono = computed(() =>
 	participantes.value.some(p => p.papel === "DONO" && p.usuarioId === usuario.value?.id)
 )
@@ -66,8 +66,13 @@ const emit = defineEmits([
 				</button>
 			</header>
 
+			<dl v-if="disciplina.codigo" class="dados-disciplina" aria-label="Dados da disciplina">
+			  <div><dt>Código</dt><dd>{{ disciplina.codigo }}</dd></div>
+			  <div><dt>Professor</dt><dd>{{ disciplina.professor }}</dd></div>
+			  <div><dt>Semestre</dt><dd>{{ disciplina.semestre }}</dd></div>
+			</dl>
 			<p v-if="disciplina.descricao" class="descricao-disciplina">{{ disciplina.descricao }}</p>
-			<EditarDescricao v-if="ehDono" :disciplina="disciplina" />
+			<EditarDadosDisciplina v-if="ehDono" :disciplina="disciplina" />
 
 			<div class="personalizacao-area">
 				<h3>Personalização</h3>
@@ -190,5 +195,25 @@ const emit = defineEmits([
 		padding: 18px;
 	}
 
+}
+
+.dados-disciplina {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+  margin: 0;
+  color: #334155;
+  font-size: 13px;
+}
+
+.dados-disciplina dt {
+  color: #64748b;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.dados-disciplina dd {
+  margin: 0;
 }
 </style>

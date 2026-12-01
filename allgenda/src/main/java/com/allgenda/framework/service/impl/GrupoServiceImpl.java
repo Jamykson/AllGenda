@@ -4,17 +4,15 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
+import org.hibernate.Hibernate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.allgenda.framework.exception.GrupoNaoEncontradoException;
 import com.allgenda.framework.exception.RequisicaoInvalidaException;
 import com.allgenda.framework.acesso.AcessoAoGrupo;
-import com.allgenda.framework.acesso.Acao;
-import com.allgenda.framework.acesso.PoliticaDeAcesso;
-import com.allgenda.framework.extensao.DadosDoGrupo;
-import com.allgenda.framework.extensao.RegistroDeTipos;
 import com.allgenda.framework.model.Grupo;
+import com.allgenda.framework.model.PapelParticipacao;
 import com.allgenda.framework.model.Participacao;
 import com.allgenda.framework.model.StatusParticipacao;
 import com.allgenda.framework.repository.GrupoRepository;
@@ -39,8 +37,6 @@ public class GrupoServiceImpl implements GrupoService {
     private final RemocaoArquivos remocaoArquivos;
     private final UsuarioAutenticado usuarioAutenticado;
     private final AcessoAoGrupo acesso;
-    private final PoliticaDeAcesso politica;
-    private final RegistroDeTipos registro;
 
     public GrupoServiceImpl(GrupoRepository repository,
                             ParticipacaoRepository participacaoRepository,
@@ -49,9 +45,7 @@ public class GrupoServiceImpl implements GrupoService {
                             ImagemEncontroRepository imagemEncontroRepository,
                             RemocaoArquivos remocaoArquivos,
                             UsuarioAutenticado usuarioAutenticado,
-                            AcessoAoGrupo acesso,
-                            PoliticaDeAcesso politica,
-                            RegistroDeTipos registro) {
+                            AcessoAoGrupo acesso) {
         this.repository = repository;
         this.participacaoRepository = participacaoRepository;
         this.recorrenciaRepository = recorrenciaRepository;
@@ -60,29 +54,24 @@ public class GrupoServiceImpl implements GrupoService {
         this.remocaoArquivos = remocaoArquivos;
         this.usuarioAutenticado = usuarioAutenticado;
         this.acesso = acesso;
-        this.politica = politica;
-        this.registro = registro;
     }
 
-    // Fluxo fixo: valida o que é comum, pede à fábrica do tipo a subclasse da aplicação, preenche os campos
-    // comuns e grava o grupo junto com a participação de quem o criou.
+    // Fluxo fixo: valida o que é comum (nome e descrição) e grava o grupo que a aplicação montou, junto com a
+    // participação de quem o criou.
     @Override
     @Transactional
-    public Grupo criar(String tipo, DadosDoGrupo dados) {
-        if (dados.nome() == null || dados.nome().isBlank()) {
+    public Grupo criar(Grupo grupo) {
+        if (grupo.getNome() == null || grupo.getNome().isBlank()) {
             throw new RequisicaoInvalidaException("O nome do grupo é obrigatório.");
         }
-        String nome = dados.nome().trim();
-        String descricao = normalizarDescricao(dados.descricao());
+        grupo.setNome(grupo.getNome().trim());
+        grupo.setDescricao(normalizarDescricao(grupo.getDescricao()));
+        grupo.validarAplicacao();                                         // 400, o que é só da subclasse
 
-        Grupo grupo = registro.fabricaDeGrupo(tipo).criar(dados); // tipo desconhecido: 400
-        grupo.setNome(nome);
-        grupo.setDescricao(descricao);
-
-        // quem cria o grupo recebe o papel de criador definido pela política, com a participação já aceita
+        // quem cria o grupo é o dono, com a participação já aceita
         Participacao participacao = new Participacao();
         participacao.setUsuario(usuarioAutenticado.obter());
-        participacao.setPapel(politica.papelDoCriador());
+        participacao.setPapel(PapelParticipacao.DONO);
         participacao.setStatus(StatusParticipacao.ACEITO);
         Grupo salvo = repository.save(grupo);
         salvo.addParticipacao(participacao);
@@ -107,18 +96,35 @@ public class GrupoServiceImpl implements GrupoService {
     public Grupo buscarPorId(UUID id) {
         Grupo grupo = repository.findById(id)
             .orElseThrow(() -> new GrupoNaoEncontradoException(id));   // 404
-        acesso.exigir(Acao.VER_CONTEUDO, id, "Somente participantes do grupo têm acesso a ele."); // 403
+        acesso.exigirParticipanteAceito(id, "Somente participantes do grupo têm acesso a ele."); // 403
         return grupo;
     }
 
     @Override
-    @Transactional
-    public Grupo atualizarDescricao(UUID id, String descricao) {
+    @Transactional(readOnly = true)
+    public Grupo buscarParaEdicao(UUID id) {
         Grupo grupo = repository.findById(id)
             .orElseThrow(() -> new GrupoNaoEncontradoException(id));       // 404
-        acesso.exigir(Acao.EDITAR_GRUPO, id, "Você não tem permissão para editar o grupo.");       // 403
+        acesso.exigirDono(id, "Você não tem permissão para editar o grupo.");       // 403
+        return (Grupo) Hibernate.unproxy(grupo); // o controller testa o tipo da aplicação; um proxy não passaria
+    }
 
-        grupo.setDescricao(normalizarDescricao(descricao));               // 400 se passar do limite
+    @Override
+    @Transactional
+    public Grupo atualizar(Grupo grupo) {
+        // primeiro as validações que não consultam o banco: o grupo recebido já vem alterado, e uma consulta
+        // antes de validar gravaria nele um valor inválido
+        if (grupo.getNome() == null || grupo.getNome().isBlank()) {
+            throw new RequisicaoInvalidaException("O nome do grupo é obrigatório.");   // 400
+        }
+        grupo.setNome(grupo.getNome().trim());
+        grupo.setDescricao(normalizarDescricao(grupo.getDescricao()));    // 400 se passar do limite
+        grupo.validarAplicacao();                                         // 400, o que é só da subclasse
+
+        if (grupo.getId() == null || !repository.existsById(grupo.getId())) {
+            throw new GrupoNaoEncontradoException(grupo.getId());          // 404
+        }
+        acesso.exigirDono(grupo.getId(), "Você não tem permissão para editar o grupo.");       // 403
         return repository.save(grupo);
     }
 
@@ -127,7 +133,7 @@ public class GrupoServiceImpl implements GrupoService {
     public void excluir(UUID id) {
         Grupo grupo = repository.findById(id)
             .orElseThrow(() -> new GrupoNaoEncontradoException(id));   // 404
-        acesso.exigir(Acao.EXCLUIR_GRUPO, id, "Você não tem permissão para excluir o grupo."); // 403, antes de apagar qualquer coisa
+        acesso.exigirDono(id, "Você não tem permissão para excluir o grupo."); // 403, antes de apagar qualquer coisa
 
         // a cascata grupo -> encontros -> anotações -> imagens (e encontros -> imagens avulsas) apaga os registros,
         // mas não os arquivos; as chaves são lidas antes e os arquivos só saem do disco depois que a exclusão é confirmada

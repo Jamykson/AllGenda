@@ -7,6 +7,7 @@ export interface Avaliacao {
   tipo: TipoAvaliacao
   disciplinaId: string
   disciplinaNome: string
+  peso?: number | null // 0 a 100; opcional
 }
 
 export interface NovaAvaliacao {
@@ -14,4 +15,5 @@ export interface NovaAvaliacao {
   descricao: string
   data: string
   tipo: TipoAvaliacao
+  peso?: number | null
 }

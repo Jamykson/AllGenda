@@ -1,12 +1,13 @@
 package com.allgenda.aplicacao.allgenda;
 
+import com.allgenda.framework.model.PapelParticipacao;
 import com.allgenda.framework.dto.request.LoginRequestDTO;
 import com.allgenda.framework.dto.request.UsuarioRequestDTO;
 import com.allgenda.framework.dto.response.UsuarioResponseDTO;
+import com.allgenda.aplicacao.allgenda.model.Avaliacao;
 import com.allgenda.aplicacao.allgenda.model.Disciplina;
 import com.allgenda.framework.model.Grupo;
-import com.allgenda.aplicacao.allgenda.model.PapelAllGenda;
-import com.allgenda.framework.acesso.Papel;
+
 import com.allgenda.framework.model.Participacao;
 import com.allgenda.framework.model.StatusParticipacao;
 import com.allgenda.aplicacao.allgenda.model.TipoAvaliacao;
@@ -58,7 +59,7 @@ class AvaliacaoIntegrationTest {
         mvc = webAppContextSetup(context).addFilters(filtros).build();
         dono = novaPessoa("Dono");
         Disciplina disciplina = novaDisciplina("PDS");
-        participar(dono, disciplina, PapelAllGenda.DONO, StatusParticipacao.ACEITO);
+        participar(dono, disciplina, PapelParticipacao.DONO, StatusParticipacao.ACEITO);
         disciplinaId = disciplina.getId();
     }
 
@@ -72,11 +73,14 @@ class AvaliacaoIntegrationTest {
 
     private Disciplina novaDisciplina(String nome) {
         Disciplina disciplina = new Disciplina();
+        disciplina.setCodigo("DIM0138");
+        disciplina.setProfessor("Profa. Ana");
+        disciplina.setSemestre("2026.2");
         disciplina.setNome(nome);
         return disciplinas.saveAndFlush(disciplina);
     }
 
-    private void participar(Pessoa pessoa, Grupo disciplina, Papel papel, StatusParticipacao status) {
+    private void participar(Pessoa pessoa, Grupo disciplina, PapelParticipacao papel, StatusParticipacao status) {
         Participacao participacao = new Participacao();
         participacao.setUsuario(pessoa.usuario());
         participacao.setGrupo(disciplina);
@@ -104,7 +108,7 @@ class AvaliacaoIntegrationTest {
     @Test
     void cadastraProvaEEntregaEListaSomenteDisciplinaSolicitada() throws Exception {
         Disciplina outra = novaDisciplina("Outra disciplina");
-        participar(dono, outra, PapelAllGenda.DONO, StatusParticipacao.ACEITO);
+        participar(dono, outra, PapelParticipacao.DONO, StatusParticipacao.ACEITO);
         for (TipoAvaliacao tipo : TipoAvaliacao.values()) {
             cadastrar(dono, corpo(disciplinaId, "Avaliação de PDS", tipo.name()))
                     .andExpect(status().isCreated())
@@ -121,16 +125,16 @@ class AvaliacaoIntegrationTest {
     }
 
     @Test
-    void membroAceitoCadastraEListaAvaliacoes() throws Exception {
+    void membroAceitoListaMasSoODonoCadastraAvaliacoes() throws Exception {
         Pessoa membro = novaPessoa("Membro");
-        participar(membro, disciplinas.findById(disciplinaId).orElseThrow(), PapelAllGenda.MEMBRO, StatusParticipacao.ACEITO);
+        participar(membro, disciplinas.findById(disciplinaId).orElseThrow(), PapelParticipacao.MEMBRO, StatusParticipacao.ACEITO);
 
-        cadastrar(membro, corpo(disciplinaId, "Prova do membro", "PROVA")).andExpect(status().isCreated());
+        cadastrar(membro, corpo(disciplinaId, "Prova do membro", "PROVA")).andExpect(status().isForbidden());
+        assertThat(avaliacoes.count()).isZero();
+
+        cadastrar(dono, corpo(disciplinaId, "Prova do dono", "PROVA")).andExpect(status().isCreated());
+        // o membro enxerga a avaliação que o dono cadastrou
         listar(membro, disciplinaId)
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(1));
-        // o dono enxerga a avaliação que o membro cadastrou
-        listar(dono, disciplinaId)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1));
     }
@@ -149,7 +153,7 @@ class AvaliacaoIntegrationTest {
         Grupo disciplina = disciplinas.findById(disciplinaId).orElseThrow();
         for (StatusParticipacao status : new StatusParticipacao[] {StatusParticipacao.PENDENTE, StatusParticipacao.RECUSADO}) {
             Pessoa convidado = novaPessoa("Convidado");
-            participar(convidado, disciplina, PapelAllGenda.MEMBRO, status);
+            participar(convidado, disciplina, PapelParticipacao.MEMBRO, status);
 
             cadastrar(convidado, corpo(disciplinaId, "Prova", "PROVA")).andExpect(status().isForbidden());
             listar(convidado, disciplinaId).andExpect(status().isForbidden());
@@ -184,5 +188,27 @@ class AvaliacaoIntegrationTest {
         listar(dono, disciplinaId)
                 .andExpect(status().isOk())
                 .andExpect(content().json("[]"));
+    }
+
+    @Test
+    void pesoEOpcionalEPrecisaEstarEntre0E100() throws Exception {
+        cadastrar(dono, corpo(disciplinaId, "Sem peso", "PROVA"))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.peso").doesNotExist());
+        cadastrar(dono, corpo(disciplinaId, "Com peso", "PROVA").replace("}", ",\"peso\":40}"))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.peso").value(40));
+        cadastrar(dono, corpo(disciplinaId, "Zero", "ENTREGA").replace("}", ",\"peso\":0}")).andExpect(status().isCreated());
+        cadastrar(dono, corpo(disciplinaId, "Cem", "ENTREGA").replace("}", ",\"peso\":100}")).andExpect(status().isCreated());
+        cadastrar(dono, corpo(disciplinaId, "Negativo", "PROVA").replace("}", ",\"peso\":-1}")).andExpect(status().isBadRequest());
+        cadastrar(dono, corpo(disciplinaId, "Alto", "PROVA").replace("}", ",\"peso\":101}")).andExpect(status().isBadRequest());
+        assertThat(avaliacoes.count()).isEqualTo(4);
+    }
+
+    @Test
+    void diasAteAvaliacaoContaDesdeHojeEFicaNegativoSeJaPassou() {
+        Avaliacao avaliacao = new Avaliacao();
+        avaliacao.setData(java.time.LocalDate.of(2026, 11, 10));
+        assertThat(avaliacao.diasAteAvaliacao(java.time.LocalDate.of(2026, 11, 3))).isEqualTo(7);
+        assertThat(avaliacao.diasAteAvaliacao(java.time.LocalDate.of(2026, 11, 10))).isZero();
+        assertThat(avaliacao.diasAteAvaliacao(java.time.LocalDate.of(2026, 11, 12))).isEqualTo(-2);
     }
 }

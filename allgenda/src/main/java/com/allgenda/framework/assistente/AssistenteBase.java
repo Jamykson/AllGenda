@@ -5,7 +5,6 @@ import com.allgenda.framework.exception.EncontroNaoEncontradoException;
 import com.allgenda.framework.exception.GrupoNaoEncontradoException;
 import com.allgenda.framework.exception.RequisicaoInvalidaException;
 import com.allgenda.framework.acesso.AcessoAoGrupo;
-import com.allgenda.framework.acesso.Acao;
 import com.allgenda.framework.assistente.PedidoAoModelo.Bloco;
 import com.allgenda.framework.assistente.PedidoAoModelo.Texto;
 import com.allgenda.framework.assistente.PerguntaAoAssistente.Foco;
@@ -27,9 +26,7 @@ import com.allgenda.framework.service.ReducaoDeImagem;
 import com.allgenda.framework.service.UsuarioAutenticado;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
-import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.io.IOException;
@@ -50,17 +47,17 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-// O mecanismo do assistente (ponto fixo do framework). Monta o pedido ao modelo com o material do grupo:
+// O assistente do framework: uma classe abstrata com o fluxo fixo (Template Method) e dois ganchos que a
+// aplicação sobrescreve numa subclasse (ponto variável 3). O mecanismo (ponto fixo) é este: Monta o pedido ao modelo com o material do grupo:
 // as anotações de todos os participantes, em texto e organizadas por encontro, e as imagens (avulsas e
 // anexadas às anotações), numeradas. O material vai na primeira mensagem da conversa e se repete a cada
 // pergunta, então fica em cache no fornecedor. Quando o pedido vem da página de um encontro, ele fica em
 // destaque: o modelo o considera primeiro e, se o material não couber nos limites, ele é o último a sair.
-// Só duas coisas vêm da aplicação (ComportamentoDoAssistente): as instruções da persona e a seleção do
-// contexto, que recebe o material já sem as anotações privadas.
-@Service
-public class AssistenteServiceImpl implements AssistenteService {
+// Só duas coisas vêm da subclasse: instrucoes(), as instruções da persona (obrigatório), e
+// selecionarContexto(), que recebe o material já sem as anotações privadas (o padrão devolve tudo).
+public abstract class AssistenteBase implements AssistenteService {
 
-    private static final Logger log = LoggerFactory.getLogger(AssistenteServiceImpl.class);
+    private static final Logger log = LoggerFactory.getLogger(AssistenteBase.class);
 
     static final int MAXIMO_MENSAGENS = 40;
     static final int TAMANHO_MAXIMO_PERGUNTA = 4000;
@@ -96,11 +93,10 @@ public class AssistenteServiceImpl implements AssistenteService {
     private final ModeloDeLinguagem modelo;
     private final LimitePerguntasAssistente limite;
     private final UsuarioAutenticado usuarioAutenticado;
-    private final ComportamentoDoAssistente comportamento;
     private final int maximoImagens;
     private final int maximoCaracteres;
 
-    public AssistenteServiceImpl(EncontroRepository encontroRepository,
+    protected AssistenteBase(EncontroRepository encontroRepository,
                                  GrupoRepository grupoRepository,
                                  AnotacaoRepository anotacaoRepository,
                                  ImagemEncontroRepository imagemEncontroRepository,
@@ -110,9 +106,8 @@ public class AssistenteServiceImpl implements AssistenteService {
                                  ModeloDeLinguagem modelo,
                                  LimitePerguntasAssistente limite,
                                  UsuarioAutenticado usuarioAutenticado,
-                                 ComportamentoDoAssistente comportamento,
-                                 @Value("${app.assistente.maximo-imagens}") int maximoImagens,
-                                 @Value("${app.assistente.maximo-caracteres}") int maximoCaracteres) {
+                                 int maximoImagens,
+                                 int maximoCaracteres) {
         this.encontroRepository = encontroRepository;
         this.grupoRepository = grupoRepository;
         this.anotacaoRepository = anotacaoRepository;
@@ -123,7 +118,6 @@ public class AssistenteServiceImpl implements AssistenteService {
         this.modelo = modelo;
         this.limite = limite;
         this.usuarioAutenticado = usuarioAutenticado;
-        this.comportamento = comportamento;
         this.maximoImagens = maximoImagens;
         this.maximoCaracteres = maximoCaracteres;
     }
@@ -160,10 +154,10 @@ public class AssistenteServiceImpl implements AssistenteService {
         return preparar(encontro.getGrupo(), encontro, mensagens);
     }
 
-    // O fluxo fixo, nesta ordem (Template Method: os dois passos variáveis são as chamadas ao comportamento).
+    // O fluxo fixo, nesta ordem (Template Method: os dois passos variáveis são os ganchos instrucoes() e selecionarContexto()).
     private PedidoAoModelo preparar(Grupo grupo, Encontro destaque, List<Mensagem> mensagens) {
         UUID grupoId = grupo.getId();
-        acesso.exigir(Acao.USAR_ASSISTENTE, grupoId, MENSAGEM_SEM_ACESSO);                    // 403
+        acesso.exigirParticipanteAceito(grupoId, MENSAGEM_SEM_ACESSO);                    // 403
         if (!modelo.configurado()) {
             throw new AssistenteIndisponivelException("O assistente não está configurado neste servidor."); // 503
         }
@@ -185,7 +179,7 @@ public class AssistenteServiceImpl implements AssistenteService {
         // ponto variável: a aplicação pode tirar ou reordenar itens; o que ela acrescentar é descartado
         ContextoDoAssistente contexto = new ContextoDoAssistente(visiveis, imagensDosEncontros, destaque,
                 mensagens.getLast().foco());
-        ContextoDoAssistente selecionado = Objects.requireNonNullElse(comportamento.selecionarContexto(contexto), contexto);
+        ContextoDoAssistente selecionado = Objects.requireNonNullElse(selecionarContexto(contexto), contexto);
         List<Anotacao> anotacoesSelecionadas = somenteDoContexto(selecionado.anotacoes(), visiveis, Anotacao::getId);
         List<ImagemEncontro> imagensSelecionadas = somenteDoContexto(selecionado.imagens(), imagensDosEncontros, ImagemEncontro::getId);
 
@@ -227,7 +221,7 @@ public class AssistenteServiceImpl implements AssistenteService {
                 conversa.add(new PedidoAoModelo.Mensagem(PedidoAoModelo.Papel.ASSISTENTE, blocos));
             }
         }
-        return new PedidoAoModelo(instrucoes(grupo, destaque), conversa);
+        return new PedidoAoModelo(instrucoesCompletas(grupo, destaque), conversa);
     }
 
     @Override
@@ -235,9 +229,20 @@ public class AssistenteServiceImpl implements AssistenteService {
         modelo.responder(pedido, aoReceberTexto);
     }
 
-    // a persona vem da aplicação; a parte sobre o material é do núcleo e vem sempre depois
-    private String instrucoes(Grupo grupo, Encontro destaque) {
-        String daAplicacao = Objects.requireNonNullElse(comportamento.instrucoes(grupo, destaque), "").strip();
+    // Gancho obrigatório: quem o assistente é e como deve responder. destaque é o encontro da página da
+    // pergunta (pode ser nulo). O núcleo sempre acrescenta depois as instruções fixas sobre o material.
+    protected abstract String instrucoes(Grupo grupo, Encontro destaque);
+
+    // Gancho opcional. Padrão: o grupo inteiro. A subclasse pode tirar ou reordenar itens, mas não
+    // acrescentar: o núcleo descarta o que não estava no contexto recebido, para que nada privado chegue
+    // ao modelo.
+    protected ContextoDoAssistente selecionarContexto(ContextoDoAssistente contexto) {
+        return contexto;
+    }
+
+    // a persona vem da subclasse; a parte sobre o material é do núcleo e vem sempre depois
+    private String instrucoesCompletas(Grupo grupo, Encontro destaque) {
+        String daAplicacao = Objects.requireNonNullElse(instrucoes(grupo, destaque), "").strip();
         return daAplicacao.isEmpty() ? INSTRUCOES_DO_NUCLEO : daAplicacao + "\n\n" + INSTRUCOES_DO_NUCLEO;
     }
 
@@ -370,7 +375,7 @@ public class AssistenteServiceImpl implements AssistenteService {
                                  UUID destaque, Set<UUID> focosDeImagem) {
         List<Bloco> blocos = new ArrayList<>();
         StringBuilder texto = new StringBuilder("<material_do_grupo>\n");
-        texto.append("Grupo: ").append(escapar(grupo.getNome())).append("\n\n");
+        texto.append("Grupo: ").append(escapar(grupo.rotulo())).append("\n\n");
 
         Map<UUID, List<AnotacaoDoMaterial>> porEncontro = new LinkedHashMap<>();
         for (AnotacaoDoMaterial item : anotacoes) {
@@ -383,8 +388,8 @@ public class AssistenteServiceImpl implements AssistenteService {
             if (encontro.getHorario() != null) {
                 texto.append(" horario=\"").append(escapar(encontro.getHorario())).append('"');
             }
-            if (encontro.getTopico() != null && !encontro.getTopico().isBlank()) {
-                texto.append(" topico=\"").append(escapar(encontro.getTopico())).append('"');
+            if (encontro.resumo() != null && !encontro.resumo().isBlank()) {
+                texto.append(" resumo=\"").append(escapar(encontro.resumo())).append('"');
             }
             texto.append(">\n");
             if (doEncontro.isEmpty()) {

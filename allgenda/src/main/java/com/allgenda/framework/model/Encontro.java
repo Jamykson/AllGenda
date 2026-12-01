@@ -20,7 +20,7 @@ import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 
 // Ponto fixo do framework: um encontro do grupo, numa data e horário, com as anotações e as imagens
-// avulsas dele. Abstrato: a aplicação cria a subclasse (no AllGenda, Aula).
+// avulsas dele. Abstrato: a aplicação herda dele e cria a subclasse (no AllGenda, Aula).
 @Entity
 @Table(name = "encontros")
 @Inheritance(strategy = InheritanceType.JOINED)
@@ -38,9 +38,6 @@ public abstract class Encontro implements Serializable {
     @Column(name = "horario")
     private String horario;
 
-    @Column(name = "topico")
-    private String topico;
-
     // encontro cancelado continua no grupo, com as anotações; só aparece marcado como cancelado
     @Column(name = "cancelada", nullable = false, columnDefinition = "boolean default false")
     private boolean cancelada = false;
@@ -56,8 +53,15 @@ public abstract class Encontro implements Serializable {
     @OneToMany(mappedBy = "encontro", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<ImagemEncontro> imagens = new ArrayList<>();
 
-    // nome do tipo no registro de tipos (ex.: "AULA"), definido pela subclasse
-    public abstract String tipo();
+    // Gancho: descrição curta do encontro para o assistente e as telas (no AllGenda, o tópico da aula).
+    // O padrão é um texto vazio, porque o núcleo não sabe o que descreve um encontro.
+    public String resumo() {
+        return "";
+    }
+
+    // Gancho (Template Method): valida os atributos que só a subclasse tem; ver Grupo.validarAplicacao().
+    public void validarAplicacao() {
+    }
 
     public UUID getId() {
         return id;
@@ -77,14 +81,6 @@ public abstract class Encontro implements Serializable {
 
     public void setHorario(String horario) {
         this.horario = horario;
-    }
-
-    public String getTopico() {
-        return topico;
-    }
-
-    public void setTopico(String topico) {
-        this.topico = topico;
     }
 
     public boolean isCancelada() {

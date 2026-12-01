@@ -8,6 +8,6 @@ import java.util.UUID;
 public record ParticipanteResponseDTO(
     UUID usuarioId,
     String nome,
-    String papel, // código do papel: "DONO" ou "MEMBRO"
+    String papel, // nome do papel: "DONO" ou "MEMBRO"
     long anotacoes
 ) {}

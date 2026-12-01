@@ -103,7 +103,7 @@ class AssistenteIntegrationTest {
         tokenColega = cadastrarELogar("Colega", sufixo);
         tokenDeFora = cadastrarELogar("Visitante", sufixo);
 
-        disciplinaId = criar("/api/disciplinas", "{\"nome\":\"PDS\"}", tokenAutor);
+        disciplinaId = criar("/api/disciplinas", "{\"nome\":\"PDS\",\"codigo\":\"DIM0138\",\"professor\":\"Profa. Ana\",\"semestre\":\"2026.2\"}", tokenAutor);
         String conviteId = criar("/api/disciplinas/" + disciplinaId + "/convites", "{\"email\":\"colega-" + sufixo + "@example.com\"}", tokenAutor);
         mvc.perform(comToken(patch("/api/convites/{id}/aceitar", conviteId), tokenColega)).andExpect(status().isOk());
 
@@ -264,7 +264,7 @@ class AssistenteIntegrationTest {
                 .andExpect(status().isBadRequest());
 
         // a anotação é de outra disciplina
-        String outraDisciplinaId = criar("/api/disciplinas", "{\"nome\":\"Outra disciplina\"}", tokenAutor);
+        String outraDisciplinaId = criar("/api/disciplinas", "{\"nome\":\"Outra disciplina\",\"codigo\":\"DIM0138\",\"professor\":\"Profa. Ana\",\"semestre\":\"2026.2\"}", tokenAutor);
         String aulaDeFora = criar("/api/aulas", "{\"disciplinaId\":\"" + outraDisciplinaId
                 + "\",\"data\":\"2026-10-21\",\"horario\":\"10:00\",\"topico\":\"Outro tema\"}", tokenAutor);
         String deOutraDisciplina = criar("/api/anotacoes", "{\"aulaId\":\"" + aulaDeFora + "\",\"conteudo\":\"Outra\"}", tokenAutor);

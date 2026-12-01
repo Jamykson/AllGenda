@@ -1,7 +1,8 @@
 package com.allgenda.aplicacao.allgenda;
 
+import com.allgenda.framework.model.PapelParticipacao;
 import com.allgenda.framework.dto.request.UsuarioRequestDTO;
-import com.allgenda.aplicacao.allgenda.model.PapelAllGenda;
+
 import com.allgenda.framework.model.*;
 import com.allgenda.aplicacao.allgenda.model.*;
 import com.allgenda.framework.repository.*;
@@ -49,6 +50,9 @@ class ColaboracaoAceiteIntegrationTest {
 
     private Disciplina disciplina() {
         Disciplina disciplina = new Disciplina();
+        disciplina.setCodigo("DIM0138");
+        disciplina.setProfessor("Profa. Ana");
+        disciplina.setSemestre("2026.2");
         disciplina.setNome("PDS");
         return disciplinas.saveAndFlush(disciplina);
     }
@@ -74,7 +78,7 @@ class ColaboracaoAceiteIntegrationTest {
         Participacao participacao = new Participacao();
         participacao.setUsuario(usuario);
         participacao.setGrupo(disciplina);
-        participacao.setPapel(PapelAllGenda.MEMBRO);
+        participacao.setPapel(PapelParticipacao.MEMBRO);
         participacao.setStatus(StatusParticipacao.PENDENTE);
         participacao = participacoes.saveAndFlush(participacao);
         UUID participacaoId = participacao.getId();

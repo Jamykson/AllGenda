@@ -1,5 +1,6 @@
 package com.allgenda.aplicacao.allgenda;
 
+import com.allgenda.framework.model.PapelParticipacao;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -17,7 +18,7 @@ import org.springframework.web.context.WebApplicationContext;
 
 import com.allgenda.framework.dto.request.LoginRequestDTO;
 import com.allgenda.framework.dto.request.UsuarioRequestDTO;
-import com.allgenda.aplicacao.allgenda.model.PapelAllGenda;
+
 import com.allgenda.framework.model.StatusParticipacao;
 import com.allgenda.framework.repository.ParticipacaoRepository;
 import com.allgenda.framework.service.AuthService;
@@ -44,13 +45,13 @@ class ParticipacaoDonoIntegrationTest {
         String resposta = mvc.perform(post("/api/disciplinas")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"nome\":\"PDS\"}"))
+                        .content("{\"nome\":\"PDS\",\"codigo\":\"DIM0138\",\"professor\":\"Profa. Ana\",\"semestre\":\"2026.2\"}"))
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
         UUID disciplinaId = UUID.fromString(JsonPath.read(resposta, "$.id"));
 
         var participacao = participacoes.findByUsuarioIdAndGrupoId(usuario.id(), disciplinaId).orElseThrow();
-        assertThat(participacao.getPapel()).isEqualTo(PapelAllGenda.DONO);
+        assertThat(participacao.getPapel()).isEqualTo(PapelParticipacao.DONO);
         assertThat(participacao.getStatus()).isEqualTo(StatusParticipacao.ACEITO);
 
         mvc.perform(delete("/api/disciplinas/{id}", disciplinaId)

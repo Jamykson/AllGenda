@@ -23,7 +23,7 @@ import com.allgenda.framework.repository.GrupoRepository;
 import com.allgenda.framework.repository.ParticipacaoRepository;
 import com.allgenda.framework.repository.UsuarioRepository;
 import com.allgenda.framework.acesso.AcessoAoGrupo;
-import com.allgenda.framework.acesso.PoliticaDeTeste;
+import com.allgenda.framework.acesso.ParticipacaoDeTeste;
 import com.allgenda.framework.service.ArmazenamentoService;
 import com.allgenda.framework.service.NovaAnotacao;
 import com.allgenda.framework.service.RemocaoArquivos;
@@ -82,10 +82,13 @@ class AnotacaoServiceImplTest {
         // UsuarioAutenticado real: lê o usuário do SecurityContext preparado abaixo e o busca no repositório simulado
         UsuarioAutenticado autenticado = new UsuarioAutenticado(usuarioRepository);
         service = new AnotacaoServiceImpl(anotacaoRepository, encontroRepository, grupoRepository, participacaoRepository,
-                autenticado, new AcessoAoGrupo(participacaoRepository, autenticado, PoliticaDeTeste.politica()), tagService,
+                autenticado, new AcessoAoGrupo(participacaoRepository, autenticado), tagService,
                 new RemocaoArquivos(armazenamento));
 
         Disciplina disciplina = new Disciplina();
+        disciplina.setCodigo("DIM0138");
+        disciplina.setProfessor("Profa. Ana");
+        disciplina.setSemestre("2026.2");
         disciplina.setNome("PDS");
         ReflectionTestUtils.setField(disciplina, "id", disciplinaDaAulaId);
         aula = new Aula();
@@ -137,7 +140,7 @@ class AnotacaoServiceImplTest {
         assertThat(resposta.getConteudo()).isEqualTo("Strategy e Observer");
         assertThat(resposta.getAutor().getId()).isEqualTo(usuarioId);
         assertThat(resposta.getAutor().getNome()).isEqualTo("Maria");
-        assertThat(resposta.getEncontro().getTopico()).isEqualTo("Padrões de projeto");
+        assertThat(resposta.getEncontro().resumo()).isEqualTo("Padrões de projeto");
         assertThat(resposta.getEncontro().getGrupo().getNome()).isEqualTo("PDS");
         assertThat(nomesDasTags(resposta)).containsExactlyInAnyOrder("java", "poo");
     }
@@ -376,7 +379,7 @@ class AnotacaoServiceImplTest {
     // qualquer usuário autenticado participa da disciplina da aula (dono ou membro com participação ACEITO)
     private void participantesDaDisciplinaDaAula() {
         when(participacaoRepository.findByUsuarioIdAndGrupoId(any(), eq(disciplinaDaAulaId)))
-                .thenReturn(PoliticaDeTeste.membroAceito());
+                .thenReturn(ParticipacaoDeTeste.membroAceito());
     }
 
     @Test
@@ -472,11 +475,14 @@ class AnotacaoServiceImplTest {
 
     private void permitirAcessoA(UUID disciplinaId) {
         when(participacaoRepository.findByUsuarioIdAndGrupoId(usuarioId, disciplinaId))
-            .thenReturn(PoliticaDeTeste.membroAceito());
+            .thenReturn(ParticipacaoDeTeste.membroAceito());
     }
 
     private Participacao participacaoEm(UUID disciplinaId) {
         Disciplina disciplina = new Disciplina();
+        disciplina.setCodigo("DIM0138");
+        disciplina.setProfessor("Profa. Ana");
+        disciplina.setSemestre("2026.2");
         ReflectionTestUtils.setField(disciplina, "id", disciplinaId);
         Participacao participacao = new Participacao();
         participacao.setGrupo(disciplina);

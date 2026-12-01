@@ -4,19 +4,15 @@ import com.allgenda.framework.exception.EncontroNaoEncontradoException;
 import com.allgenda.framework.exception.GrupoNaoEncontradoException;
 import com.allgenda.framework.exception.RequisicaoInvalidaException;
 import com.allgenda.framework.acesso.AcessoAoGrupo;
-import com.allgenda.framework.acesso.Acao;
-import com.allgenda.framework.extensao.DadosDoEncontro;
-import com.allgenda.framework.extensao.FabricaDeEncontro;
-import com.allgenda.framework.extensao.RegistroDeTipos;
 import com.allgenda.framework.model.Encontro;
 import com.allgenda.framework.model.Grupo;
 import com.allgenda.framework.repository.EncontroRepository;
 import com.allgenda.framework.repository.GrupoRepository;
 import com.allgenda.framework.repository.ImagemAnotacaoRepository;
 import com.allgenda.framework.repository.ImagemEncontroRepository;
-import com.allgenda.framework.service.AtualizacaoDeEncontro;
 import com.allgenda.framework.service.EncontroService;
 import com.allgenda.framework.service.RemocaoArquivos;
+import org.hibernate.Hibernate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -35,47 +31,36 @@ public class EncontroServiceImpl implements EncontroService {
     private final ImagemAnotacaoRepository imagemAnotacaoRepository;
     private final ImagemEncontroRepository imagemEncontroRepository;
     private final RemocaoArquivos remocaoArquivos;
-    private final RegistroDeTipos registro;
 
     public EncontroServiceImpl(EncontroRepository encontroRepository, GrupoRepository grupoRepository,
                                AcessoAoGrupo acesso, ImagemAnotacaoRepository imagemAnotacaoRepository,
-                               ImagemEncontroRepository imagemEncontroRepository, RemocaoArquivos remocaoArquivos,
-                               RegistroDeTipos registro) {
+                               ImagemEncontroRepository imagemEncontroRepository, RemocaoArquivos remocaoArquivos) {
         this.encontroRepository = encontroRepository;
         this.grupoRepository = grupoRepository;
         this.acesso = acesso;
         this.imagemAnotacaoRepository = imagemAnotacaoRepository;
         this.imagemEncontroRepository = imagemEncontroRepository;
         this.remocaoArquivos = remocaoArquivos;
-        this.registro = registro;
     }
 
-    // Fluxo fixo: valida o que é comum, confere o grupo e a permissão, pede à fábrica do tipo a subclasse
-    // da aplicação e preenche os campos comuns.
+    // Fluxo fixo: valida o que é comum, confere o grupo e a permissão e grava o encontro que a aplicação montou.
     @Override
-    public Encontro criar(String tipo, DadosDoEncontro dados) {
-        if (dados.grupoId() == null) {
+    public Encontro criar(Encontro encontro, UUID grupoId) {
+        if (grupoId == null) {
             throw new RequisicaoInvalidaException("O id do grupo é obrigatório.");
         }
-        if (dados.data() == null) {
+        if (encontro.getData() == null) {
             throw new RequisicaoInvalidaException("A data do encontro é obrigatória.");
         }
-        if (dados.horario() == null || dados.horario().isBlank()) {
+        if (encontro.getHorario() == null || encontro.getHorario().isBlank()) {
             throw new RequisicaoInvalidaException("O horário do encontro é obrigatório.");
         }
-        if (dados.topico() == null || dados.topico().isBlank()) {
-            throw new RequisicaoInvalidaException("O tópico do encontro é obrigatório.");
-        }
-        FabricaDeEncontro fabrica = registro.fabricaDeEncontro(tipo);    // 400 se o tipo não existir
+        encontro.validarAplicacao();                                      // 400, o que é só da subclasse
 
-        Grupo grupo = grupoRepository.findById(dados.grupoId())
-                .orElseThrow(() -> new GrupoNaoEncontradoException(dados.grupoId()));   // 404
-        acesso.exigir(Acao.CRIAR_ENCONTRO, grupo.getId(), "Você não tem permissão para criar encontros neste grupo."); // 403
+        Grupo grupo = grupoRepository.findById(grupoId)
+                .orElseThrow(() -> new GrupoNaoEncontradoException(grupoId));   // 404
+        acesso.exigirDono(grupo.getId(), "Você não tem permissão para criar encontros neste grupo."); // 403
 
-        Encontro encontro = fabrica.criar(dados, grupo);
-        encontro.setData(dados.data());
-        encontro.setHorario(dados.horario());
-        encontro.setTopico(dados.topico());
         encontro.setGrupo(grupo);
         return encontroRepository.save(encontro);
     }
@@ -86,7 +71,7 @@ public class EncontroServiceImpl implements EncontroService {
         if (!grupoRepository.existsById(grupoId)) {                // 404
             throw new GrupoNaoEncontradoException(grupoId);
         }
-        acesso.exigir(Acao.VER_CONTEUDO, grupoId, SEM_ACESSO);    // 403
+        acesso.exigirParticipanteAceito(grupoId, SEM_ACESSO);    // 403
         return encontroRepository.findByGrupoId(grupoId);
     }
 
@@ -94,36 +79,36 @@ public class EncontroServiceImpl implements EncontroService {
     @Transactional(readOnly = true)
     public Encontro buscarPorId(UUID id) {
         Encontro encontro = buscar(id);                                           // 404
-        acesso.exigir(Acao.VER_CONTEUDO, encontro.getGrupo().getId(), SEM_ACESSO);  // 403
+        acesso.exigirParticipanteAceito(encontro.getGrupo().getId(), SEM_ACESSO);  // 403
         return encontro;
     }
 
     @Override
-    @Transactional
-    public Encontro atualizar(UUID id, AtualizacaoDeEncontro atualizacao) {
+    @Transactional(readOnly = true)
+    public Encontro buscarParaEdicao(UUID id) {
         Encontro encontro = buscar(id);                                           // 404
-        UUID grupoId = encontro.getGrupo().getId();
-        acesso.exigir(Acao.EDITAR_ENCONTRO, grupoId, "Você não tem permissão para editar o encontro.");  // 403
-        // o mesmo PATCH também cancela ou reativa o encontro, que é uma ação à parte na política
-        if (atualizacao != null && atualizacao.cancelada() != null) {
-            acesso.exigir(Acao.CANCELAR_ENCONTRO, grupoId, "Você não tem permissão para cancelar o encontro.");
-        }
+        acesso.exigirDono(encontro.getGrupo().getId(), "Você não tem permissão para editar o encontro.");  // 403
+        return (Encontro) Hibernate.unproxy(encontro); // o controller testa o tipo da aplicação; um proxy não passaria
+    }
 
-        if (atualizacao == null) {
-            throw new RequisicaoInvalidaException("Corpo da requisição é obrigatório.");       // 400
+    @Override
+    @Transactional
+    public Encontro atualizar(Encontro encontro) {
+        // primeiro as validações que não consultam o banco: o encontro recebido já vem alterado, e uma consulta
+        // antes de validar gravaria nele um valor inválido
+        if (encontro.getData() == null) {
+            throw new RequisicaoInvalidaException("A data do encontro é obrigatória.");
         }
-        if (atualizacao.horario() != null && atualizacao.horario().isBlank()) {
+        if (encontro.getHorario() == null || encontro.getHorario().isBlank()) {
             throw new RequisicaoInvalidaException("O horário do encontro não pode ficar em branco.");
         }
-        if (atualizacao.topico() != null && atualizacao.topico().isBlank()) {
-            throw new RequisicaoInvalidaException("O tópico do encontro não pode ficar em branco.");
-        }
+        encontro.setHorario(encontro.getHorario().trim());
+        encontro.validarAplicacao();                                              // 400, o que é só da subclasse
 
-        // o que veio nulo continua como estava
-        if (atualizacao.data() != null) encontro.setData(atualizacao.data());
-        if (atualizacao.horario() != null) encontro.setHorario(atualizacao.horario().trim());
-        if (atualizacao.topico() != null) encontro.setTopico(atualizacao.topico().trim());
-        if (atualizacao.cancelada() != null) encontro.setCancelada(atualizacao.cancelada());
+        if (encontro.getId() == null || !encontroRepository.existsById(encontro.getId())) {
+            throw new EncontroNaoEncontradoException(encontro.getId());           // 404
+        }
+        acesso.exigirDono(encontro.getGrupo().getId(), "Você não tem permissão para editar o encontro.");  // 403
         return encontroRepository.save(encontro);
     }
 
@@ -131,7 +116,7 @@ public class EncontroServiceImpl implements EncontroService {
     @Transactional
     public void excluir(UUID id) {
         Encontro encontro = buscar(id);                                           // 404
-        acesso.exigir(Acao.EXCLUIR_ENCONTRO, encontro.getGrupo().getId(), "Você não tem permissão para excluir o encontro."); // 403, antes de apagar qualquer coisa
+        acesso.exigirDono(encontro.getGrupo().getId(), "Você não tem permissão para excluir o encontro."); // 403, antes de apagar qualquer coisa
 
         // a cascata encontro -> anotações -> imagens (e encontro -> imagens avulsas) apaga os registros, mas não os
         // arquivos; as chaves são lidas antes e os arquivos só saem do disco depois que a exclusão é confirmada

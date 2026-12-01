@@ -22,7 +22,7 @@ import com.allgenda.framework.repository.ImagemEncontroRepository;
 import com.allgenda.framework.repository.ParticipacaoRepository;
 import com.allgenda.framework.repository.UsuarioRepository;
 import com.allgenda.framework.acesso.AcessoAoGrupo;
-import com.allgenda.framework.acesso.PoliticaDeTeste;
+import com.allgenda.framework.acesso.ParticipacaoDeTeste;
 import com.allgenda.framework.service.ArmazenamentoService;
 import com.allgenda.framework.service.ReducaoDeImagem;
 import com.allgenda.framework.service.UsuarioAutenticado;
@@ -49,7 +49,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
-class AssistenteServiceImplTest {
+class AssistenteBaseTest {
 
     @Mock private EncontroRepository encontroRepository;
     @Mock private GrupoRepository grupoRepository;
@@ -89,20 +89,20 @@ class AssistenteServiceImplTest {
         SecurityContextHolder.clearContext();
     }
 
-    private AssistenteServiceImpl service(int maximoImagens, LimitePerguntasAssistente limite) {
+    private AssistenteTutor service(int maximoImagens, LimitePerguntasAssistente limite) {
         return service(maximoImagens, 200_000, limite);
     }
 
-    private AssistenteServiceImpl service(int maximoImagens, int maximoCaracteres, LimitePerguntasAssistente limite) {
+    private AssistenteTutor service(int maximoImagens, int maximoCaracteres, LimitePerguntasAssistente limite) {
         UsuarioAutenticado usuarioAutenticado = new UsuarioAutenticado(usuarioRepository);
-        return new AssistenteServiceImpl(encontroRepository, grupoRepository, anotacaoRepository, imagemEncontroRepository,
-                new AcessoAoGrupo(participacaoRepository, usuarioAutenticado, PoliticaDeTeste.politica()), armazenamento, new ReducaoDeImagem(),
-                modelo, limite, usuarioAutenticado, new AssistenteTutor(), maximoImagens, maximoCaracteres);
+        return new AssistenteTutor(encontroRepository, grupoRepository, anotacaoRepository, imagemEncontroRepository,
+                new AcessoAoGrupo(participacaoRepository, usuarioAutenticado), armazenamento, new ReducaoDeImagem(),
+                modelo, limite, usuarioAutenticado, maximoImagens, maximoCaracteres);
     }
 
     private void participanteDeAulaComImagens(ImagemEncontro... imagens) {
         when(encontroRepository.findById(aulaId)).thenReturn(Optional.of(aula));
-        when(participacaoRepository.findByUsuarioIdAndGrupoId(usuarioId, disciplinaId)).thenReturn(PoliticaDeTeste.membroAceito());
+        when(participacaoRepository.findByUsuarioIdAndGrupoId(usuarioId, disciplinaId)).thenReturn(ParticipacaoDeTeste.membroAceito());
         when(modelo.configurado()).thenReturn(true);
         when(encontroRepository.findByGrupoId(disciplinaId)).thenReturn(List.of(aula));
         when(anotacaoRepository.findByEncontroGrupoIdOrderByEncontroDataAscDataCriacaoAsc(disciplinaId)).thenReturn(List.of());
@@ -178,7 +178,7 @@ class AssistenteServiceImplTest {
     @Test
     void semModeloConfiguradoOAssistenteFicaIndisponivelSemGastarOLimite() {
         when(encontroRepository.findById(aulaId)).thenReturn(Optional.of(aula));
-        when(participacaoRepository.findByUsuarioIdAndGrupoId(usuarioId, disciplinaId)).thenReturn(PoliticaDeTeste.membroAceito());
+        when(participacaoRepository.findByUsuarioIdAndGrupoId(usuarioId, disciplinaId)).thenReturn(ParticipacaoDeTeste.membroAceito());
         when(modelo.configurado()).thenReturn(false);
         LimitePerguntasAssistente limite = new LimitePerguntasAssistente(1);
 
@@ -190,7 +190,7 @@ class AssistenteServiceImplTest {
     @Test
     void passarDoLimitePorHoraDa429() {
         participanteDeAulaComImagens();
-        AssistenteServiceImpl service = service(20, new LimitePerguntasAssistente(2));
+        AssistenteTutor service = service(20, new LimitePerguntasAssistente(2));
 
         service.prepararDoEncontro(aulaId, pergunta("Uma", null));
         service.prepararDoEncontro(aulaId, pergunta("Duas", null));
@@ -220,7 +220,7 @@ class AssistenteServiceImplTest {
 
     // três anotações de ~1100 caracteres, das quais só uma cabe no limite de 1500
     private void disciplinaComTresAnotacoes(Aula recente, Anotacao... anotacoes) {
-        when(participacaoRepository.findByUsuarioIdAndGrupoId(usuarioId, disciplinaId)).thenReturn(PoliticaDeTeste.membroAceito());
+        when(participacaoRepository.findByUsuarioIdAndGrupoId(usuarioId, disciplinaId)).thenReturn(ParticipacaoDeTeste.membroAceito());
         when(modelo.configurado()).thenReturn(true);
         when(encontroRepository.findByGrupoId(disciplinaId)).thenReturn(List.of(recente, aula));
         when(anotacaoRepository.findByEncontroGrupoIdOrderByEncontroDataAscDataCriacaoAsc(disciplinaId)).thenReturn(List.of(anotacoes));

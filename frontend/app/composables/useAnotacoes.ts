@@ -8,7 +8,6 @@ export const TAMANHO_MAXIMO_IMAGEM = 5 * 1024 * 1024
 export const MAXIMO_IMAGENS_POR_ANOTACAO = 10
 export const TAMANHO_MAXIMO_TITULO = 150
 export const TAMANHO_MAXIMO_LEGENDA = 300
-export const TOPICO_AULA_RECORRENTE = 'Aula recorrente'
 
 // Um arquivo de 5 MB pode demorar mais que o timeout padrão do $api (5 s) numa rede lenta.
 const TIMEOUT_UPLOAD = 30_000
@@ -216,7 +215,7 @@ export function useAnotacoes() {
       disciplinaId: aula.disciplinaId,
       data: aula.data,
       horario: aula.horario,
-      topico: aula.topico || TOPICO_AULA_RECORRENTE
+      topico: aula.topico || null // o tópico é opcional
     })
     return data
   }

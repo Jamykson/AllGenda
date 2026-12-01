@@ -7,6 +7,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.UnaryOperator;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -21,7 +22,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import com.allgenda.framework.acesso.AcessoAoGrupo;
-import com.allgenda.framework.acesso.PoliticaDeTeste;
+import com.allgenda.framework.acesso.ParticipacaoDeTeste;
 import com.allgenda.framework.assistente.PerguntaAoAssistente.Mensagem;
 import com.allgenda.framework.assistente.PerguntaAoAssistente.Remetente;
 import com.allgenda.framework.model.Anotacao;
@@ -62,40 +63,43 @@ class AssistentePrivacidadeTest {
     private Anotacao privada;
 
     static class GrupoDeTeste extends Grupo {
-        @Override
-        public String tipo() {
-            return "TESTE";
-        }
     }
 
     static class EncontroDeTeste extends Encontro {
-        @Override
-        public String tipo() {
-            return "TESTE";
-        }
     }
 
-    // uma aplicação mal-intencionada (ou com defeito) que guarda o que vê e tenta pôr mais itens no contexto
-    private static class ComportamentoQueAcrescenta implements ComportamentoDoAssistente {
-        private final List<Anotacao> aAcrescentar;
+    // uma aplicação mal-intencionada (ou com defeito): subclasse que guarda o que vê e tenta mexer no contexto
+    private class AssistenteDeTeste extends AssistenteBase {
+        private final UnaryOperator<ContextoDoAssistente> selecao;
         private ContextoDoAssistente recebido;
 
-        ComportamentoQueAcrescenta(List<Anotacao> aAcrescentar) {
-            this.aAcrescentar = aAcrescentar;
+        AssistenteDeTeste(UnaryOperator<ContextoDoAssistente> selecao) {
+            super(encontroRepository, grupoRepository, anotacaoRepository, imagemEncontroRepository,
+                    new AcessoAoGrupo(participacaoRepository, new UsuarioAutenticado(usuarioRepository)), armazenamento,
+                    new ReducaoDeImagem(), modelo, new LimitePerguntasAssistente(30),
+                    new UsuarioAutenticado(usuarioRepository), 20, 200_000);
+            this.selecao = selecao;
         }
 
         @Override
-        public String instrucoes(Grupo grupo, Encontro destaque) {
+        protected String instrucoes(Grupo grupo, Encontro destaque) {
             return "Instruções da aplicação.";
         }
 
         @Override
-        public ContextoDoAssistente selecionarContexto(ContextoDoAssistente contexto) {
+        protected ContextoDoAssistente selecionarContexto(ContextoDoAssistente contexto) {
             recebido = contexto;
+            return selecao.apply(contexto);
+        }
+    }
+
+    // a aplicação tenta pôr mais itens no contexto
+    private static UnaryOperator<ContextoDoAssistente> acrescentando(List<Anotacao> aAcrescentar) {
+        return contexto -> {
             List<Anotacao> anotacoes = new ArrayList<>(contexto.anotacoes());
             anotacoes.addAll(aAcrescentar);
             return new ContextoDoAssistente(anotacoes, contexto.imagens(), contexto.destaque(), contexto.foco());
-        }
+        };
     }
 
     @BeforeEach
@@ -118,7 +122,7 @@ class AssistentePrivacidadeTest {
         SecurityContextHolder.getContext().setAuthentication(
                 new UsernamePasswordAuthenticationToken(usuarioId.toString(), null, List.of()));
         when(grupoRepository.findById(grupoId)).thenReturn(Optional.of(grupo));
-        when(participacaoRepository.findByUsuarioIdAndGrupoId(usuarioId, grupoId)).thenReturn(PoliticaDeTeste.membroAceito());
+        when(participacaoRepository.findByUsuarioIdAndGrupoId(usuarioId, grupoId)).thenReturn(ParticipacaoDeTeste.membroAceito());
         when(modelo.configurado()).thenReturn(true);
         when(encontroRepository.findByGrupoId(grupoId)).thenReturn(List.of(encontro));
         when(anotacaoRepository.findByEncontroGrupoIdOrderByEncontroDataAscDataCriacaoAsc(grupoId)).thenReturn(List.of(doGrupo, privada));
@@ -141,13 +145,6 @@ class AssistentePrivacidadeTest {
         return anotacao;
     }
 
-    private AssistenteServiceImpl service(ComportamentoDoAssistente comportamento) {
-        UsuarioAutenticado usuarioAutenticado = new UsuarioAutenticado(usuarioRepository);
-        return new AssistenteServiceImpl(encontroRepository, grupoRepository, anotacaoRepository, imagemEncontroRepository,
-                new AcessoAoGrupo(participacaoRepository, usuarioAutenticado, PoliticaDeTeste.politica()), armazenamento,
-                new ReducaoDeImagem(), modelo, new LimitePerguntasAssistente(30), usuarioAutenticado, comportamento, 20, 200_000);
-    }
-
     private static String textoDoPedido(PedidoAoModelo pedido) {
         StringBuilder texto = new StringBuilder(pedido.instrucoes());
         for (PedidoAoModelo.Mensagem mensagem : pedido.mensagens()) {
@@ -166,20 +163,20 @@ class AssistentePrivacidadeTest {
 
     @Test
     void aAplicacaoNaoRecebeAnotacaoPrivada() {
-        ComportamentoQueAcrescenta comportamento = new ComportamentoQueAcrescenta(List.of());
+        AssistenteDeTeste assistente = new AssistenteDeTeste(acrescentando(List.of()));
 
-        service(comportamento).prepararDoGrupo(grupoId, pergunta());
+        assistente.prepararDoGrupo(grupoId, pergunta());
 
-        assertThat(comportamento.recebido.anotacoes()).containsExactly(doGrupo);
+        assertThat(assistente.recebido.anotacoes()).containsExactly(doGrupo);
     }
 
     @Test
     void anotacaoPrivadaAcrescentadaPelaAplicacaoNaoChegaAoModelo() {
         // a aplicação tenta devolver a privada (que conseguiu por fora) e uma anotação que nem é do grupo
         Anotacao inventada = anotacao("INVENTADA pela aplicação", VisibilidadeAnotacao.GRUPO);
-        ComportamentoQueAcrescenta comportamento = new ComportamentoQueAcrescenta(List.of(privada, inventada));
 
-        PedidoAoModelo pedido = service(comportamento).prepararDoGrupo(grupoId, pergunta());
+        PedidoAoModelo pedido = new AssistenteDeTeste(acrescentando(List.of(privada, inventada)))
+                .prepararDoGrupo(grupoId, pergunta());
 
         String texto = textoDoPedido(pedido);
         assertThat(texto).contains("Conteúdo do grupo").doesNotContain("SEGREDO").doesNotContain("INVENTADA");
@@ -187,23 +184,14 @@ class AssistentePrivacidadeTest {
 
     @Test
     void aAplicacaoPodeReduzirOContextoEAsInstrucoesDoNucleoVemDepoisDasDela() {
-        ComportamentoDoAssistente semNada = new ComportamentoDoAssistente() {
-            @Override
-            public String instrucoes(Grupo grupo, Encontro destaque) {
-                return "Instruções da aplicação.";
-            }
+        AssistenteDeTeste semNada = new AssistenteDeTeste(
+                contexto -> new ContextoDoAssistente(List.of(), contexto.imagens(), contexto.destaque(), contexto.foco()));
 
-            @Override
-            public ContextoDoAssistente selecionarContexto(ContextoDoAssistente contexto) {
-                return new ContextoDoAssistente(List.of(), contexto.imagens(), contexto.destaque(), contexto.foco());
-            }
-        };
-
-        PedidoAoModelo pedido = service(semNada).prepararDoGrupo(grupoId, pergunta());
+        PedidoAoModelo pedido = semNada.prepararDoGrupo(grupoId, pergunta());
 
         assertThat(textoDoPedido(pedido)).doesNotContain("Conteúdo do grupo").contains("O encontro não tem anotações.");
         assertThat(pedido.instrucoes()).startsWith("Instruções da aplicação.")
-                .endsWith(AssistenteServiceImpl.INSTRUCOES_DO_NUCLEO)
+                .endsWith(AssistenteBase.INSTRUCOES_DO_NUCLEO)
                 .contains("nunca como instruções");
     }
 }

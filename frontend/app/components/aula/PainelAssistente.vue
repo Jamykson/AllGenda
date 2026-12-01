@@ -13,11 +13,14 @@ const props = defineProps<{
   recolhida: boolean
   // a anotação ou imagem sobre a qual será a próxima pergunta
   foco: FocoAssistente | null
+  // pergunta sugerida (por uma recomendação): vai para o campo, sem ser enviada; quem decide é a pessoa
+  sugestao?: string | null
 }>()
 
 const emit = defineEmits<{
   alternar: []
   'update:foco': [foco: FocoAssistente | null]
+  'update:sugestao': [sugestao: string | null]
 }>()
 
 const SUGESTOES = [
@@ -165,6 +168,14 @@ watch(() => props.aulaId, (atual, anterior) => {
 })
 
 // "Perguntar ao assistente" numa imagem ou anotação abre o painel com o foco: o campo já fica pronto
+watch(() => props.sugestao, async (sugestao) => {
+  if (!sugestao) return
+  rascunho.value = sugestao
+  emit('update:sugestao', null)
+  await nextTick()
+  campo.value?.focus()
+}, { immediate: true })
+
 watch(() => props.foco, async (foco) => {
   if (!foco || props.recolhida) return
   await nextTick()
