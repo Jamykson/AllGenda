@@ -1,4 +1,4 @@
-package com.allgenda.aplicacao.allgenda.dto.response;
+package com.allgenda.framework.dto.response;
 
 import java.util.UUID;
 
@@ -6,8 +6,8 @@ import com.allgenda.framework.model.StatusParticipacao;
 
 public record ConviteResponseDTO(
     UUID id,
-    UUID disciplinaId,
-    String disciplinaNome,
+    UUID grupoId,
+    String grupoNome,
     UUID usuarioId,
     String usuarioNome,
     String papel, // nome do papel: "MEMBRO" para convites

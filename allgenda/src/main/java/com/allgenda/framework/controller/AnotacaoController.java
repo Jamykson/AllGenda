@@ -1,11 +1,11 @@
-package com.allgenda.aplicacao.allgenda.controller;
-import com.allgenda.aplicacao.allgenda.dto.request.AnotacaoUpdateDTO;
+package com.allgenda.framework.controller;
+import com.allgenda.framework.dto.request.AnotacaoUpdateDTO;
 
-import com.allgenda.aplicacao.allgenda.dto.request.AnotacaoRequestDTO;
-import com.allgenda.aplicacao.allgenda.dto.request.AnotacaoVisibilidadeDTO;
-import com.allgenda.aplicacao.allgenda.dto.response.AnotacaoResponseDTO;
+import com.allgenda.framework.dto.request.AnotacaoRequestDTO;
+import com.allgenda.framework.dto.request.AnotacaoVisibilidadeDTO;
+import com.allgenda.framework.dto.response.AnotacaoResponseDTO;
 import com.allgenda.framework.exception.RequisicaoInvalidaException;
-import com.allgenda.aplicacao.allgenda.mapper.AnotacaoMapper;
+import com.allgenda.framework.mapper.AnotacaoMapper;
 import com.allgenda.framework.service.AnotacaoService;
 import com.allgenda.framework.service.NovaAnotacao;
 import org.springframework.http.HttpStatus;
@@ -30,28 +30,28 @@ public class AnotacaoController {
     @PostMapping
     public ResponseEntity<AnotacaoResponseDTO> cadastrar(@RequestBody AnotacaoRequestDTO dto) {
         AnotacaoResponseDTO criada = mapper.toDto(service.cadastrar(
-                new NovaAnotacao(dto.aulaId(), dto.titulo(), dto.conteudo(), dto.tags(), dto.visibilidade())));
+                new NovaAnotacao(dto.encontroId(), dto.titulo(), dto.conteudo(), dto.tags(), dto.visibilidade())));
         return ResponseEntity.status(HttpStatus.CREATED).body(criada);
     }
 
-    // filtros aceitos: ?aulaId=..., ?disciplinaId=... (opcionalmente com &tag=...) ou ?tag=...
+    // filtros aceitos: ?encontroId=..., ?grupoId=... (opcionalmente com &tag=...) ou ?tag=...
     @GetMapping
-    public List<AnotacaoResponseDTO> listar(@RequestParam(required = false) UUID aulaId,
-                                            @RequestParam(required = false) UUID disciplinaId,
+    public List<AnotacaoResponseDTO> listar(@RequestParam(required = false) UUID encontroId,
+                                            @RequestParam(required = false) UUID grupoId,
                                             @RequestParam(required = false) String tag) {
-        if (aulaId != null) {
-            if (disciplinaId != null || tag != null) {
-                throw new RequisicaoInvalidaException("O filtro por aula não pode ser combinado com outros filtros.");
+        if (encontroId != null) {
+            if (grupoId != null || tag != null) {
+                throw new RequisicaoInvalidaException("O filtro por encontro não pode ser combinado com outros filtros.");
             }
-            return mapper.toDtoList(service.listarPorEncontro(aulaId));
+            return mapper.toDtoList(service.listarPorEncontro(encontroId));
         }
-        if (disciplinaId != null) {
-            return mapper.toDtoList(service.listarPorGrupo(disciplinaId, tag));
+        if (grupoId != null) {
+            return mapper.toDtoList(service.listarPorGrupo(grupoId, tag));
         }
         if (tag != null) {
             return mapper.toDtoList(service.listarPorTag(tag));
         }
-        throw new RequisicaoInvalidaException("Informe um filtro: aulaId, disciplinaId ou tag.");
+        throw new RequisicaoInvalidaException("Informe um filtro: encontroId, grupoId ou tag.");
     }
 
     @PostMapping("/{id}/tags") // corpo: lista de nomes de tags, ex: ["java", "poo"]

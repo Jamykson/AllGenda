@@ -1,21 +1,21 @@
-package com.allgenda.aplicacao.allgenda.mapper;
+package com.allgenda.framework.mapper;
 
-import com.allgenda.aplicacao.allgenda.dto.response.ImagemAulaResponseDTO;
+import com.allgenda.framework.dto.response.ImagemEncontroResponseDTO;
 import com.allgenda.framework.model.ImagemEncontro;
 import org.springframework.stereotype.Component;
 import java.util.List;
 
 @Component
-public class ImagemAulaMapper {
+public class ImagemEncontroMapper {
 
-    public ImagemAulaResponseDTO toDto(ImagemEncontro imagem) {
-        return new ImagemAulaResponseDTO(
+    public ImagemEncontroResponseDTO toDto(ImagemEncontro imagem) {
+        return new ImagemEncontroResponseDTO(
             imagem.getId(),
             imagem.getLegenda(),
             imagem.getNomeOriginal(),
             imagem.getContentType(),
             imagem.getTamanho(),
-            "/api/aulas/" + imagem.getEncontro().getId() + "/imagens/" + imagem.getId(),
+            "/api/encontros/" + imagem.getEncontro().getId() + "/imagens/" + imagem.getId(),
             imagem.getDataCriacao(),
             imagem.getAutor().getId(),
             imagem.getAutor().getNome(),
@@ -24,7 +24,7 @@ public class ImagemAulaMapper {
         );
     }
 
-    public List<ImagemAulaResponseDTO> toDtoList(List<ImagemEncontro> imagens) {
+    public List<ImagemEncontroResponseDTO> toDtoList(List<ImagemEncontro> imagens) {
         return imagens.stream().map(this::toDto).toList();
     }
 }

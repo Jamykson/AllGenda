@@ -1,8 +1,8 @@
-package com.allgenda.aplicacao.allgenda.controller;
+package com.allgenda.framework.controller;
 
-import com.allgenda.aplicacao.allgenda.dto.request.ImagemAulaUpdateDTO;
-import com.allgenda.aplicacao.allgenda.dto.response.ImagemAulaResponseDTO;
-import com.allgenda.aplicacao.allgenda.mapper.ImagemAulaMapper;
+import com.allgenda.framework.dto.request.ImagemEncontroUpdateDTO;
+import com.allgenda.framework.dto.response.ImagemEncontroResponseDTO;
+import com.allgenda.framework.mapper.ImagemEncontroMapper;
 import com.allgenda.framework.service.ImagemArquivo;
 import com.allgenda.framework.service.ImagemEncontroService;
 import org.springframework.core.io.Resource;
@@ -21,42 +21,42 @@ import java.time.Duration;
 import java.util.List;
 import java.util.UUID;
 
-// Imagens avulsas da aula, que não pertencem a nenhuma anotação.
+// Imagens avulsas do encontro, que não pertencem a nenhuma anotação.
 @RestController
-@RequestMapping("/api/aulas/{aulaId}/imagens")
-public class ImagemAulaController {
+@RequestMapping("/api/encontros/{encontroId}/imagens")
+public class ImagemEncontroController {
 
     private final ImagemEncontroService service;
-    private final ImagemAulaMapper mapper;
+    private final ImagemEncontroMapper mapper;
 
-    public ImagemAulaController(ImagemEncontroService service, ImagemAulaMapper mapper) {
+    public ImagemEncontroController(ImagemEncontroService service, ImagemEncontroMapper mapper) {
         this.service = service;
         this.mapper = mapper;
     }
 
     // o arquivo vai no campo "arquivo" do formulário e a legenda, opcional, no campo "legenda"
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public ResponseEntity<ImagemAulaResponseDTO> adicionar(@PathVariable UUID aulaId,
+    public ResponseEntity<ImagemEncontroResponseDTO> adicionar(@PathVariable UUID encontroId,
                                                            @RequestParam("arquivo") MultipartFile arquivo,
                                                            @RequestParam(value = "legenda", required = false) String legenda) {
-        ImagemAulaResponseDTO criada = mapper.toDto(service.adicionar(aulaId, arquivo, legenda));
+        ImagemEncontroResponseDTO criada = mapper.toDto(service.adicionar(encontroId, arquivo, legenda));
         return ResponseEntity.created(URI.create(criada.url())).body(criada);
     }
 
     @GetMapping
-    public List<ImagemAulaResponseDTO> listar(@PathVariable UUID aulaId) {
-        return mapper.toDtoList(service.listarPorEncontro(aulaId));
+    public List<ImagemEncontroResponseDTO> listar(@PathVariable UUID encontroId) {
+        return mapper.toDtoList(service.listarPorEncontro(encontroId));
     }
 
-    // corpo: todos os ids das imagens da aula, na nova ordem, ex: ["id1", "id2"]
+    // corpo: todos os ids das imagens do encontro, na nova ordem, ex: ["id1", "id2"]
     @PutMapping("/ordem")
-    public List<ImagemAulaResponseDTO> reordenar(@PathVariable UUID aulaId, @RequestBody List<UUID> ids) {
-        return mapper.toDtoList(service.reordenar(aulaId, ids));
+    public List<ImagemEncontroResponseDTO> reordenar(@PathVariable UUID encontroId, @RequestBody List<UUID> ids) {
+        return mapper.toDtoList(service.reordenar(encontroId, ids));
     }
 
     @GetMapping("/{imagemId}")
-    public ResponseEntity<Resource> baixar(@PathVariable UUID aulaId, @PathVariable UUID imagemId) {
-        ImagemArquivo imagem = service.carregar(aulaId, imagemId);
+    public ResponseEntity<Resource> baixar(@PathVariable UUID encontroId, @PathVariable UUID imagemId) {
+        ImagemArquivo imagem = service.carregar(encontroId, imagemId);
         return ResponseEntity.ok()
                 .contentType(MediaType.parseMediaType(imagem.contentType()))
                 .header(HttpHeaders.CONTENT_DISPOSITION,
@@ -66,14 +66,14 @@ public class ImagemAulaController {
     }
 
     @PatchMapping("/{imagemId}")
-    public ImagemAulaResponseDTO editarLegenda(@PathVariable UUID aulaId, @PathVariable UUID imagemId,
-                                               @RequestBody ImagemAulaUpdateDTO dto) {
-        return mapper.toDto(service.editarLegenda(aulaId, imagemId, dto.legenda()));
+    public ImagemEncontroResponseDTO editarLegenda(@PathVariable UUID encontroId, @PathVariable UUID imagemId,
+                                               @RequestBody ImagemEncontroUpdateDTO dto) {
+        return mapper.toDto(service.editarLegenda(encontroId, imagemId, dto.legenda()));
     }
 
     @DeleteMapping("/{imagemId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void remover(@PathVariable UUID aulaId, @PathVariable UUID imagemId) {
-        service.remover(aulaId, imagemId);
+    public void remover(@PathVariable UUID encontroId, @PathVariable UUID imagemId) {
+        service.remover(encontroId, imagemId);
     }
 }

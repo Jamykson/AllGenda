@@ -78,7 +78,7 @@ Sem corpo. **Somente o dono** exclui. Apaga também as aulas, as avaliações, a
 
 Corpo: `{"descricao":"Turma de segunda","codigo":"DIM0138","professor":"Profa. Ana","semestre":"2026.2"}`. **Somente o dono** edita, e o PATCH **substitui** os quatro campos: descrição em branco ou ausente deixa a disciplina sem descrição (`null`); código, professor e semestre são obrigatórios. O nome não muda por aqui (no front ele é só um apelido local). Sucesso `200` com a disciplina, no formato do POST. Erros: `400` código, professor ou semestre ausente/vazio, descrição com mais de 500 caracteres ou JSON inválido; `401` sem token válido; `403` solicitante não é o dono; `404` disciplina inexistente.
 
-### GET /disciplinas/{id}/participantes — implementado
+### GET /grupos/{id}/participantes — implementado
 
 Sem corpo. Qualquer participante `ACEITO` vê a lista: o dono primeiro e depois os membros em ordem alfabética. Convites pendentes ou recusados não aparecem, e o e-mail não é enviado. Sucesso `200`:
 ```json
@@ -87,15 +87,15 @@ Sem corpo. Qualquer participante `ACEITO` vê a lista: o dono primeiro e depois 
 ```
 `anotacoes` conta só as anotações do grupo da pessoa nesta disciplina; as privadas não entram na conta. O front usa o número para avisar o dono antes de remover um membro. Erros: `401` sem token válido; `403` participação ausente/pendente/recusada; `404` disciplina inexistente.
 
-### DELETE /disciplinas/{id}/participantes/{usuarioId} — implementado
+### DELETE /grupos/{id}/participantes/{usuarioId} — implementado
 
-Sem corpo. **Somente o dono** remove um membro. A participação é apagada: a pessoa perde o acesso à disciplina e pode ser convidada de novo (`POST /disciplinas/{id}/convites`). As anotações do grupo dela continuam na disciplina, com o nome do autor; as privadas ficam guardadas e ninguém as vê, e voltam a ser dela se ela aceitar um novo convite. Sucesso `204`. Erros: `400` tentativa de remover o dono; `401` sem token válido; `403` solicitante não é o dono; `404` disciplina inexistente ou a pessoa não é participante `ACEITO` dela.
+Sem corpo. **Somente o dono** remove um membro. A participação é apagada: a pessoa perde o acesso à disciplina e pode ser convidada de novo (`POST /grupos/{id}/convites`). As anotações do grupo dela continuam na disciplina, com o nome do autor; as privadas ficam guardadas e ninguém as vê, e voltam a ser dela se ela aceitar um novo convite. Sucesso `204`. Erros: `400` tentativa de remover o dono; `401` sem token válido; `403` solicitante não é o dono; `404` disciplina inexistente ou a pessoa não é participante `ACEITO` dela.
 
 ## Convites — implementado
 
 Participação associa um usuário e uma disciplina, com papel `DONO` ou `MEMBRO` e status `PENDENTE`, `ACEITO` ou `RECUSADO`. Um par usuário/disciplina possui no máximo uma participação. Donos são participações `DONO/ACEITO`. Convites são enviados a usuários já cadastrados.
 
-### POST /disciplinas/{disciplinaId}/convites
+### POST /grupos/{grupoId}/convites
 
 Apenas dono aceito envia. Corpo:
 ```json
@@ -103,7 +103,7 @@ Apenas dono aceito envia. Corpo:
 ```
 Sucesso `201`:
 ```json
-{"id":"22222222-2222-4222-8222-222222222222","disciplinaId":"33333333-3333-4333-8333-333333333333","disciplinaNome":"PDS","usuarioId":"44444444-4444-4444-8444-444444444444","usuarioNome":"João","papel":"MEMBRO","status":"PENDENTE"}
+{"id":"22222222-2222-4222-8222-222222222222","grupoId":"33333333-3333-4333-8333-333333333333","grupoNome":"PDS","usuarioId":"44444444-4444-4444-8444-444444444444","usuarioNome":"João","papel":"MEMBRO","status":"PENDENTE"}
 ```
 Erros: `400` e-mail inválido; `401` sem token válido; `403` solicitante não é dono; `404` disciplina ou destinatário inexistente; `409` participação já existente, inclusive recusada, ou autoconvite. Reenvio de convites recusados fica fora desta versão.
 
@@ -112,7 +112,7 @@ Erros: `400` e-mail inválido; `401` sem token válido; `403` solicitante não �
 Sem corpo. Retorna somente convites do usuário autenticado. Filtro opcional, padrão `PENDENTE`; aceita também `ACEITO` e `RECUSADO`.
 Sucesso `200`:
 ```json
-[{"id":"22222222-2222-4222-8222-222222222222","disciplinaId":"33333333-3333-4333-8333-333333333333","disciplinaNome":"PDS","usuarioId":"44444444-4444-4444-8444-444444444444","usuarioNome":"João","papel":"MEMBRO","status":"PENDENTE"}]
+[{"id":"22222222-2222-4222-8222-222222222222","grupoId":"33333333-3333-4333-8333-333333333333","grupoNome":"PDS","usuarioId":"44444444-4444-4444-8444-444444444444","usuarioNome":"João","papel":"MEMBRO","status":"PENDENTE"}]
 ```
 Lista vazia: `[]`. Erros: `400` status inválido; `401` sem token válido.
 
@@ -120,7 +120,7 @@ Lista vazia: `[]`. Erros: `400` status inválido; `401` sem token válido.
 
 Sem corpo. Apenas destinatário pode aceitar convite pendente. Sucesso `200`:
 ```json
-{"id":"22222222-2222-4222-8222-222222222222","disciplinaId":"33333333-3333-4333-8333-333333333333","disciplinaNome":"PDS","usuarioId":"44444444-4444-4444-8444-444444444444","usuarioNome":"João","papel":"MEMBRO","status":"ACEITO"}
+{"id":"22222222-2222-4222-8222-222222222222","grupoId":"33333333-3333-4333-8333-333333333333","grupoNome":"PDS","usuarioId":"44444444-4444-4444-8444-444444444444","usuarioNome":"João","papel":"MEMBRO","status":"ACEITO"}
 ```
 Erros: `401` sem token válido; `403` outro destinatário; `404` convite inexistente; `409` status diferente de `PENDENTE` (inclusive repetição).
 
@@ -128,13 +128,13 @@ Erros: `401` sem token válido; `403` outro destinatário; `404` convite inexist
 
 Sem corpo. Apenas destinatário pode recusar convite pendente. Sucesso `200`:
 ```json
-{"id":"22222222-2222-4222-8222-222222222222","disciplinaId":"33333333-3333-4333-8333-333333333333","disciplinaNome":"PDS","usuarioId":"44444444-4444-4444-8444-444444444444","usuarioNome":"João","papel":"MEMBRO","status":"RECUSADO"}
+{"id":"22222222-2222-4222-8222-222222222222","grupoId":"33333333-3333-4333-8333-333333333333","grupoNome":"PDS","usuarioId":"44444444-4444-4444-8444-444444444444","usuarioNome":"João","papel":"MEMBRO","status":"RECUSADO"}
 ```
 Erros: `401` sem token válido; `403` outro destinatário; `404` convite inexistente; `409` status diferente de `PENDENTE`.
 
 ## Anotações
 
-### GET /disciplinas/{disciplinaId}/anotacoes/colegas — implementado
+### GET /grupos/{grupoId}/anotacoes/colegas — implementado
 
 Sem corpo. Participação `ACEITO` obrigatória. Retorna anotações da disciplina cujos autores são outros usuários; exclui as do solicitante. Sucesso `200` com lista no formato abaixo, ou `[]`. Ordenação: data da aula e data de criação crescentes. Erros: `401` sem token válido; `403` participação ausente/pendente/recusada; `404` disciplina inexistente.
 
@@ -148,21 +148,21 @@ Toda anotação tem `visibilidade`: `GRUPO` (padrão; todos os participantes `AC
 
 Corpo (o autor vem exclusivamente do JWT; não enviar `autorId`; `visibilidade` é opcional e, ausente, vale `GRUPO`; um valor inválido dá `400`):
 ```json
-{"aulaId":"55555555-5555-4555-8555-555555555555","titulo":"Padrões comportamentais","conteudo":"Strategy e Observer","tags":["java","poo"]}
+{"encontroId":"55555555-5555-4555-8555-555555555555","titulo":"Padrões comportamentais","conteudo":"Strategy e Observer","tags":["java","poo"]}
 ```
 Sucesso `201`:
 ```json
-{"id":"66666666-6666-4666-8666-666666666666","titulo":"Padrões comportamentais","conteudo":"Strategy e Observer","dataCriacao":"2026-10-14T10:00:00","autorId":"11111111-1111-4111-8111-111111111111","autorNome":"Maria","tags":["java","poo"],"disciplinaNome":"PDS","aulaId":"55555555-5555-4555-8555-555555555555","aulaData":"2026-10-14","aulaTopico":"Padrões de projeto","imagens":[]}
+{"id":"66666666-6666-4666-8666-666666666666","titulo":"Padrões comportamentais","conteudo":"Strategy e Observer","dataCriacao":"2026-10-14T10:00:00","autorId":"11111111-1111-4111-8111-111111111111","autorNome":"Maria","tags":["java","poo"],"grupoNome":"PDS","encontroId":"55555555-5555-4555-8555-555555555555","encontroData":"2026-10-14","encontroResumo":"Padrões de projeto","imagens":[]}
 ```
-`titulo` e `conteudo` são opcionais, mas é preciso informar ao menos um dos dois; o que vier vazio ou só com espaços fica `null` na resposta. O título tem no máximo 150 caracteres e é salvo sem os espaços das pontas. Tags são opcionais; sua ordem não é garantida. `autorId` é o `id` do autor, o mesmo `usuario.id` da resposta do login; o front compara os dois para saber se a anotação é do usuário logado. `imagens` lista as imagens anexadas (ver [Imagens de anotação](#imagens-de-anotação)); vem vazia numa anotação nova. Erros: `400` aulaId ausente, título e conteúdo ausentes, título com mais de 150 caracteres ou JSON inválido; `401` token ausente, inválido ou expirado; `403` o usuário não tem participação `ACEITO` na disciplina da aula; `404` aula ou usuário do token não existe.
+`titulo` e `conteudo` são opcionais, mas é preciso informar ao menos um dos dois; o que vier vazio ou só com espaços fica `null` na resposta. O título tem no máximo 150 caracteres e é salvo sem os espaços das pontas. Tags são opcionais; sua ordem não é garantida. `autorId` é o `id` do autor, o mesmo `usuario.id` da resposta do login; o front compara os dois para saber se a anotação é do usuário logado. `imagens` lista as imagens anexadas (ver [Imagens de anotação](#imagens-de-anotação)); vem vazia numa anotação nova. Erros: `400` encontroId ausente, título e conteúdo ausentes, título com mais de 150 caracteres ou JSON inválido; `401` token ausente, inválido ou expirado; `403` o usuário não tem participação `ACEITO` na disciplina da aula; `404` aula ou usuário do token não existe.
 
-### GET /anotacoes?aulaId={id} — implementado
+### GET /anotacoes?encontroId={id} — implementado
 
-Sem corpo. Alternativas: `?disciplinaId={id}` com `&tag=java` opcional, ou `?tag=java`. Filtro por aula não pode ser combinado. Sucesso `200`:
+Sem corpo. Alternativas: `?grupoId={id}` com `&tag=java` opcional, ou `?tag=java`. Filtro por encontro não pode ser combinado. Sucesso `200`:
 ```json
-[{"id":"66666666-6666-4666-8666-666666666666","titulo":"Padrões comportamentais","conteudo":"Strategy e Observer","dataCriacao":"2026-10-14T10:00:00","autorId":"11111111-1111-4111-8111-111111111111","autorNome":"Maria","tags":["java","poo"],"disciplinaNome":"PDS","aulaId":"55555555-5555-4555-8555-555555555555","aulaData":"2026-10-14","aulaTopico":"Padrões de projeto","imagens":[]}]
+[{"id":"66666666-6666-4666-8666-666666666666","titulo":"Padrões comportamentais","conteudo":"Strategy e Observer","dataCriacao":"2026-10-14T10:00:00","autorId":"11111111-1111-4111-8111-111111111111","autorNome":"Maria","tags":["java","poo"],"grupoNome":"PDS","encontroId":"55555555-5555-4555-8555-555555555555","encontroData":"2026-10-14","encontroResumo":"Padrões de projeto","imagens":[]}]
 ```
-Pode retornar `[]`. Inclui anotações próprias e de outros usuários. Com `aulaId` ou `disciplinaId`, exige participação `ACEITO` na disciplina; só com `tag`, devolve apenas anotações das disciplinas em que o usuário participa. Erros: `400` filtro ausente/incompatível, tag vazia ou UUID inválido; `401` sem token válido; `403` participação ausente/pendente/recusada na disciplina do filtro; `404` aula/disciplina inexistente.
+Pode retornar `[]`. Inclui anotações próprias e de outros usuários. Com `encontroId` ou `grupoId`, exige participação `ACEITO` na disciplina; só com `tag`, devolve apenas anotações das disciplinas em que o usuário participa. Erros: `400` filtro ausente/incompatível, tag vazia ou UUID inválido; `401` sem token válido; `403` participação ausente/pendente/recusada na disciplina do filtro; `404` aula/disciplina inexistente.
 
 ### PATCH /anotacoes/{id} — implementado
 
@@ -202,11 +202,11 @@ Cada disciplina tem as suas tags: "Prova" em duas disciplinas são duas tags, e 
 
 Bancos criados quando as tags eram globais são migrados ao iniciar o back-end: cada tag antiga vai para as disciplinas das anotações que a usam (uma cópia por disciplina), as tags antigas sem uso são apagadas, e a restrição única antiga em `tags(nome)` é removida no PostgreSQL.
 
-### GET /tags?disciplinaId={id} — implementado
+### GET /tags?grupoId={id} — implementado
 
-Sem corpo. Com `disciplinaId`, lista as tags da disciplina e exige participação `ACEITO`; sem o filtro, lista as tags de todas as disciplinas em que o usuário participa. Em ordem alfabética, sem diferenciar maiúsculas. Sucesso `200`:
+Sem corpo. Com `grupoId`, lista as tags da disciplina e exige participação `ACEITO`; sem o filtro, lista as tags de todas as disciplinas em que o usuário participa. Em ordem alfabética, sem diferenciar maiúsculas. Sucesso `200`:
 ```json
-[{"id":"77777777-7777-4777-8777-777777777777","nome":"Prova","disciplinaId":"33333333-3333-4333-8333-333333333333"}]
+[{"id":"77777777-7777-4777-8777-777777777777","nome":"Prova","grupoId":"33333333-3333-4333-8333-333333333333"}]
 ```
 Erros: `401` sem token válido; `403` participação ausente/pendente/recusada; `404` disciplina inexistente.
 
@@ -288,7 +288,7 @@ Sem corpo. **Somente o dono** exclui. Apaga a aula com todas as anotações (inc
 
 Quando a disciplina acontece: dias da semana, horário e período. Cada disciplina tem **no máximo uma**. Antes ela ficava só no navegador (`localStorage`); agora vale para todos os participantes. Quem ainda tem uma recorrência salva no navegador a vê enviada ao servidor na primeira vez que abre a agenda ou as disciplinas, e só se for o dono (nos outros casos ela é descartada).
 
-Formato (resposta e corpo do `PUT`; a resposta traz também `disciplinaId`):
+Formato (resposta e corpo do `PUT`; a resposta traz também `grupoId`):
 ```json
 {"diasSemana":["SEG","QUA"],"horaInicio":"08:00","horaFim":"09:40","dataInicio":"2026-08-03","dataFim":"2026-12-18","frequencia":"QUINZENAL"}
 ```
@@ -299,27 +299,27 @@ Formato (resposta e corpo do `PUT`; a resposta traz também `disciplinaId`):
 
 **As aulas da recorrência não existem no banco** até receberem a primeira anotação, imagem ou cancelamento: o front gera as datas a partir desta configuração e, nesse momento, cadastra a aula (`POST /aulas`). Mudar ou remover a recorrência não apaga as aulas já cadastradas.
 
-### GET /disciplinas/{id}/recorrencia
+### GET /grupos/{id}/recorrencia
 
 Sem corpo. Qualquer participante `ACEITO`. Sucesso `200`. Erros: `401` sem token válido; `403` participação ausente/pendente/recusada; `404` disciplina inexistente ou sem recorrência.
 
-### PUT /disciplinas/{id}/recorrencia
+### PUT /grupos/{id}/recorrencia
 
 **Somente o dono.** Cria ou substitui a recorrência da disciplina. Sucesso `200`. Erros: `400` nenhum dia, hora fora de `HH:mm` ou com fim não posterior ao início, datas ausentes ou invertidas, dia/frequência desconhecidos ou JSON inválido; `401` sem token válido; `403` solicitante não é o dono; `404` disciplina inexistente.
 
-### DELETE /disciplinas/{id}/recorrencia
+### DELETE /grupos/{id}/recorrencia
 
 Sem corpo. **Somente o dono.** Sucesso `204`. Erros: `401` sem token válido; `403` solicitante não é o dono; `404` disciplina inexistente ou sem recorrência.
 
 ### GET /recorrencias
 
-Sem corpo. As recorrências de todas as disciplinas em que a pessoa participa (`ACEITO`), cada uma com o seu `disciplinaId`, ou `[]`. A agenda, a pesquisa e os cards das disciplinas usam esta rota para carregar tudo de uma vez. Erro: `401` sem token válido. Excluir a disciplina apaga a sua recorrência.
+Sem corpo. As recorrências de todas as disciplinas em que a pessoa participa (`ACEITO`), cada uma com o seu `grupoId`, ou `[]`. A agenda, a pesquisa e os cards das disciplinas usam esta rota para carregar tudo de uma vez. Erro: `401` sem token válido. Excluir a disciplina apaga a sua recorrência.
 
-## Imagens da aula
+## Imagens do encontro (aula)
 
 Imagens avulsas, que pertencem à aula e não a uma anotação, com legenda opcional. Aceitam os mesmos formatos e o mesmo tamanho máximo das [imagens de anotação](#imagens-de-anotação), sem limite de quantidade por aula. Enviar, listar, baixar e reordenar exigem participação `ACEITO` na disciplina da aula; editar a legenda e excluir exigem ser o autor da imagem. As imagens têm uma ordem manual, a mesma para todos os participantes: `posicao` começa em 0, e uma imagem nova entra no fim. Excluir a disciplina (`DELETE /disciplinas/{id}`) também apaga os arquivos dessas imagens. A busca de anotações (`GET /anotacoes`) não inclui imagens avulsas.
 
-### POST /aulas/{aulaId}/imagens — implementado
+### POST /encontros/{encontroId}/imagens — implementado
 
 Corpo `multipart/form-data` com o arquivo no campo `arquivo` e, opcionalmente, a legenda no campo `legenda`:
 ```bash
@@ -327,15 +327,15 @@ curl -F arquivo=@slide.png -F legenda="Diagrama de classes" -H "Authorization: B
 ```
 Sucesso `201`, com `Location` apontando para a imagem:
 ```json
-{"id":"99999999-9999-4999-8999-999999999999","legenda":"Diagrama de classes","nome":"slide.png","contentType":"image/png","tamanho":48213,"url":"/api/aulas/55555555-5555-4555-8555-555555555555/imagens/99999999-9999-4999-8999-999999999999","dataCriacao":"2026-10-14T10:05:00","autorId":"11111111-1111-4111-8111-111111111111","autorNome":"Maria","aulaId":"55555555-5555-4555-8555-555555555555","posicao":0}
+{"id":"99999999-9999-4999-8999-999999999999","legenda":"Diagrama de classes","nome":"slide.png","contentType":"image/png","tamanho":48213,"url":"/api/encontros/55555555-5555-4555-8555-555555555555/imagens/99999999-9999-4999-8999-999999999999","dataCriacao":"2026-10-14T10:05:00","autorId":"11111111-1111-4111-8111-111111111111","autorNome":"Maria","encontroId":"55555555-5555-4555-8555-555555555555","posicao":0}
 ```
 A legenda tem no máximo 300 caracteres e é salva sem os espaços das pontas; vazia, fica `null`. `autorId` serve, como nas anotações, para o front saber se a imagem é do usuário logado. Erros: `400` campo `arquivo` ausente, arquivo vazio, formato não suportado ou legenda com mais de 300 caracteres; `401` sem token válido; `403` participação ausente/pendente/recusada; `404` aula inexistente; `413` arquivo acima de 5 MB.
 
-### GET /aulas/{aulaId}/imagens — implementado
+### GET /encontros/{encontroId}/imagens — implementado
 
 Sem corpo. Sucesso `200` com a lista de imagens avulsas da aula, no formato do POST, na ordem da galeria (`posicao`; em caso de empate, data de criação). Pode retornar `[]`. Erros: `401` sem token válido; `403` participação ausente/pendente/recusada; `404` aula inexistente.
 
-### PUT /aulas/{aulaId}/imagens/ordem — implementado
+### PUT /encontros/{encontroId}/imagens/ordem — implementado
 
 Corpo: os ids de todas as imagens da aula, na nova ordem.
 ```json
@@ -343,11 +343,11 @@ Corpo: os ids de todas as imagens da aula, na nova ordem.
 ```
 Qualquer participante reordena, não só os autores das imagens. A lista precisa ter cada imagem da aula exatamente uma vez; uma lista diferente (por exemplo, de uma tela desatualizada) é recusada sem mudar nada. Sucesso `200` com a lista de imagens na nova ordem, no formato do GET. Erros: `400` lista com imagem faltando, repetida ou de outra aula, ou JSON inválido; `401` sem token válido; `403` participação ausente/pendente/recusada; `404` aula inexistente.
 
-### GET /aulas/{aulaId}/imagens/{imagemId} — implementado
+### GET /encontros/{encontroId}/imagens/{imagemId} — implementado
 
 Sem corpo. Sucesso `200` com os bytes da imagem, como em `GET /anotacoes/{id}/imagens/{imagemId}`; o front a exibe da mesma forma, baixando com axios e usando `URL.createObjectURL`. Erros: `401` sem token válido; `403` participação ausente/pendente/recusada; `404` aula ou imagem inexistente, ou imagem de outra aula.
 
-### PATCH /aulas/{aulaId}/imagens/{imagemId} — implementado
+### PATCH /encontros/{encontroId}/imagens/{imagemId} — implementado
 
 Corpo:
 ```json
@@ -355,7 +355,7 @@ Corpo:
 ```
 Apenas o autor edita. A legenda é substituída; ausente ou vazia, a imagem fica sem legenda. Sucesso `200`: objeto de imagem do POST. Erros: `400` legenda com mais de 300 caracteres ou JSON inválido; `401` sem token válido; `403` solicitante não é o autor; `404` imagem inexistente ou de outra aula.
 
-### DELETE /aulas/{aulaId}/imagens/{imagemId} — implementado
+### DELETE /encontros/{encontroId}/imagens/{imagemId} — implementado
 
 Sem corpo. Apenas o autor exclui. Sucesso `204`; o arquivo é apagado do disco depois que a remoção é confirmada no banco. Erros: `401` sem token válido; `403` solicitante não é o autor; `404` imagem inexistente ou de outra aula.
 

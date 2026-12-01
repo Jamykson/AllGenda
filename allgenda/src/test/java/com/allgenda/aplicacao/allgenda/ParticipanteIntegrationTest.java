@@ -82,12 +82,12 @@ class ParticipanteIntegrationTest {
     }
 
     private void convidarEAceitar(Pessoa convidado) throws Exception {
-        String conviteId = criar("/api/disciplinas/" + disciplinaId + "/convites", "{\"email\":\"" + convidado.email() + "\"}", dono);
+        String conviteId = criar("/api/grupos/" + disciplinaId + "/convites", "{\"email\":\"" + convidado.email() + "\"}", dono);
         mvc.perform(comToken(patch("/api/convites/{id}/aceitar", conviteId), convidado)).andExpect(status().isOk());
     }
 
     private String anotar(String conteudo, String visibilidade, Pessoa quem) throws Exception {
-        return criar("/api/anotacoes", "{\"aulaId\":\"" + aulaId + "\",\"conteudo\":\"" + conteudo
+        return criar("/api/anotacoes", "{\"encontroId\":\"" + aulaId + "\",\"conteudo\":\"" + conteudo
                 + "\",\"visibilidade\":\"" + visibilidade + "\"}", quem);
     }
 
@@ -98,7 +98,7 @@ class ParticipanteIntegrationTest {
         anotar("Segredo", "PRIVADA", membro); // não entra na conta
 
         for (Pessoa quem : new Pessoa[] {dono, membro}) {
-            mvc.perform(comToken(get("/api/disciplinas/{id}/participantes", disciplinaId), quem))
+            mvc.perform(comToken(get("/api/grupos/{id}/participantes", disciplinaId), quem))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.length()").value(2))
                     .andExpect(jsonPath("$[0].usuarioId").value(dono.id().toString()))
@@ -112,14 +112,14 @@ class ParticipanteIntegrationTest {
 
     @Test
     void quemNaoParticipaNaoVeAListaEConviteNaoAceitoNaoAparece() throws Exception {
-        mvc.perform(comToken(get("/api/disciplinas/{id}/participantes", disciplinaId), estranho))
+        mvc.perform(comToken(get("/api/grupos/{id}/participantes", disciplinaId), estranho))
                 .andExpect(status().isForbidden());
-        criar("/api/disciplinas/" + disciplinaId + "/convites", "{\"email\":\"" + estranho.email() + "\"}", dono); // pendente
-        mvc.perform(comToken(get("/api/disciplinas/{id}/participantes", disciplinaId), dono))
+        criar("/api/grupos/" + disciplinaId + "/convites", "{\"email\":\"" + estranho.email() + "\"}", dono); // pendente
+        mvc.perform(comToken(get("/api/grupos/{id}/participantes", disciplinaId), dono))
                 .andExpect(jsonPath("$.length()").value(2));
-        mvc.perform(comToken(get("/api/disciplinas/{id}/participantes", UUID.randomUUID()), dono))
+        mvc.perform(comToken(get("/api/grupos/{id}/participantes", UUID.randomUUID()), dono))
                 .andExpect(status().isNotFound());
-        mvc.perform(get("/api/disciplinas/{id}/participantes", disciplinaId)).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/grupos/{id}/participantes", disciplinaId)).andExpect(status().isUnauthorized());
     }
 
     @Test
@@ -127,43 +127,43 @@ class ParticipanteIntegrationTest {
         String doGrupo = anotar("Fica no grupo", "GRUPO", membro);
         String privada = anotar("Segredo", "PRIVADA", membro);
 
-        mvc.perform(comToken(delete("/api/disciplinas/{d}/participantes/{u}", disciplinaId, membro.id()), dono))
+        mvc.perform(comToken(delete("/api/grupos/{d}/participantes/{u}", disciplinaId, membro.id()), dono))
                 .andExpect(status().isNoContent());
 
         // a pessoa removida perde o acesso
         mvc.perform(comToken(get("/api/disciplinas/{id}", disciplinaId), membro)).andExpect(status().isForbidden());
-        mvc.perform(comToken(get("/api/disciplinas/{id}/participantes", disciplinaId), dono))
+        mvc.perform(comToken(get("/api/grupos/{id}/participantes", disciplinaId), dono))
                 .andExpect(jsonPath("$.length()").value(1));
         // a anotação do grupo fica; a privada continua invisível para o dono
-        mvc.perform(comToken(get("/api/anotacoes").param("aulaId", aulaId), dono))
+        mvc.perform(comToken(get("/api/anotacoes").param("encontroId", aulaId), dono))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[*].id", containsInAnyOrder(doGrupo)))
                 .andExpect(jsonPath("$[0].autorId").value(membro.id().toString()));
-        mvc.perform(comToken(get("/api/anotacoes").param("aulaId", aulaId), dono))
+        mvc.perform(comToken(get("/api/anotacoes").param("encontroId", aulaId), dono))
                 .andExpect(jsonPath("$[?(@.id=='" + privada + "')]").isEmpty());
 
         // pode ser convidado de novo e, ao aceitar, volta a ver as próprias anotações
         convidarEAceitar(membro);
-        mvc.perform(comToken(get("/api/anotacoes").param("aulaId", aulaId), membro))
+        mvc.perform(comToken(get("/api/anotacoes").param("encontroId", aulaId), membro))
                 .andExpect(jsonPath("$[*].id", containsInAnyOrder(doGrupo, privada)));
     }
 
     @Test
     void soODonoRemoveEODonoNaoPodeSerRemovido() throws Exception {
-        mvc.perform(comToken(delete("/api/disciplinas/{d}/participantes/{u}", disciplinaId, membro.id()), membro))
+        mvc.perform(comToken(delete("/api/grupos/{d}/participantes/{u}", disciplinaId, membro.id()), membro))
                 .andExpect(status().isForbidden());
-        mvc.perform(comToken(delete("/api/disciplinas/{d}/participantes/{u}", disciplinaId, dono.id()), membro))
+        mvc.perform(comToken(delete("/api/grupos/{d}/participantes/{u}", disciplinaId, dono.id()), membro))
                 .andExpect(status().isForbidden());
-        mvc.perform(comToken(delete("/api/disciplinas/{d}/participantes/{u}", disciplinaId, membro.id()), estranho))
+        mvc.perform(comToken(delete("/api/grupos/{d}/participantes/{u}", disciplinaId, membro.id()), estranho))
                 .andExpect(status().isForbidden());
-        mvc.perform(comToken(delete("/api/disciplinas/{d}/participantes/{u}", disciplinaId, dono.id()), dono))
+        mvc.perform(comToken(delete("/api/grupos/{d}/participantes/{u}", disciplinaId, dono.id()), dono))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").value("Quem criou o grupo não pode ser removido dele."));
-        mvc.perform(comToken(delete("/api/disciplinas/{d}/participantes/{u}", disciplinaId, estranho.id()), dono))
+        mvc.perform(comToken(delete("/api/grupos/{d}/participantes/{u}", disciplinaId, estranho.id()), dono))
                 .andExpect(status().isNotFound());
-        mvc.perform(comToken(delete("/api/disciplinas/{d}/participantes/{u}", UUID.randomUUID(), membro.id()), dono))
+        mvc.perform(comToken(delete("/api/grupos/{d}/participantes/{u}", UUID.randomUUID(), membro.id()), dono))
                 .andExpect(status().isNotFound());
-        mvc.perform(comToken(get("/api/disciplinas/{id}/participantes", disciplinaId), dono))
+        mvc.perform(comToken(get("/api/grupos/{id}/participantes", disciplinaId), dono))
                 .andExpect(jsonPath("$.length()").value(2));
     }
 

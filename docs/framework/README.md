@@ -5,7 +5,7 @@ O back-end é um framework de **gestão colaborativa de encontros e conteúdo po
 - `com.allgenda.framework`: o núcleo, com a parte que **não muda** de uma aplicação para outra.
 - `com.allgenda.aplicacao.allgenda`: o AllGenda, com a parte que **muda**.
 
-O núcleo nunca importa a aplicação (o teste `NucleoNaoDependeDaAplicacaoTest` confere). Os pontos variáveis do framework são todos feitos **por herança**: o núcleo define uma classe com um fluxo pronto e *ganchos*, e a aplicação cria uma subclasse que sobrescreve os ganchos.
+O núcleo nunca importa a aplicação (o teste `NucleoNaoDependeDaAplicacaoTest` confere) e **só usa vocabulário genérico**: grupo, encontro, evento, anotação (o teste `NucleoUsaVocabularioGenericoTest` confere que não aparecem nomes como disciplina ou aula nem rotas como `/api/disciplinas`). Os pontos variáveis do framework são todos feitos **por herança**: o núcleo define uma classe com um fluxo pronto e *ganchos*, e a aplicação cria uma subclasse que sobrescreve os ganchos.
 
 ## O que é fixo (núcleo)
 
@@ -53,7 +53,7 @@ Uma disciplina pode ter um horário fixo (`Recorrencia`: dias da semana, horári
 
 1. Subclasses de `Grupo` (a campanha), `Encontro` (a sessão) e, se precisar, `Evento`, com os campos próprios e os ganchos `rotulo()`, `resumo()` e `validarAplicacao()`.
 2. Uma subclasse de `AssistenteBase` com a persona (por exemplo, um mestre de jogo) e uma de `Recomendador` com as regras da aplicação.
-3. Os controllers, DTOs e mappers das rotas da aplicação, que montam o objeto concreto e chamam os services do núcleo.
+3. Os controllers, DTOs e mappers das rotas que criam e editam o objeto concreto (`/api/disciplinas`, `/api/aulas`…), que chamam os services do núcleo. Os controllers genéricos já vêm prontos no núcleo, com rotas neutras: `/api/grupos/{id}/participantes|convites|recorrencia|anotacoes/colegas`, `/api/anotacoes`, `/api/tags`, `/api/encontros/{id}/imagens`, `/api/convites`, `/api/recorrencias`. Uma segunda aplicação os reaproveita sem copiar nada.
 
 Nada no núcleo muda.
 

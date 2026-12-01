@@ -84,12 +84,12 @@ class RecorrenciaIntegrationTest {
     }
 
     private void convidarEAceitar(Pessoa convidado) throws Exception {
-        String conviteId = criar("/api/disciplinas/" + disciplinaId + "/convites", "{\"email\":\"" + convidado.email() + "\"}", dono);
+        String conviteId = criar("/api/grupos/" + disciplinaId + "/convites", "{\"email\":\"" + convidado.email() + "\"}", dono);
         mvc.perform(comToken(patch("/api/convites/{id}/aceitar", conviteId), convidado)).andExpect(status().isOk());
     }
 
     private String anotar(String conteudo, String visibilidade, Pessoa quem) throws Exception {
-        return criar("/api/anotacoes", "{\"aulaId\":\"" + aulaId + "\",\"conteudo\":\"" + conteudo
+        return criar("/api/anotacoes", "{\"encontroId\":\"" + aulaId + "\",\"conteudo\":\"" + conteudo
                 + "\",\"visibilidade\":\"" + visibilidade + "\"}", quem);
     }
 
@@ -97,7 +97,7 @@ class RecorrenciaIntegrationTest {
             + "\"dataInicio\":\"2026-08-03\",\"dataFim\":\"2026-12-18\",\"frequencia\":\"QUINZENAL\"}";
 
     private String url() {
-        return "/api/disciplinas/" + disciplinaId + "/recorrencia";
+        return "/api/grupos/" + disciplinaId + "/recorrencia";
     }
 
     @Test
@@ -111,7 +111,7 @@ class RecorrenciaIntegrationTest {
     void oDonoDefineAsDatasSaemOrdenadasEQualquerParticipanteVe() throws Exception {
         mvc.perform(json(put(url()), CORPO, dono))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.disciplinaId").value(disciplinaId))
+                .andExpect(jsonPath("$.grupoId").value(disciplinaId))
                 .andExpect(jsonPath("$.diasSemana", contains("SEG", "QUA")))
                 .andExpect(jsonPath("$.horaInicio").value("08:00"))
                 .andExpect(jsonPath("$.horaFim").value("09:40"))
@@ -124,7 +124,7 @@ class RecorrenciaIntegrationTest {
                     .andExpect(status().isOk()).andExpect(jsonPath("$.frequencia").value("QUINZENAL"));
             mvc.perform(comToken(get("/api/recorrencias"), quem))
                     .andExpect(jsonPath("$.length()").value(1))
-                    .andExpect(jsonPath("$[0].disciplinaId").value(disciplinaId));
+                    .andExpect(jsonPath("$[0].grupoId").value(disciplinaId));
         }
         // quem não participa não vê a recorrência nem na lista geral
         mvc.perform(comToken(get(url()), estranho)).andExpect(status().isForbidden());
@@ -165,7 +165,7 @@ class RecorrenciaIntegrationTest {
         mvc.perform(json(put(url()), CORPO, membro)).andExpect(status().isForbidden());
         mvc.perform(json(put(url()), CORPO, estranho)).andExpect(status().isForbidden());
         mvc.perform(put(url()).contentType(MediaType.APPLICATION_JSON).content(CORPO)).andExpect(status().isUnauthorized());
-        mvc.perform(json(put("/api/disciplinas/{id}/recorrencia", UUID.randomUUID()), CORPO, dono)).andExpect(status().isNotFound());
+        mvc.perform(json(put("/api/grupos/{id}/recorrencia", UUID.randomUUID()), CORPO, dono)).andExpect(status().isNotFound());
 
         mvc.perform(json(put(url()), CORPO, dono)).andExpect(status().isOk());
         mvc.perform(comToken(delete(url()), membro)).andExpect(status().isForbidden());

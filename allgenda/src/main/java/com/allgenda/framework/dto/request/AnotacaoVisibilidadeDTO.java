@@ -1,4 +1,4 @@
-package com.allgenda.aplicacao.allgenda.dto.request;
+package com.allgenda.framework.dto.request;
 
 import com.allgenda.framework.model.VisibilidadeAnotacao;
 

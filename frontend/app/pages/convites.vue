@@ -76,9 +76,9 @@ async function responder(convite: Convite, resposta: 'aceitar' | 'recusar') {
     await api.responder(convite.id, resposta)
     convites.value = convites.value.filter(item => item.id !== convite.id)
     sucessoResposta.value = resposta === 'aceitar'
-      ? `Você agora participa de ${convite.disciplinaNome}.`
-      : `Convite para ${convite.disciplinaNome} recusado.`
-    if (resposta === 'aceitar') disciplinaAceita.value = convite.disciplinaId
+      ? `Você agora participa de ${convite.grupoNome}.`
+      : `Convite para ${convite.grupoNome} recusado.`
+    if (resposta === 'aceitar') disciplinaAceita.value = convite.grupoId
   } catch (erro) {
     errosResposta[convite.id] = mensagemDeErro(erro, 'Não foi possível responder ao convite. Atualize a lista e tente novamente.')
   } finally {
@@ -119,10 +119,10 @@ onMounted(async () => {
       <p v-else-if="!convites.length" class="muted">Você não tem convites pendentes.</p>
       <ul v-else class="lista">
         <li v-for="convite in convites" :key="convite.id" class="item">
-          <div><strong>{{ convite.disciplinaNome }}</strong><p class="muted">Convite para participar como membro.</p><p v-if="errosResposta[convite.id]" class="erro" role="alert">{{ errosResposta[convite.id] }}</p></div>
+          <div><strong>{{ convite.grupoNome }}</strong><p class="muted">Convite para participar como membro.</p><p v-if="errosResposta[convite.id]" class="erro" role="alert">{{ errosResposta[convite.id] }}</p></div>
           <div class="acoes">
-            <button class="primario" :disabled="respondendo.includes(convite.id)" :aria-label="`Aceitar convite para ${convite.disciplinaNome}`" @click="responder(convite, 'aceitar')">{{ respondendo.includes(convite.id) ? 'Enviando…' : 'Aceitar' }}</button>
-            <button :disabled="respondendo.includes(convite.id)" :aria-label="`Recusar convite para ${convite.disciplinaNome}`" @click="responder(convite, 'recusar')">Recusar</button>
+            <button class="primario" :disabled="respondendo.includes(convite.id)" :aria-label="`Aceitar convite para ${convite.grupoNome}`" @click="responder(convite, 'aceitar')">{{ respondendo.includes(convite.id) ? 'Enviando…' : 'Aceitar' }}</button>
+            <button :disabled="respondendo.includes(convite.id)" :aria-label="`Recusar convite para ${convite.grupoNome}`" @click="responder(convite, 'recusar')">Recusar</button>
           </div>
         </li>
       </ul>

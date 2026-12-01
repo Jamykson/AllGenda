@@ -61,7 +61,7 @@ class TagIntegrationTest {
         disciplinaA = criar("/api/disciplinas", "{\"nome\":\"PDS\",\"codigo\":\"DIM0138\",\"professor\":\"Profa. Ana\",\"semestre\":\"2026.2\"}", tokenAutor);
         disciplinaB = criar("/api/disciplinas", "{\"nome\":\"Grafos\",\"codigo\":\"DIM0138\",\"professor\":\"Profa. Ana\",\"semestre\":\"2026.2\"}", tokenAutor);
         // o colega participa só da disciplina A
-        String conviteId = criar("/api/disciplinas/" + disciplinaA + "/convites", "{\"email\":\"colega-" + sufixo + "@example.com\"}", tokenAutor);
+        String conviteId = criar("/api/grupos/" + disciplinaA + "/convites", "{\"email\":\"colega-" + sufixo + "@example.com\"}", tokenAutor);
         mvc.perform(comToken(patch("/api/convites/{id}/aceitar", conviteId), tokenColega)).andExpect(status().isOk());
 
         aulaA = criarAula(disciplinaA);
@@ -91,12 +91,12 @@ class TagIntegrationTest {
     }
 
     private String criarAnotacao(String aulaId, String tagsJson) throws Exception {
-        return criar("/api/anotacoes", "{\"aulaId\":\"" + aulaId + "\",\"conteudo\":\"Texto\",\"tags\":" + tagsJson + "}", tokenAutor);
+        return criar("/api/anotacoes", "{\"encontroId\":\"" + aulaId + "\",\"conteudo\":\"Texto\",\"tags\":" + tagsJson + "}", tokenAutor);
     }
 
     // id da tag com esse nome na disciplina, pela listagem da API
     private String idDaTag(String disciplinaId, String nome) throws Exception {
-        String resposta = mvc.perform(comToken(get("/api/tags").param("disciplinaId", disciplinaId), tokenAutor))
+        String resposta = mvc.perform(comToken(get("/api/tags").param("grupoId", disciplinaId), tokenAutor))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
         List<String> ids = JsonPath.read(resposta, "$[?(@.nome == '" + nome + "')].id");
@@ -117,8 +117,8 @@ class TagIntegrationTest {
         String tagA = idDaTag(disciplinaA, "Prova");
         String tagB = idDaTag(disciplinaB, "prova"); // cada disciplina guarda a grafia de quando criou a tag
         assertThat(tagA).isNotEqualTo(tagB);
-        mvc.perform(comToken(get("/api/tags").param("disciplinaId", disciplinaA), tokenAutor))
-                .andExpect(jsonPath("$[0].disciplinaId").value(disciplinaA));
+        mvc.perform(comToken(get("/api/tags").param("grupoId", disciplinaA), tokenAutor))
+                .andExpect(jsonPath("$[0].grupoId").value(disciplinaA));
     }
 
     @Test
@@ -126,7 +126,7 @@ class TagIntegrationTest {
         criarAnotacao(aulaA, "[\"zeta\",\"Árvore\",\"banco\"]");
         criarAnotacao(aulaB, "[\"grafo\"]");
 
-        mvc.perform(comToken(get("/api/tags").param("disciplinaId", disciplinaA), tokenColega))
+        mvc.perform(comToken(get("/api/tags").param("grupoId", disciplinaA), tokenColega))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[*].nome", contains("Árvore", "banco", "zeta")));
         // sem filtro, só as tags das disciplinas em que o usuário participa
@@ -134,7 +134,7 @@ class TagIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[*].nome", contains("Árvore", "banco", "zeta")));
 
-        mvc.perform(comToken(get("/api/tags").param("disciplinaId", disciplinaB), tokenColega))
+        mvc.perform(comToken(get("/api/tags").param("grupoId", disciplinaB), tokenColega))
                 .andExpect(status().isForbidden());
         mvc.perform(comToken(get("/api/tags"), tokenDeFora))
                 .andExpect(status().isOk())
@@ -152,10 +152,10 @@ class TagIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.nome").value("Prova 1"));
 
-        mvc.perform(comToken(get("/api/anotacoes").param("aulaId", aulaA), tokenAutor))
+        mvc.perform(comToken(get("/api/anotacoes").param("encontroId", aulaA), tokenAutor))
                 .andExpect(jsonPath("$[0].tags", contains("Prova 1")))
                 .andExpect(jsonPath("$[1].tags[?(@ == 'Prova 1')]").exists());
-        mvc.perform(comToken(get("/api/anotacoes").param("aulaId", aulaB), tokenAutor))
+        mvc.perform(comToken(get("/api/anotacoes").param("encontroId", aulaB), tokenAutor))
                 .andExpect(jsonPath("$[0].tags", contains("Prova")));
     }
 
@@ -184,11 +184,11 @@ class TagIntegrationTest {
         mvc.perform(comToken(delete("/api/tags/{id}", prova), tokenColega))
                 .andExpect(status().isNoContent());
 
-        mvc.perform(comToken(get("/api/anotacoes").param("aulaId", aulaA), tokenAutor))
+        mvc.perform(comToken(get("/api/anotacoes").param("encontroId", aulaA), tokenAutor))
                 .andExpect(jsonPath("$[0].tags", contains("Resumo")));
-        mvc.perform(comToken(get("/api/tags").param("disciplinaId", disciplinaA), tokenAutor))
+        mvc.perform(comToken(get("/api/tags").param("grupoId", disciplinaA), tokenAutor))
                 .andExpect(jsonPath("$[*].nome", contains("Resumo")));
-        mvc.perform(comToken(get("/api/anotacoes").param("aulaId", aulaB), tokenAutor))
+        mvc.perform(comToken(get("/api/anotacoes").param("encontroId", aulaB), tokenAutor))
                 .andExpect(jsonPath("$[0].tags", contains("Prova")));
         mvc.perform(comToken(delete("/api/tags/{id}", prova), tokenAutor))
                 .andExpect(status().isNotFound());

@@ -71,7 +71,7 @@ class ExclusaoAnotacaoIntegrationTest {
 
         disciplinaId = criar("/api/disciplinas", "{\"nome\":\"PDS\",\"codigo\":\"DIM0138\",\"professor\":\"Profa. Ana\",\"semestre\":\"2026.2\"}");
         aulaId = criar("/api/aulas", "{\"disciplinaId\":\"" + disciplinaId + "\",\"data\":\"2026-10-17\",\"horario\":\"08:00\",\"topico\":\"Padrões de projeto\"}");
-        anotacaoId = criar("/api/anotacoes", "{\"aulaId\":\"" + aulaId + "\",\"conteudo\":\"Quadro\",\"tags\":[\"" + tag + "\"]}");
+        anotacaoId = criar("/api/anotacoes", "{\"encontroId\":\"" + aulaId + "\",\"conteudo\":\"Quadro\",\"tags\":[\"" + tag + "\"]}");
 
         String resposta = mvc.perform(comToken(multipart("/api/anotacoes/{id}/imagens", anotacaoId)
                         .file(new MockMultipartFile("arquivo", "quadro.png", "image/png", PNG)), tokenAutor))
@@ -106,7 +106,7 @@ class ExclusaoAnotacaoIntegrationTest {
         assertThat(imagens.existsById(UUID.fromString(imagemId))).isFalse();
         assertThat(armazenamento.carregar(chave)).isEmpty();
         assertThat(tags.findByGrupoIdAndNomeIgnoreCase(UUID.fromString(disciplinaId), tag)).isPresent();
-        mvc.perform(comToken(get("/api/anotacoes").param("aulaId", aulaId), tokenAutor))
+        mvc.perform(comToken(get("/api/anotacoes").param("encontroId", aulaId), tokenAutor))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$").isEmpty());
     }

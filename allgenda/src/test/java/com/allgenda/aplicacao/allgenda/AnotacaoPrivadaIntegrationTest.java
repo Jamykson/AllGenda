@@ -102,14 +102,14 @@ class AnotacaoPrivadaIntegrationTest {
         estranho = criarPessoa("Estranho");
 
         disciplinaId = criar("/api/disciplinas", "{\"nome\":\"PDS\",\"codigo\":\"DIM0138\",\"professor\":\"Profa. Ana\",\"semestre\":\"2026.2\"}", autor);
-        String conviteId = criar("/api/disciplinas/" + disciplinaId + "/convites", "{\"email\":\"" + colega.email() + "\"}", autor);
+        String conviteId = criar("/api/grupos/" + disciplinaId + "/convites", "{\"email\":\"" + colega.email() + "\"}", autor);
         mvc.perform(comToken(patch("/api/convites/{id}/aceitar", conviteId), colega)).andExpect(status().isOk());
         aulaId = criar("/api/aulas", "{\"disciplinaId\":\"" + disciplinaId
                 + "\",\"data\":\"2026-10-19\",\"horario\":\"08:00\",\"topico\":\"Strategy\"}", autor);
 
-        privada = criar("/api/anotacoes", "{\"aulaId\":\"" + aulaId + "\",\"conteudo\":\"" + SEGREDO
+        privada = criar("/api/anotacoes", "{\"encontroId\":\"" + aulaId + "\",\"conteudo\":\"" + SEGREDO
                 + "\",\"tags\":[\"java\"],\"visibilidade\":\"PRIVADA\"}", autor);
-        doGrupo = criar("/api/anotacoes", "{\"aulaId\":\"" + aulaId + "\",\"conteudo\":\"Do grupo\",\"tags\":[\"java\"]}", autor);
+        doGrupo = criar("/api/anotacoes", "{\"encontroId\":\"" + aulaId + "\",\"conteudo\":\"Do grupo\",\"tags\":[\"java\"]}", autor);
 
         String resposta = mvc.perform(comToken(multipart("/api/anotacoes/{id}/imagens", privada)
                         .file(new MockMultipartFile("arquivo", "quadro.png", "image/png", PNG)), autor))
@@ -143,11 +143,11 @@ class AnotacaoPrivadaIntegrationTest {
 
     @Test
     void oAutorVeASuaAnotacaoPrivadaEOGrupoNao() throws Exception {
-        mvc.perform(comToken(get("/api/anotacoes").param("aulaId", aulaId), autor))
+        mvc.perform(comToken(get("/api/anotacoes").param("encontroId", aulaId), autor))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[*].id", containsInAnyOrder(privada, doGrupo)))
                 .andExpect(jsonPath("$[?(@.id=='" + privada + "')].visibilidade").value("PRIVADA"));
-        mvc.perform(comToken(get("/api/anotacoes").param("aulaId", aulaId), colega))
+        mvc.perform(comToken(get("/api/anotacoes").param("encontroId", aulaId), colega))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[*].id", containsInAnyOrder(doGrupo)))
                 .andExpect(jsonPath("$[0].visibilidade").value("GRUPO"));
@@ -155,17 +155,17 @@ class AnotacaoPrivadaIntegrationTest {
 
     @Test
     void asListagensPorDisciplinaTagEColegasNaoMostramAPrivada() throws Exception {
-        mvc.perform(comToken(get("/api/anotacoes").param("disciplinaId", disciplinaId), colega))
+        mvc.perform(comToken(get("/api/anotacoes").param("grupoId", disciplinaId), colega))
                 .andExpect(status().isOk()).andExpect(jsonPath("$[*].id", containsInAnyOrder(doGrupo)));
-        mvc.perform(comToken(get("/api/anotacoes").param("disciplinaId", disciplinaId).param("tag", "java"), colega))
+        mvc.perform(comToken(get("/api/anotacoes").param("grupoId", disciplinaId).param("tag", "java"), colega))
                 .andExpect(status().isOk()).andExpect(jsonPath("$[*].id", containsInAnyOrder(doGrupo)));
         mvc.perform(comToken(get("/api/anotacoes").param("tag", "java"), colega))
                 .andExpect(status().isOk()).andExpect(jsonPath("$[*].id", containsInAnyOrder(doGrupo)));
-        mvc.perform(comToken(get("/api/disciplinas/{id}/anotacoes/colegas", disciplinaId), colega))
+        mvc.perform(comToken(get("/api/grupos/{id}/anotacoes/colegas", disciplinaId), colega))
                 .andExpect(status().isOk()).andExpect(jsonPath("$[*].id", containsInAnyOrder(doGrupo)));
 
         // para o autor, a privada aparece nas listagens dele
-        mvc.perform(comToken(get("/api/anotacoes").param("disciplinaId", disciplinaId).param("tag", "java"), autor))
+        mvc.perform(comToken(get("/api/anotacoes").param("grupoId", disciplinaId).param("tag", "java"), autor))
                 .andExpect(status().isOk()).andExpect(jsonPath("$[*].id", containsInAnyOrder(privada, doGrupo)));
     }
 
@@ -187,7 +187,7 @@ class AnotacaoPrivadaIntegrationTest {
         }
         // nada mudou para o autor
         mvc.perform(comToken(get("/api/anotacoes/{a}/imagens/{i}", privada, imagemDaPrivada), autor)).andExpect(status().isOk());
-        mvc.perform(comToken(get("/api/anotacoes").param("aulaId", aulaId), autor))
+        mvc.perform(comToken(get("/api/anotacoes").param("encontroId", aulaId), autor))
                 .andExpect(jsonPath("$[?(@.id=='" + privada + "')].conteudo").value(SEGREDO))
                 .andExpect(jsonPath("$[?(@.id=='" + privada + "')].tags[0]").value("java"));
     }
@@ -197,14 +197,14 @@ class AnotacaoPrivadaIntegrationTest {
         mvc.perform(json(patch("/api/anotacoes/{id}/visibilidade", privada), "{\"visibilidade\":\"GRUPO\"}", autor))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.visibilidade").value("GRUPO"));
-        mvc.perform(comToken(get("/api/anotacoes").param("aulaId", aulaId), colega))
+        mvc.perform(comToken(get("/api/anotacoes").param("encontroId", aulaId), colega))
                 .andExpect(jsonPath("$[*].id", containsInAnyOrder(privada, doGrupo)));
         mvc.perform(comToken(get("/api/anotacoes/{a}/imagens/{i}", privada, imagemDaPrivada), colega)).andExpect(status().isOk());
 
         // e de volta: some de novo para o colega
         mvc.perform(json(patch("/api/anotacoes/{id}/visibilidade", privada), "{\"visibilidade\":\"PRIVADA\"}", autor))
                 .andExpect(status().isOk());
-        mvc.perform(comToken(get("/api/anotacoes").param("aulaId", aulaId), colega))
+        mvc.perform(comToken(get("/api/anotacoes").param("encontroId", aulaId), colega))
                 .andExpect(jsonPath("$[*].id", containsInAnyOrder(doGrupo)));
     }
 
@@ -216,7 +216,7 @@ class AnotacaoPrivadaIntegrationTest {
                 .andExpect(status().isBadRequest());
         mvc.perform(json(patch("/api/anotacoes/{id}/visibilidade", UUID.randomUUID()), "{\"visibilidade\":\"GRUPO\"}", autor))
                 .andExpect(status().isNotFound());
-        mvc.perform(comToken(get("/api/anotacoes").param("aulaId", aulaId), colega))
+        mvc.perform(comToken(get("/api/anotacoes").param("encontroId", aulaId), colega))
                 .andExpect(jsonPath("$[*].id", containsInAnyOrder(doGrupo)));
     }
 
@@ -255,9 +255,9 @@ class AnotacaoPrivadaIntegrationTest {
     @Test
     void naoMudaNadaParaQuemNaoUsaAPrivacidade() throws Exception {
         // sem o campo, a anotação é do grupo; um valor inválido é recusado
-        mvc.perform(comToken(get("/api/anotacoes").param("aulaId", aulaId), colega))
+        mvc.perform(comToken(get("/api/anotacoes").param("encontroId", aulaId), colega))
                 .andExpect(jsonPath("$[0].visibilidade").value("GRUPO"));
-        mvc.perform(json(post("/api/anotacoes"), "{\"aulaId\":\"" + aulaId + "\",\"conteudo\":\"x\",\"visibilidade\":\"SECRETA\"}", autor))
+        mvc.perform(json(post("/api/anotacoes"), "{\"encontroId\":\"" + aulaId + "\",\"conteudo\":\"x\",\"visibilidade\":\"SECRETA\"}", autor))
                 .andExpect(status().isBadRequest());
     }
 }

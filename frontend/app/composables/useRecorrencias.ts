@@ -1,13 +1,13 @@
 import { isAxiosError } from 'axios'
 import type { FrequenciaRecorrencia, HorarioRecorrente } from '~/types/disciplina'
 
-// A recorrência de cada disciplina fica no backend (GET/PUT/DELETE /api/disciplinas/{id}/recorrencia).
+// A recorrência de cada disciplina fica no backend (GET/PUT/DELETE /api/grupos/{id}/recorrencia).
 // Antes ela morava no localStorage do navegador; ao carregar, o que sobrou lá é enviado uma vez.
 const CHAVE_ANTIGA = 'allgenda-horarios-recorrentes'
 const CODIGOS_DIAS = ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SAB']
 
 interface RecorrenciaApi {
-  disciplinaId: string
+  grupoId: string
   diasSemana: string[]
   horaInicio: string
   horaFim: string
@@ -83,7 +83,7 @@ export function useRecorrencias() {
   async function buscarTodas() {
     try {
       const { data } = await $api.get<RecorrenciaApi[]>('/api/recorrencias')
-      recorrencias.value = Object.fromEntries(data.map(item => [item.disciplinaId, doApi(item)]))
+      recorrencias.value = Object.fromEntries(data.map(item => [item.grupoId, doApi(item)]))
       await importarDoNavegador()
     }
     catch (erro) {
@@ -100,12 +100,12 @@ export function useRecorrencias() {
   }
 
   async function salvar(disciplinaId: string, horario: HorarioRecorrente) {
-    const { data } = await $api.put<RecorrenciaApi>(`/api/disciplinas/${disciplinaId}/recorrencia`, paraApi(horario))
+    const { data } = await $api.put<RecorrenciaApi>(`/api/grupos/${disciplinaId}/recorrencia`, paraApi(horario))
     recorrencias.value = { ...recorrencias.value, [disciplinaId]: doApi(data) }
   }
 
   async function remover(disciplinaId: string) {
-    await $api.delete(`/api/disciplinas/${disciplinaId}/recorrencia`)
+    await $api.delete(`/api/grupos/${disciplinaId}/recorrencia`)
     esquecer(disciplinaId)
   }
 

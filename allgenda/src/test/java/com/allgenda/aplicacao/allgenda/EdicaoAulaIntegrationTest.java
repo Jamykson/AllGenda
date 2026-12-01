@@ -82,12 +82,12 @@ class EdicaoAulaIntegrationTest {
     }
 
     private void convidarEAceitar(Pessoa convidado) throws Exception {
-        String conviteId = criar("/api/disciplinas/" + disciplinaId + "/convites", "{\"email\":\"" + convidado.email() + "\"}", dono);
+        String conviteId = criar("/api/grupos/" + disciplinaId + "/convites", "{\"email\":\"" + convidado.email() + "\"}", dono);
         mvc.perform(comToken(patch("/api/convites/{id}/aceitar", conviteId), convidado)).andExpect(status().isOk());
     }
 
     private String anotar(String conteudo, String visibilidade, Pessoa quem) throws Exception {
-        return criar("/api/anotacoes", "{\"aulaId\":\"" + aulaId + "\",\"conteudo\":\"" + conteudo
+        return criar("/api/anotacoes", "{\"encontroId\":\"" + aulaId + "\",\"conteudo\":\"" + conteudo
                 + "\",\"visibilidade\":\"" + visibilidade + "\"}", quem);
     }
 
@@ -157,7 +157,7 @@ class EdicaoAulaIntegrationTest {
                 .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].cancelada").value(true))
                 .andExpect(jsonPath("$[0].anotacoes").value(1));
-        mvc.perform(comToken(get("/api/anotacoes").param("aulaId", aulaId), dono))
+        mvc.perform(comToken(get("/api/anotacoes").param("encontroId", aulaId), dono))
                 .andExpect(jsonPath("$[*].id", containsInAnyOrder(nota)));
 
         mvc.perform(json(patch("/api/aulas/{id}", aulaId), "{\"cancelada\":false}", dono))

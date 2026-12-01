@@ -92,13 +92,13 @@ class VisibilidadeAnotacoesIntegrationTest {
     }
 
     private String criarAnotacao(String aula, String conteudo, Pessoa quem) throws Exception {
-        return criar("/api/anotacoes", "{\"aulaId\":\"" + aula + "\",\"conteudo\":\"" + conteudo
+        return criar("/api/anotacoes", "{\"encontroId\":\"" + aula + "\",\"conteudo\":\"" + conteudo
                 + "\",\"tags\":[\"java\"]}", quem);
     }
 
     // o dono convida e o convidado aceita; devolve o id do convite
     private String convidar(Pessoa convidado) throws Exception {
-        return criar("/api/disciplinas/" + disciplinaId + "/convites",
+        return criar("/api/grupos/" + disciplinaId + "/convites",
                 "{\"email\":\"" + convidado.email() + "\"}", dono);
     }
 
@@ -110,15 +110,15 @@ class VisibilidadeAnotacoesIntegrationTest {
     @Test
     void membroAceitoVeAsAnotacoesDosColegasPorAulaDisciplinaETag() throws Exception {
         // por aula
-        mvc.perform(comToken(get("/api/anotacoes").param("aulaId", aulaId), colega))
+        mvc.perform(comToken(get("/api/anotacoes").param("encontroId", aulaId), colega))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[*].id", containsInAnyOrder(anotacaoDoDono, anotacaoDoColega)));
         // por disciplina
-        mvc.perform(comToken(get("/api/anotacoes").param("disciplinaId", disciplinaId), colega))
+        mvc.perform(comToken(get("/api/anotacoes").param("grupoId", disciplinaId), colega))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[*].id", containsInAnyOrder(anotacaoDoDono, anotacaoDoColega)));
         // por disciplina e tag
-        mvc.perform(comToken(get("/api/anotacoes").param("disciplinaId", disciplinaId).param("tag", "java"), colega))
+        mvc.perform(comToken(get("/api/anotacoes").param("grupoId", disciplinaId).param("tag", "java"), colega))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[*].id", containsInAnyOrder(anotacaoDoDono, anotacaoDoColega)));
         // só por tag: vê as das disciplinas em que participa e não as da disciplina do estranho
@@ -129,11 +129,11 @@ class VisibilidadeAnotacoesIntegrationTest {
 
     @Test
     void quemNaoParticipaRecebe403PorAulaEPorDisciplina() throws Exception {
-        mvc.perform(comToken(get("/api/anotacoes").param("aulaId", aulaId), estranho))
+        mvc.perform(comToken(get("/api/anotacoes").param("encontroId", aulaId), estranho))
                 .andExpect(status().isForbidden());
-        mvc.perform(comToken(get("/api/anotacoes").param("disciplinaId", disciplinaId), estranho))
+        mvc.perform(comToken(get("/api/anotacoes").param("grupoId", disciplinaId), estranho))
                 .andExpect(status().isForbidden());
-        mvc.perform(comToken(get("/api/anotacoes").param("disciplinaId", disciplinaId).param("tag", "java"), estranho))
+        mvc.perform(comToken(get("/api/anotacoes").param("grupoId", disciplinaId).param("tag", "java"), estranho))
                 .andExpect(status().isForbidden());
     }
 
@@ -148,45 +148,45 @@ class VisibilidadeAnotacoesIntegrationTest {
     @Test
     void convitePendenteOuRecusadoNaoDaAcesso() throws Exception {
         String conviteId = convidar(estranho);   // pendente
-        mvc.perform(comToken(get("/api/anotacoes").param("disciplinaId", disciplinaId), estranho))
+        mvc.perform(comToken(get("/api/anotacoes").param("grupoId", disciplinaId), estranho))
                 .andExpect(status().isForbidden());
 
         mvc.perform(comToken(patch("/api/convites/{id}/recusar", conviteId), estranho)).andExpect(status().isOk());
-        mvc.perform(comToken(get("/api/anotacoes").param("disciplinaId", disciplinaId), estranho))
+        mvc.perform(comToken(get("/api/anotacoes").param("grupoId", disciplinaId), estranho))
                 .andExpect(status().isForbidden());
     }
 
     @Test
     void endpointDosColegasExcluiAsAnotacoesDoSolicitante() throws Exception {
-        mvc.perform(comToken(get("/api/disciplinas/{id}/anotacoes/colegas", disciplinaId), colega))
+        mvc.perform(comToken(get("/api/grupos/{id}/anotacoes/colegas", disciplinaId), colega))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].id").value(anotacaoDoDono))
                 .andExpect(jsonPath("$[0].autorId").value(dono.id().toString()));
 
-        mvc.perform(comToken(get("/api/disciplinas/{id}/anotacoes/colegas", disciplinaId), dono))
+        mvc.perform(comToken(get("/api/grupos/{id}/anotacoes/colegas", disciplinaId), dono))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].id").value(anotacaoDoColega));
 
-        mvc.perform(comToken(get("/api/disciplinas/{id}/anotacoes/colegas", disciplinaId), estranho))
+        mvc.perform(comToken(get("/api/grupos/{id}/anotacoes/colegas", disciplinaId), estranho))
                 .andExpect(status().isForbidden());
     }
 
     @Test
     void disciplinaOuAulaInexistenteRecebe404ESemTokenRecebe401() throws Exception {
-        mvc.perform(comToken(get("/api/disciplinas/{id}/anotacoes/colegas", UUID.randomUUID()), dono))
+        mvc.perform(comToken(get("/api/grupos/{id}/anotacoes/colegas", UUID.randomUUID()), dono))
                 .andExpect(status().isNotFound());
-        mvc.perform(comToken(get("/api/anotacoes").param("aulaId", UUID.randomUUID().toString()), dono))
+        mvc.perform(comToken(get("/api/anotacoes").param("encontroId", UUID.randomUUID().toString()), dono))
                 .andExpect(status().isNotFound());
-        mvc.perform(get("/api/anotacoes").param("aulaId", aulaId))
+        mvc.perform(get("/api/anotacoes").param("encontroId", aulaId))
                 .andExpect(status().isUnauthorized());
     }
 
     @Test
     void quemNaoParticipaNaoCriaAnotacaoNaAula() throws Exception {
         mvc.perform(comToken(post("/api/anotacoes").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"aulaId\":\"" + aulaId + "\",\"conteudo\":\"Intruso\",\"tags\":[]}"), estranho))
+                        .content("{\"encontroId\":\"" + aulaId + "\",\"conteudo\":\"Intruso\",\"tags\":[]}"), estranho))
                 .andExpect(status().isForbidden());
     }
 }

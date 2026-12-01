@@ -62,10 +62,10 @@ class EdicaoAnotacaoIntegrationTest {
         tokenColega = auth.login(new LoginRequestDTO(colega.email(), "senha-forte-123")).token();
 
         disciplinaId = criar("/api/disciplinas", "{\"nome\":\"PDS\",\"codigo\":\"DIM0138\",\"professor\":\"Profa. Ana\",\"semestre\":\"2026.2\"}");
-        String conviteId = criar("/api/disciplinas/" + disciplinaId + "/convites", "{\"email\":\"" + colega.email() + "\"}");
+        String conviteId = criar("/api/grupos/" + disciplinaId + "/convites", "{\"email\":\"" + colega.email() + "\"}");
         mvc.perform(comToken(patch("/api/convites/{id}/aceitar", conviteId), tokenColega)).andExpect(status().isOk());
         aulaId = criar("/api/aulas", "{\"disciplinaId\":\"" + disciplinaId + "\",\"data\":\"2026-10-19\",\"horario\":\"08:00\",\"topico\":\"Padrões de projeto\"}");
-        anotacaoId = criar("/api/anotacoes", "{\"aulaId\":\"" + aulaId + "\",\"conteudo\":\"Texto original\",\"tags\":[\"java\"]}");
+        anotacaoId = criar("/api/anotacoes", "{\"encontroId\":\"" + aulaId + "\",\"conteudo\":\"Texto original\",\"tags\":[\"java\"]}");
     }
 
     private static RequestBuilder comToken(AbstractMockHttpServletRequestBuilder<?> requisicao, String token) {
@@ -160,7 +160,7 @@ class EdicaoAnotacaoIntegrationTest {
 
     @Test
     void listagemTrazOIdDoAutorDeCadaAnotacao() throws Exception {
-        mvc.perform(comToken(get("/api/anotacoes").param("aulaId", aulaId), tokenColega))
+        mvc.perform(comToken(get("/api/anotacoes").param("encontroId", aulaId), tokenColega))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].autorId").value(autorId));
     }

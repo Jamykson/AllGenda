@@ -55,11 +55,11 @@ class AnotacaoColegaIntegrationTest {
         disciplinaId = criar("/api/disciplinas", "{\"nome\":\"PDS\",\"codigo\":\"DIM0138\",\"professor\":\"Profa. Ana\",\"semestre\":\"2026.2\"}", dono);
         String aulaId = criar("/api/aulas", "{\"disciplinaId\":\"" + disciplinaId
                 + "\",\"data\":\"2026-10-19\",\"horario\":\"08:00\",\"topico\":\"Strategy\"}", dono);
-        anotacaoDoDono = criar("/api/anotacoes", "{\"aulaId\":\"" + aulaId + "\",\"conteudo\":\"Do dono\",\"tags\":[\"java\"]}", dono);
+        anotacaoDoDono = criar("/api/anotacoes", "{\"encontroId\":\"" + aulaId + "\",\"conteudo\":\"Do dono\",\"tags\":[\"java\"]}", dono);
         // o colega só escreve na aula depois de entrar na disciplina (quem não participa recebe 403)
         String conviteId = convidar(colega);
         mvc.perform(comToken(patch("/api/convites/{id}/aceitar", conviteId), colega)).andExpect(status().isOk());
-        anotacaoDoColega = criar("/api/anotacoes", "{\"aulaId\":\"" + aulaId + "\",\"conteudo\":\"Do colega\",\"tags\":[]}", colega);
+        anotacaoDoColega = criar("/api/anotacoes", "{\"encontroId\":\"" + aulaId + "\",\"conteudo\":\"Do colega\",\"tags\":[]}", colega);
     }
 
     private Pessoa criarPessoa(String prefixo) {
@@ -85,19 +85,24 @@ class AnotacaoColegaIntegrationTest {
 
     // o dono convida a pessoa e devolve o id do convite
     private String convidar(Pessoa convidado) throws Exception {
-        return criar("/api/disciplinas/" + disciplinaId + "/convites",
+        return criar("/api/grupos/" + disciplinaId + "/convites",
                 "{\"email\":\"" + convidado.email() + "\"}", dono);
     }
 
     @Test
     void participanteAceitoVeSomenteAsAnotacoesDosOutros() throws Exception {
-        mvc.perform(comToken(get("/api/disciplinas/{id}/anotacoes/colegas", disciplinaId), colega))
+        mvc.perform(comToken(get("/api/grupos/{id}/anotacoes/colegas", disciplinaId), colega))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].id").value(anotacaoDoDono))
-                .andExpect(jsonPath("$[0].autorId").value(dono.id().toString()));
+                .andExpect(jsonPath("$[0].autorId").value(dono.id().toString()))
+                // o JSON do núcleo usa o vocabulário genérico: grupo e encontro, não disciplina e aula
+                .andExpect(jsonPath("$[0].grupoNome").value("PDS"))
+                .andExpect(jsonPath("$[0].encontroId").exists())
+                .andExpect(jsonPath("$[0].encontroData").exists())
+                .andExpect(jsonPath("$[0].encontroResumo").value("Strategy"));
 
-        mvc.perform(comToken(get("/api/disciplinas/{id}/anotacoes/colegas", disciplinaId), dono))
+        mvc.perform(comToken(get("/api/grupos/{id}/anotacoes/colegas", disciplinaId), dono))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].id").value(anotacaoDoColega));
@@ -106,25 +111,25 @@ class AnotacaoColegaIntegrationTest {
     @Test
     void semParticipacaoAceitaNaoVeAsAnotacoes() throws Exception {
         // nunca convidado
-        mvc.perform(comToken(get("/api/disciplinas/{id}/anotacoes/colegas", disciplinaId), estranho))
+        mvc.perform(comToken(get("/api/grupos/{id}/anotacoes/colegas", disciplinaId), estranho))
                 .andExpect(status().isForbidden());
 
         // convite ainda pendente
         String conviteId = convidar(estranho);
-        mvc.perform(comToken(get("/api/disciplinas/{id}/anotacoes/colegas", disciplinaId), estranho))
+        mvc.perform(comToken(get("/api/grupos/{id}/anotacoes/colegas", disciplinaId), estranho))
                 .andExpect(status().isForbidden());
 
         // convite recusado
         mvc.perform(comToken(patch("/api/convites/{id}/recusar", conviteId), estranho)).andExpect(status().isOk());
-        mvc.perform(comToken(get("/api/disciplinas/{id}/anotacoes/colegas", disciplinaId), estranho))
+        mvc.perform(comToken(get("/api/grupos/{id}/anotacoes/colegas", disciplinaId), estranho))
                 .andExpect(status().isForbidden());
     }
 
     @Test
     void disciplinaInexistenteRecebe404ESemTokenRecebe401() throws Exception {
-        mvc.perform(comToken(get("/api/disciplinas/{id}/anotacoes/colegas", UUID.randomUUID()), dono))
+        mvc.perform(comToken(get("/api/grupos/{id}/anotacoes/colegas", UUID.randomUUID()), dono))
                 .andExpect(status().isNotFound());
-        mvc.perform(get("/api/disciplinas/{id}/anotacoes/colegas", disciplinaId))
+        mvc.perform(get("/api/grupos/{id}/anotacoes/colegas", disciplinaId))
                 .andExpect(status().isUnauthorized());
     }
 }

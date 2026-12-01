@@ -20,10 +20,10 @@ export interface Anotacao {
   autorId: string
   autorNome: string
   tags: string[]
-  disciplinaNome: string
-  aulaId: string
-  aulaData: string
-  aulaTopico: string | null
+  grupoNome: string
+  encontroId: string
+  encontroData: string
+  encontroResumo: string | null
   imagens: ImagemAnotacao[]
   visibilidade: VisibilidadeAnotacao
 }
@@ -39,7 +39,7 @@ export interface ImagemAula {
   dataCriacao: string
   autorId: string
   autorNome: string
-  aulaId: string
+  encontroId: string
   posicao: number // ordem na galeria da aula, a mesma para todos
 }
 
@@ -47,7 +47,7 @@ export interface ImagemAula {
 export interface Tag {
   id: string
   nome: string
-  disciplinaId: string
+  grupoId: string
 }
 
 // Aula exibida na página da aula. Aulas recorrentes são geradas no navegador a partir dos horários

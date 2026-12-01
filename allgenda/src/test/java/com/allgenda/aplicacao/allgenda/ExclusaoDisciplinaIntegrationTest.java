@@ -83,7 +83,7 @@ class ExclusaoDisciplinaIntegrationTest {
 
     // cria uma anotação na aula com a quantidade pedida de imagens e devolve as chaves dos arquivos
     private List<String> criarAnotacaoComImagens(String aulaId, int quantidade) throws Exception {
-        String anotacaoId = criar("/api/anotacoes", "{\"aulaId\":\"" + aulaId + "\",\"conteudo\":\"Quadro\",\"tags\":[\"java\"]}");
+        String anotacaoId = criar("/api/anotacoes", "{\"encontroId\":\"" + aulaId + "\",\"conteudo\":\"Quadro\",\"tags\":[\"java\"]}");
         List<String> chaves = new ArrayList<>();
         for (int i = 0; i < quantidade; i++) {
             String resposta = mvc.perform(comToken(multipart("/api/anotacoes/{id}/imagens", anotacaoId)
@@ -98,7 +98,7 @@ class ExclusaoDisciplinaIntegrationTest {
 
     // envia uma imagem avulsa para a aula e devolve a chave do arquivo
     private String criarImagemAvulsa(String aulaId) throws Exception {
-        String resposta = mvc.perform(comToken(multipart("/api/aulas/{id}/imagens", aulaId)
+        String resposta = mvc.perform(comToken(multipart("/api/encontros/{id}/imagens", aulaId)
                         .file(new MockMultipartFile("arquivo", "slide.png", "image/png", PNG))))
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();

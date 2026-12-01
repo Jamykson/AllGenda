@@ -1,14 +1,15 @@
-package com.allgenda.aplicacao.allgenda.dto.request;
+package com.allgenda.framework.dto.response;
 
 import java.time.LocalDate;
-import java.util.Set;
+import java.util.List;
+import java.util.UUID;
 
 import com.allgenda.framework.model.DiaSemana;
 import com.allgenda.framework.model.FrequenciaRecorrencia;
 
-// horaInicio e horaFim no formato HH:mm; frequencia ausente vale SEMANAL.
-public record RecorrenciaRequestDTO(
-    Set<DiaSemana> diasSemana,
+public record RecorrenciaResponseDTO(
+    UUID grupoId,
+    List<DiaSemana> diasSemana,
     String horaInicio,
     String horaFim,
     LocalDate dataInicio,

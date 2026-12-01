@@ -1,4 +1,4 @@
-package com.allgenda.aplicacao.allgenda.dto.response;
+package com.allgenda.framework.dto.response;
 
 import java.util.UUID;
 

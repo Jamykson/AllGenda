@@ -1,10 +1,10 @@
-package com.allgenda.aplicacao.allgenda.mapper;
+package com.allgenda.framework.mapper;
 
 import java.util.List;
 
 import org.springframework.stereotype.Component;
 
-import com.allgenda.aplicacao.allgenda.dto.response.ConviteResponseDTO;
+import com.allgenda.framework.dto.response.ConviteResponseDTO;
 import com.allgenda.framework.model.Participacao;
 
 @Component
