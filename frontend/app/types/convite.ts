@@ -1,7 +1,7 @@
 export interface Convite {
   id: string
-  disciplinaId: string
-  disciplinaNome: string
+  grupoId: string
+  grupoNome: string
   usuarioId: string
   usuarioNome: string
   papel: 'DONO' | 'MEMBRO'

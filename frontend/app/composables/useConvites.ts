@@ -9,7 +9,7 @@ export function useConvites() {
   }
 
   async function enviar(disciplinaId: string, email: string) {
-    const { data } = await $api.post<Convite>(`/api/disciplinas/${disciplinaId}/convites`, { email })
+    const { data } = await $api.post<Convite>(`/api/grupos/${disciplinaId}/convites`, { email })
     return data
   }
 

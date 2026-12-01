@@ -151,13 +151,13 @@ export function useDisciplinas() {
   }
 
   async function listarParticipantes(disciplinaId: string): Promise<Participante[]> {
-    const { data } = await $api.get<Participante[]>(`/api/disciplinas/${disciplinaId}/participantes`)
+    const { data } = await $api.get<Participante[]>(`/api/grupos/${disciplinaId}/participantes`)
     return data
   }
 
   // só o dono remove; a pessoa pode ser convidada de novo, e as anotações do grupo dela continuam
   async function removerParticipante(disciplinaId: string, usuarioId: string): Promise<void> {
-    await $api.delete(`/api/disciplinas/${disciplinaId}/participantes/${usuarioId}`)
+    await $api.delete(`/api/grupos/${disciplinaId}/participantes/${usuarioId}`)
   }
 
   function atualizarCor(

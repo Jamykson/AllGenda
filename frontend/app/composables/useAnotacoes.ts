@@ -63,24 +63,24 @@ export function useAnotacoes() {
   const { $api } = useNuxtApp()
 
   async function listarPorAula(aulaId: string) {
-    const { data } = await $api.get<Anotacao[]>('/api/anotacoes', { params: { aulaId } })
+    const { data } = await $api.get<Anotacao[]>('/api/anotacoes', { params: { encontroId: aulaId } })
     return data
   }
 
   async function listarPorDisciplina(disciplinaId: string) {
-    const { data } = await $api.get<Anotacao[]>('/api/anotacoes', { params: { disciplinaId } })
+    const { data } = await $api.get<Anotacao[]>('/api/anotacoes', { params: { grupoId: disciplinaId } })
     return data
   }
 
   // as anotações da disciplina escritas por outras pessoas; 403 sem participação aceita
   async function listarDosColegas(disciplinaId: string) {
-    const { data } = await $api.get<Anotacao[]>(`/api/disciplinas/${disciplinaId}/anotacoes/colegas`)
+    const { data } = await $api.get<Anotacao[]>(`/api/grupos/${disciplinaId}/anotacoes/colegas`)
     return data
   }
 
   // com a disciplina, as tags dela; sem, as de todas as disciplinas do usuário (em ordem alfabética)
   async function listarTags(disciplinaId?: string) {
-    const { data } = await $api.get<Tag[]>('/api/tags', { params: disciplinaId ? { disciplinaId } : {} })
+    const { data } = await $api.get<Tag[]>('/api/tags', { params: disciplinaId ? { grupoId: disciplinaId } : {} })
     return data
   }
 
@@ -103,7 +103,7 @@ export function useAnotacoes() {
     visibilidade: VisibilidadeAnotacao = 'GRUPO'
   ) {
     const { data } = await $api.post<Anotacao>('/api/anotacoes', {
-      aulaId,
+      encontroId: aulaId,
       titulo: titulo || null,
       conteudo: conteudo || null,
       tags,
@@ -159,7 +159,7 @@ export function useAnotacoes() {
   }
 
   async function listarImagensDaAula(aulaId: string) {
-    const { data } = await $api.get<ImagemAula[]>(`/api/aulas/${aulaId}/imagens`)
+    const { data } = await $api.get<ImagemAula[]>(`/api/encontros/${aulaId}/imagens`)
     return data
   }
 
@@ -170,7 +170,7 @@ export function useAnotacoes() {
       formulario.append('legenda', legenda)
     }
     const { data } = await $api.post<ImagemAula>(
-      `/api/aulas/${aulaId}/imagens`,
+      `/api/encontros/${aulaId}/imagens`,
       formulario,
       { timeout: TIMEOUT_UPLOAD }
     )
@@ -179,7 +179,7 @@ export function useAnotacoes() {
 
   // ids: todas as imagens da aula, na nova ordem; qualquer participante reordena
   async function reordenarImagensDaAula(aulaId: string, ids: string[]) {
-    const { data } = await $api.put<ImagemAula[]>(`/api/aulas/${aulaId}/imagens/ordem`, ids)
+    const { data } = await $api.put<ImagemAula[]>(`/api/encontros/${aulaId}/imagens/ordem`, ids)
     return data
   }
 

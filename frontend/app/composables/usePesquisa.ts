@@ -57,7 +57,7 @@ function paraAnotacaoPesquisa(anotacao: Anotacao): AnotacaoPesquisa {
 function agruparPorAula(anotacoes: Anotacao[]): Record<string, AnotacaoPesquisa[]> {
   const porAula: Record<string, AnotacaoPesquisa[]> = {}
   for (const anotacao of anotacoes) {
-    (porAula[anotacao.aulaId] ??= []).push(paraAnotacaoPesquisa(anotacao))
+    (porAula[anotacao.encontroId] ??= []).push(paraAnotacaoPesquisa(anotacao))
   }
   return porAula
 }
