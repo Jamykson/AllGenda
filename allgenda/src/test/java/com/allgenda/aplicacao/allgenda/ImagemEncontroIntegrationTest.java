@@ -52,7 +52,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 // Sem @Transactional: cada requisição confirma a própria transação, como em produção,
 // o que é necessário para o arquivo ser apagado do disco depois do commit da remoção.
 @SpringBootTest
-class ImagemAulaIntegrationTest {
+class ImagemEncontroIntegrationTest {
 
     private static final byte[] PNG = {(byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 0x0D};
 
@@ -122,12 +122,12 @@ class ImagemAulaIntegrationTest {
     }
 
     private MockMultipartHttpServletRequestBuilder envio(byte[] conteudo) {
-        return multipart("/api/aulas/{id}/imagens", aulaId)
+        return multipart("/api/encontros/{id}/imagens", aulaId)
                 .file(new MockMultipartFile("arquivo", "slide.png", "image/png", conteudo));
     }
 
     private RequestBuilder edicaoDaLegenda(String imagemId, String json, String token) {
-        return comToken(patch("/api/aulas/{a}/imagens/{i}", aulaId, imagemId)
+        return comToken(patch("/api/encontros/{a}/imagens/{i}", aulaId, imagemId)
                 .contentType(MediaType.APPLICATION_JSON).content(json), token);
     }
 
@@ -142,24 +142,24 @@ class ImagemAulaIntegrationTest {
     void autorEnviaListaBaixaEditaLegendaERemoveImagem() throws Exception {
         String resposta = mvc.perform(comToken(envio(PNG).param("legenda", "  Diagrama de classes  "), tokenAutor))
                 .andExpect(status().isCreated())
-                .andExpect(header().string(HttpHeaders.LOCATION, containsString("/api/aulas/" + aulaId + "/imagens/")))
+                .andExpect(header().string(HttpHeaders.LOCATION, containsString("/api/encontros/" + aulaId + "/imagens/")))
                 .andExpect(jsonPath("$.legenda").value("Diagrama de classes"))
                 .andExpect(jsonPath("$.nome").value("slide.png"))
                 .andExpect(jsonPath("$.contentType").value("image/png"))
                 .andExpect(jsonPath("$.tamanho").value(PNG.length))
                 .andExpect(jsonPath("$.autorId").value(autorId.toString()))
-                .andExpect(jsonPath("$.aulaId").value(aulaId.toString()))
+                .andExpect(jsonPath("$.encontroId").value(aulaId.toString()))
                 .andReturn().getResponse().getContentAsString();
         String imagemId = JsonPath.read(resposta, "$.id");
         String chave = imagens.findById(UUID.fromString(imagemId)).orElseThrow().getChaveArmazenamento();
         assertThat(armazenamento.carregar(chave)).isPresent();
 
-        mvc.perform(comToken(get("/api/aulas/{id}/imagens", aulaId), tokenAutor))
+        mvc.perform(comToken(get("/api/encontros/{id}/imagens", aulaId), tokenAutor))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].id").value(imagemId))
-                .andExpect(jsonPath("$[0].url").value("/api/aulas/" + aulaId + "/imagens/" + imagemId));
+                .andExpect(jsonPath("$[0].url").value("/api/encontros/" + aulaId + "/imagens/" + imagemId));
 
-        mvc.perform(comToken(get("/api/aulas/{a}/imagens/{i}", aulaId, imagemId), tokenAutor))
+        mvc.perform(comToken(get("/api/encontros/{a}/imagens/{i}", aulaId, imagemId), tokenAutor))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType("image/png"))
                 .andExpect(content().bytes(PNG))
@@ -173,12 +173,12 @@ class ImagemAulaIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.legenda").value(nullValue()));
 
-        mvc.perform(comToken(delete("/api/aulas/{a}/imagens/{i}", aulaId, imagemId), tokenAutor))
+        mvc.perform(comToken(delete("/api/encontros/{a}/imagens/{i}", aulaId, imagemId), tokenAutor))
                 .andExpect(status().isNoContent());
 
         assertThat(imagens.existsById(UUID.fromString(imagemId))).isFalse();
         assertThat(armazenamento.carregar(chave)).isEmpty();
-        mvc.perform(comToken(get("/api/aulas/{a}/imagens/{i}", aulaId, imagemId), tokenAutor))
+        mvc.perform(comToken(get("/api/encontros/{a}/imagens/{i}", aulaId, imagemId), tokenAutor))
                 .andExpect(status().isNotFound());
     }
 
@@ -193,16 +193,16 @@ class ImagemAulaIntegrationTest {
     void colegaParticipanteVeEBaixaMasNaoAlteraImagemDoAutor() throws Exception {
         String imagemId = enviarComoAutor();
 
-        mvc.perform(comToken(get("/api/aulas/{id}/imagens", aulaId), tokenColega))
+        mvc.perform(comToken(get("/api/encontros/{id}/imagens", aulaId), tokenColega))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].id").value(imagemId));
-        mvc.perform(comToken(get("/api/aulas/{a}/imagens/{i}", aulaId, imagemId), tokenColega))
+        mvc.perform(comToken(get("/api/encontros/{a}/imagens/{i}", aulaId, imagemId), tokenColega))
                 .andExpect(status().isOk());
 
         mvc.perform(edicaoDaLegenda(imagemId, "{\"legenda\":\"Do colega\"}", tokenColega))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.detail").value("Somente o autor da imagem pode alterá-la."));
-        mvc.perform(comToken(delete("/api/aulas/{a}/imagens/{i}", aulaId, imagemId), tokenColega))
+        mvc.perform(comToken(delete("/api/encontros/{a}/imagens/{i}", aulaId, imagemId), tokenColega))
                 .andExpect(status().isForbidden());
 
         assertThat(imagens.existsById(UUID.fromString(imagemId))).isTrue();
@@ -212,9 +212,9 @@ class ImagemAulaIntegrationTest {
     void quemNaoParticipaNaoVeNemEnviaImagens() throws Exception {
         String imagemId = enviarComoAutor();
 
-        mvc.perform(comToken(get("/api/aulas/{id}/imagens", aulaId), tokenDeFora))
+        mvc.perform(comToken(get("/api/encontros/{id}/imagens", aulaId), tokenDeFora))
                 .andExpect(status().isForbidden());
-        mvc.perform(comToken(get("/api/aulas/{a}/imagens/{i}", aulaId, imagemId), tokenDeFora))
+        mvc.perform(comToken(get("/api/encontros/{a}/imagens/{i}", aulaId, imagemId), tokenDeFora))
                 .andExpect(status().isForbidden());
         mvc.perform(comToken(envio(PNG), tokenDeFora))
                 .andExpect(status().isForbidden());
@@ -223,7 +223,7 @@ class ImagemAulaIntegrationTest {
     }
 
     private RequestBuilder reordenacao(String json, String token) {
-        return comToken(put("/api/aulas/{id}/imagens/ordem", aulaId)
+        return comToken(put("/api/encontros/{id}/imagens/ordem", aulaId)
                 .contentType(MediaType.APPLICATION_JSON).content(json), token);
     }
 
@@ -233,7 +233,7 @@ class ImagemAulaIntegrationTest {
         String segunda = enviarComoAutor();
         String terceira = enviarComoAutor();
 
-        mvc.perform(comToken(get("/api/aulas/{id}/imagens", aulaId), tokenAutor))
+        mvc.perform(comToken(get("/api/encontros/{id}/imagens", aulaId), tokenAutor))
                 .andExpect(jsonPath("$[0].id").value(primeira))
                 .andExpect(jsonPath("$[0].posicao").value(0))
                 .andExpect(jsonPath("$[2].id").value(terceira))
@@ -248,7 +248,7 @@ class ImagemAulaIntegrationTest {
 
         // a nova ordem vale para todos e as imagens enviadas depois continuam entrando no fim
         String quarta = enviarComoAutor();
-        mvc.perform(comToken(get("/api/aulas/{id}/imagens", aulaId), tokenAutor))
+        mvc.perform(comToken(get("/api/encontros/{id}/imagens", aulaId), tokenAutor))
                 .andExpect(jsonPath("$[0].id").value(terceira))
                 .andExpect(jsonPath("$[3].id").value(quarta));
     }
@@ -267,7 +267,7 @@ class ImagemAulaIntegrationTest {
         mvc.perform(reordenacao("[\"" + primeira + "\",\"" + UUID.randomUUID() + "\"]", tokenAutor))
                 .andExpect(status().isBadRequest());
 
-        mvc.perform(comToken(get("/api/aulas/{id}/imagens", aulaId), tokenAutor))
+        mvc.perform(comToken(get("/api/encontros/{id}/imagens", aulaId), tokenAutor))
                 .andExpect(jsonPath("$[0].id").value(primeira))
                 .andExpect(jsonPath("$[1].id").value(segunda));
     }
@@ -302,7 +302,7 @@ class ImagemAulaIntegrationTest {
 
     @Test
     void aulaInexistenteRecebe404() throws Exception {
-        mvc.perform(comToken(get("/api/aulas/{id}/imagens", UUID.randomUUID()), tokenAutor))
+        mvc.perform(comToken(get("/api/encontros/{id}/imagens", UUID.randomUUID()), tokenAutor))
                 .andExpect(status().isNotFound());
     }
 }

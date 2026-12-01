@@ -98,7 +98,7 @@ class ExclusaoDisciplinaIntegrationTest {
 
     // envia uma imagem avulsa para a aula e devolve a chave do arquivo
     private String criarImagemAvulsa(String aulaId) throws Exception {
-        String resposta = mvc.perform(comToken(multipart("/api/aulas/{id}/imagens", aulaId)
+        String resposta = mvc.perform(comToken(multipart("/api/encontros/{id}/imagens", aulaId)
                         .file(new MockMultipartFile("arquivo", "slide.png", "image/png", PNG))))
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();

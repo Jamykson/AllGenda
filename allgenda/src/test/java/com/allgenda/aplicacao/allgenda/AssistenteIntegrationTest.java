@@ -116,7 +116,7 @@ class AssistenteIntegrationTest {
                 + "\",\"titulo\":\"Padrões GoF\",\"conteudo\":\"Observer usa List<Listener>\",\"tags\":[\"Prova\"]}", tokenAutor);
         criar("/api/anotacoes", "{\"encontroId\":\"" + aulaId + "\",\"conteudo\":\"Singleton é controverso\"}", tokenColega);
 
-        String resposta = mvc.perform(comToken(multipart("/api/aulas/{id}/imagens", aulaId)
+        String resposta = mvc.perform(comToken(multipart("/api/encontros/{id}/imagens", aulaId)
                         .file(new MockMultipartFile("arquivo", "quadro.png", "image/png", PNG))
                         .param("legenda", "Diagrama do Observer"), tokenColega))
                 .andExpect(status().isCreated())
