@@ -49,6 +49,9 @@ interface Aula {
 
   topico?:string
 
+  // texto que o backend monta para o encontro (na Aula, o tópico); aparece abaixo do rótulo
+  resumo?:string | null
+
   cancelada?:boolean
 
   disciplinaId:string
@@ -984,7 +987,13 @@ corTextoParaFundo(aula.cor || '#2563eb')
   {{ extrairHoraInicio(aula.horario) }}
 </span>
 
+<div class="texto-evento">
+
 <strong>{{ aula.disciplinaNome }}</strong>
+
+<small v-if="aula.resumo" class="resumo-evento">{{ aula.resumo }}</small>
+
+</div>
 
 </div>
 
@@ -1107,6 +1116,10 @@ corTextoParaFundo(aula.cor || '#2563eb')
         <span>
           {{ aula.disciplinaNome }}
         </span>
+
+        <small v-if="aula.resumo" class="resumo-evento">
+          {{ aula.resumo }}
+        </small>
 
       </div>
 
@@ -1357,6 +1370,24 @@ class="erro"
   font-size: 12px;
   cursor: pointer;
   border: 1px solid rgba(15, 23, 42, 0.04);
+}
+
+.texto-evento {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+
+/* resumo do encontro, abaixo do rótulo do grupo */
+.resumo-evento {
+  display: block;
+  overflow: hidden;
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1.25;
+  opacity: 0.9;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .evento strong {
