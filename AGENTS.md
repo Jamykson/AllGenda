@@ -3,12 +3,12 @@
 ## Estrutura do projeto
 
 - `frontend/`: aplicação Nuxt 4 e Vue 3, escrita em TypeScript.
-- `allgenda/`: back-end Spring Boot com Java 25, Maven, Spring MVC, Spring Data JPA e PostgreSQL.
+- `framework/` e `allgenda/`: back-end Spring Boot com Java 25, Maven (multi-módulo, com `pom.xml` e `mvnw` na raiz), Spring MVC, Spring Data JPA e PostgreSQL.
 - O cliente da API do front-end é configurado em `frontend/app/plugins/axios.ts`.
-- O back-end é um framework com uma aplicação instanciada nele, num só módulo Maven (`docs/framework/` explica o projeto):
-  - `allgenda/src/main/java/com/allgenda/framework/`: o núcleo (pontos fixos) e os pontos variáveis. Pacotes `model` (Grupo, Encontro, Evento, Anotacao...), `acesso` (AcessoAoGrupo: participante aceito e dono), `assistente` (AssistenteBase), `recomendacao` (Recomendador), `repository`, `service`, `exception`, `config` e os controllers neutros (login, cadastro, participantes, convites, recorrência, anotações, tags e imagens do encontro), com DTOs e mappers próprios em `controller/`, `dto/` e `mapper/`.
+- O back-end é um framework com uma aplicação instanciada nele, em módulos Maven: `framework` (o núcleo, uma biblioteca) e `allgenda` (a aplicação, que depende dele); `docs/framework/` explica o projeto:
+  - `framework/src/main/java/com/allgenda/framework/`: o núcleo (pontos fixos) e os pontos variáveis. Pacotes `model` (Grupo, Encontro, Evento, Anotacao...), `acesso` (AcessoAoGrupo: participante aceito e dono), `assistente` (AssistenteBase), `recomendacao` (Recomendador), `repository`, `service`, `exception`, `config` e os controllers neutros (login, cadastro, participantes, convites, recorrência, anotações, tags e imagens do encontro), com DTOs e mappers próprios em `controller/`, `dto/` e `mapper/`.
   - `allgenda/src/main/java/com/allgenda/aplicacao/allgenda/`: a aplicação AllGenda (Disciplina, Aula, Avaliacao, RecomendadorAllGenda, AssistenteTutor) e a camada web só do que depende dos tipos dela (disciplinas, aulas, avaliações, assistente e recomendações): endpoints em `controller/`, DTOs em `dto/` e mappers em `mapper/`.
-  - O núcleo nunca importa `com.allgenda.aplicacao` (o teste `NucleoNaoDependeDaAplicacaoTest` garante). Os services do núcleo recebem e devolvem entidades e records neutros; a conversão de e para DTOs fica nos controllers. O núcleo usa só vocabulário genérico (grupo, encontro, evento; o teste `NucleoUsaVocabularioGenericoTest` garante).
+  - O núcleo nunca importa `com.allgenda.aplicacao`: o módulo `framework` não depende de nenhuma aplicação, então o Maven nem compila. Os services do núcleo recebem e devolvem entidades e records neutros; a conversão de e para DTOs fica nos controllers. O núcleo usa só vocabulário genérico (grupo, encontro, evento; o teste `NucleoUsaVocabularioGenericoTest` garante).
 
 ## Ferramentas
 
@@ -25,7 +25,7 @@ Rode-os de qualquer lugar do repositório (`mise tasks` lista todos):
 - `mise run build` gera o jar do back-end e o build do front-end.
 - `mise run db:up`, `db:down`, `db:psql`, `db:logs` e `db:reset` gerenciam o banco local.
 
-Os comandos de base continuam funcionando diretamente, desde que as ferramentas e as variáveis do mise estejam ativas: `npm run dev` / `npm run build` dentro de `frontend/`, e `./mvnw spring-boot:run` / `./mvnw test` dentro de `allgenda/`.
+Os comandos de base continuam funcionando diretamente, desde que as ferramentas e as variáveis do mise estejam ativas: `npm run dev` / `npm run build` dentro de `frontend/`, e `./mvnw -pl allgenda -am spring-boot:run` / `./mvnw test` na raiz do repositório.
 
 O PostgreSQL roda em Docker pelo `compose.yaml`, em `localhost:5433`, com um banco chamado `allgenda`. O `application.properties` lê a conexão das variáveis `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` e `DB_PASSWORD` definidas no `mise.toml` e, sem elas, usa esses mesmos valores. Os testes do back-end rodam num banco H2 em memória, com uma chave JWT própria (`allgenda/src/test/resources/application.properties`), então não precisam de PostgreSQL. O back-end exige `JWT_SECRET` (ao menos 32 bytes); o `mise.toml` define um valor só para desenvolvimento, que pode ser trocado no `mise.local.toml` ou no ambiente. Ao iniciar, o back-end cria o usuário de teste a partir de `DEV_USUARIO_*`, se ele não existir (`framework/config/UsuarioTesteInitializer.java`). Só no `nuxt dev` e com `API_COM_USUARIO_DE_TESTE=true` (desligado por padrão), o front-end obtém um token com esse usuário para as chamadas à API quando não tem nenhum; nenhuma tela muda, então a tela de login continua aparecendo. O token fica a cargo de `composables/useAuth.ts` e dos interceptors em `plugins/axios.ts`. O assistente de IA da página da aula chama a API da Anthropic pelo back-end e precisa de `ANTHROPIC_API_KEY` (pessoal, no `mise.local.toml`); sem ela, o endpoint responde 503 e o resto do app funciona. Os testes nunca chamam a API: usam um modelo falso.
 

@@ -3,7 +3,9 @@
 Sistema de agenda acadêmica com anotações contextualizadas (disciplina → aula → anotação),
 tags, provas/entregas e colaboração entre colegas por disciplina.
 
-- `allgenda/`: back-end (Spring Boot, Java 25, Maven, PostgreSQL)
+- `framework/`: o núcleo do back-end, uma biblioteca Maven (Spring Boot, Java 25)
+- `allgenda/`: a aplicação AllGenda, que usa o `framework` (Spring Boot, PostgreSQL)
+- `pom.xml` e `mvnw`: o Maven pai e o wrapper, na raiz
 - `frontend/`: front-end (Nuxt 4, Vue 3, TypeScript)
 - `docs/api-contrato.md`: contrato da API (endpoints, erros e exemplos)
 - `mise.toml` e `compose.yaml`: ferramentas, variáveis de ambiente, tarefas e banco de dados
@@ -12,17 +14,19 @@ tags, provas/entregas e colaboração entre colegas por disciplina.
 ## Estrutura do back-end
 
 O back-end é um framework de **gestão colaborativa de encontros e conteúdo por grupos**, com o AllGenda
-instanciado nele. Tudo fica num só módulo Maven (`allgenda/`), em dois pacotes:
+instanciado nele. O Maven tem dois módulos, um para o núcleo (`framework/`) e um para a aplicação (`allgenda/`),
+que depende do primeiro:
 
-- `com.allgenda.framework`: o núcleo. Grupo, Encontro, Evento, Anotação, participação, tags, recorrência,
+- `com.allgenda.framework` (módulo `framework`): o núcleo. Grupo, Encontro, Evento, Anotação, participação, tags, recorrência,
   imagens, usuários e autenticação, o acesso (participante aceito e dono) e o fluxo do assistente de IA e das
   recomendações. Os três pontos variáveis são por herança: os tipos de grupo, encontro e evento (subclasses com
   ganchos `rotulo()`, `resumo()` e `validarAplicacao()`), o `Recomendador` e o `AssistenteBase`.
-- `com.allgenda.aplicacao.allgenda`: a aplicação AllGenda. Disciplina, Aula e Avaliação são subclasses de
+- `com.allgenda.aplicacao.allgenda` (módulo `allgenda`): a aplicação AllGenda. Disciplina, Aula e Avaliação são subclasses de
   Grupo, Encontro e Evento; `RecomendadorAllGenda` e `AssistenteTutor` herdam do núcleo. Os controllers, DTOs
   e mappers das rotas `/api/disciplinas`, `/api/aulas`, `/api/avaliacoes` etc. ficam aqui; os controllers genéricos (participantes, convites, recorrência, anotações, tags, imagens) estão no núcleo, com rotas neutras (`/api/grupos/...`, `/api/encontros/...`).
 
-O núcleo não depende da aplicação: as subclasses da aplicação é que o estendem.
+O núcleo não depende da aplicação: as subclasses da aplicação é que o estendem. Como são módulos separados,
+o Maven impede o núcleo de importar a aplicação. Uma nova aplicação é um novo módulo irmão de `allgenda/`.
 
 ## Como rodar
 
@@ -62,10 +66,9 @@ O back-end fica em `http://localhost:8080` e o front-end em `http://localhost:30
 
 1. Tenha o PostgreSQL na porta **5433**, com o banco `allgenda` e o usuário `allgenda_user`
    (senha `alljgc`, ou outra que você informe em `DB_PASSWORD`).
-2. Rode o back-end com as variáveis do `mise.toml` ativas, a partir de `allgenda/`:
+2. Rode o back-end com as variáveis do `mise.toml` ativas, a partir da raiz do repositório:
    ```bash
-   cd allgenda
-   mise exec -- ./mvnw spring-boot:run
+   mise exec -- ./mvnw -pl allgenda -am spring-boot:run
    ```
    Sem o mise, defina `JWT_SECRET` você mesmo antes de rodar (veja "Configuração").
    Em uma IDE, coloque `JWT_SECRET` nas variáveis de ambiente da configuração de execução.
@@ -157,14 +160,14 @@ banco de desenvolvimento.
 
 ## Testes
 
-`mise run test` (ou `./mvnw test` dentro de `allgenda/`) usa um banco H2 em memória e uma chave
+`mise run test` (ou `./mvnw test` na raiz) usa um banco H2 em memória e uma chave
 JWT própria de teste (`allgenda/src/test/resources/application.properties`). Não precisa de
 PostgreSQL nem de Docker.
 
 ## Problemas comuns
 
 - **`Could not resolve placeholder 'JWT_SECRET'`**: o back-end foi iniciado sem as variáveis do
-  mise. Use `mise run backend:dev`, `mise exec -- ./mvnw spring-boot:run`, ou defina `JWT_SECRET`
+  mise. Use `mise run backend:dev`, `mise exec -- ./mvnw -pl allgenda -am spring-boot:run`, ou defina `JWT_SECRET`
   no ambiente.
 - **Porta 5433 ocupada**: há um PostgreSQL antigo rodando (por exemplo, instalado direto na
   máquina). Pare-o antes de `mise run db:up`, ou mude `DB_PORT` no `mise.local.toml`.
