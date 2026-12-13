@@ -23,6 +23,7 @@
 	<modules>
 		<module>framework</module>
 		<module>allgenda</module>
+		<module>rpgenda</module>
 	</modules>
 
 	<build>
