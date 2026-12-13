@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
-// Tags são do grupo. Listar exige VER_CONTEUDO; renomear e excluir, CRIAR_ANOTACAO.
+// Tags são do grupo. Listar, renomear e excluir exigem participação aceita no grupo.
 public interface TagService {
     // reaproveita as tags do grupo com esses nomes (sem diferenciar maiúsculas) e cria as que faltam
     Set<Tag> buscarOuCriar(Grupo grupo, List<String> nomes);
