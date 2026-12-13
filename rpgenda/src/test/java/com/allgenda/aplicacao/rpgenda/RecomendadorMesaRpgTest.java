@@ -22,6 +22,8 @@ import org.springframework.test.util.ReflectionTestUtils;
 import com.allgenda.aplicacao.rpgenda.model.Campanha;
 import com.allgenda.aplicacao.rpgenda.model.Modalidade;
 import com.allgenda.aplicacao.rpgenda.model.Sessao;
+import com.allgenda.aplicacao.rpgenda.model.SessaoEspecial;
+import com.allgenda.aplicacao.rpgenda.model.TipoSessaoEspecial;
 import com.allgenda.framework.acesso.AcessoAoGrupo;
 import com.allgenda.framework.model.Anotacao;
 import com.allgenda.framework.model.DiaSemana;
@@ -229,5 +231,79 @@ class RecomendadorMesaRpgTest {
 
         assertThat(recomendar()).extracting(Recomendacao::acao)
                 .containsExactly(AcaoSugerida.PERGUNTAR_AO_ASSISTENTE, AcaoSugerida.ABRIR_ENCONTRO, AcaoSugerida.NENHUMA);
+    }
+
+    // regra 4
+
+    private SessaoEspecial especial(String data, TipoSessaoEspecial tipo) {
+        SessaoEspecial especial = new SessaoEspecial();
+        especial.setGrupo(campanha);
+        especial.setDescricao("Especial");
+        especial.setData(LocalDate.parse(data));
+        especial.setTipo(tipo);
+        eventos.add(especial);
+        return especial;
+    }
+
+    @Test
+    void finalDeArcoProximoPedeOResumoDoArcoDaUltimaSessaoComum() {
+        sessao("2026-10-20", "Antiga", "Barovia");
+        Sessao ultima = sessao("2026-11-05", "Recente", "Vallaki");
+        sessao("2026-11-12", "Futura", "Outro");                       // futura: não conta
+        especial("2026-11-14", TipoSessaoEspecial.FINAL_DE_ARCO);
+
+        assertThat(recomendar()).singleElement().satisfies(r -> {
+            assertThat(r.acao()).isEqualTo(AcaoSugerida.PERGUNTAR_AO_ASSISTENTE);
+            assertThat(r.encontroId()).isEqualTo(ultima.getId());      // o destaque do cronista é a última sessão
+            assertThat(r.data()).isEqualTo(LocalDate.of(2026, 11, 14));
+            assertThat(r.texto()).contains("Vallaki").contains("é em 4 dias");
+            assertThat(r.pergunta()).contains("Vallaki");
+        });
+    }
+
+    @Test
+    void soOFinalDeArcoDentroDeSeteDiasEComSessaoRealizadaEntra() {
+        sessao("2026-11-05", "Recente", "Vallaki");
+        especial("2026-11-14", TipoSessaoEspecial.LUTA_COM_BOSS);       // outro tipo: ignorado
+        assertThat(recomendar()).isEmpty();
+
+        eventos.clear();
+        especial("2026-11-18", TipoSessaoEspecial.FINAL_DE_ARCO);       // 8 dias: fora
+        assertThat(recomendar()).isEmpty();
+
+        eventos.clear();
+        especial("2026-11-17", TipoSessaoEspecial.FINAL_DE_ARCO);       // 7 dias: entra
+        assertThat(recomendar()).hasSize(1);
+
+        eventos.clear();
+        especial("2026-11-09", TipoSessaoEspecial.FINAL_DE_ARCO);       // já passou: ignorado
+        assertThat(recomendar()).isEmpty();
+
+        eventos.clear();
+        sessoes.clear();                                                // nenhuma sessão realizada: sem arco
+        especial("2026-11-14", TipoSessaoEspecial.FINAL_DE_ARCO);
+        assertThat(recomendar()).isEmpty();
+    }
+
+    @Test
+    void sessaoCanceladaNaoDefineOArcoAResumir() {
+        sessao("2026-11-01", "Valida", "Barovia");
+        Sessao cancelada = sessao("2026-11-05", "Cancelada", "Vallaki");
+        cancelada.setCancelada(true);
+        especial("2026-11-14", TipoSessaoEspecial.FINAL_DE_ARCO);
+
+        assertThat(recomendar()).singleElement().satisfies(r -> assertThat(r.texto()).contains("Barovia"));
+    }
+
+    @Test
+    void asQuatroRegrasJuntasRespeitamOLimiteDeQuatro() {
+        recorrenciaNasQuintas();
+        when(acesso.ehDono(campanhaId)).thenReturn(true);
+        Sessao sessao = sessao("2026-11-09", "Chegada", "Barovia");
+        anotar(sessao, VisibilidadeAnotacao.GRUPO, false);
+        especial("2026-11-14", TipoSessaoEspecial.FINAL_DE_ARCO);
+
+        assertThat(recomendar()).extracting(Recomendacao::acao).containsExactly(
+                AcaoSugerida.PERGUNTAR_AO_ASSISTENTE, AcaoSugerida.ABRIR_ENCONTRO, AcaoSugerida.NENHUMA, AcaoSugerida.PERGUNTAR_AO_ASSISTENTE);
     }
 }
