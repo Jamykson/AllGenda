@@ -67,28 +67,24 @@ run_windows = 'docker compose exec postgres psql -U %DB_USER% -d %DB_NAME%'
 
 [tasks."backend:compile"]
 description = "Compila o backend"
-dir = "allgenda"
-run = "./mvnw compile"
-run_windows = "mvnw.cmd compile"
+run = "./mvnw -pl allgenda -am compile"
+run_windows = "mvnw.cmd -pl allgenda -am compile"
 
 [tasks."backend:dev"]
 description = "Inicia o backend (Spring Boot)"
-dir = "allgenda"
 depends = ["db:up"]
-run = "./mvnw spring-boot:run"
-run_windows = "mvnw.cmd spring-boot:run"
+run = "./mvnw -pl allgenda -am spring-boot:run"
+run_windows = "mvnw.cmd -pl allgenda -am spring-boot:run"
 
 [tasks."backend:test"]
 description = "Roda os testes do backend"
-dir = "allgenda"
 run = "./mvnw test"
 run_windows = "mvnw.cmd test"
 
 [tasks."backend:build"]
 description = "Gera o jar do backend (sem testes)"
-dir = "allgenda"
-run = "./mvnw package -DskipTests"
-run_windows = "mvnw.cmd package -DskipTests"
+run = "./mvnw -pl allgenda -am package -DskipTests"
+run_windows = "mvnw.cmd -pl allgenda -am package -DskipTests"
 
 # ---------- Frontend ----------
 

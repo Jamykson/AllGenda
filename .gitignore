@@ -1,3 +1,7 @@
 # Overrides locais do mise
 mise.local.toml
 mise.*.local.toml
+
+# Maven
+target/
+.mvn/wrapper/maven-wrapper.jar
