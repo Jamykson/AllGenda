@@ -1,5 +1,5 @@
 #:schema https://mise.jdx.dev/schema/mise.json
-# Ferramentas, variáveis de ambiente e tarefas do AllGenda.
+# Ferramentas, variáveis de ambiente e tarefas do AllGenda e do RPGenda.
 # Uso: `mise install` e depois `mise run setup` / `mise run dev`.
 # Overrides locais (não versionados) vão em `mise.local.toml`, por exemplo:
 #   [env]
@@ -115,6 +115,13 @@ dir = "frontend"
 depends = ["frontend:install"]
 run = "npm run dev"
 
+[tasks."rpgenda:frontend"]
+description = "Inicia o frontend do RPGenda (Nuxt, porta 3001, fala com a API na porta 8081)"
+dir = "frontend"
+depends = ["frontend:install"]
+env = { NUXT_PUBLIC_APLICACAO = "rpgenda", NUXT_PUBLIC_API_BASE = "http://localhost:8081" }
+run = "npm run dev"
+
 [tasks."frontend:build"]
 description = "Gera o build do frontend"
 dir = "frontend"
@@ -130,6 +137,10 @@ depends = ["db:up", "frontend:install", "backend:compile"]
 [tasks.dev]
 description = "Inicia banco, backend e frontend"
 depends = ["backend:dev", "frontend:dev"]
+
+[tasks."rpgenda:dev"]
+description = "Inicia banco, backend e frontend do RPGenda"
+depends = ["rpgenda:backend", "rpgenda:frontend"]
 
 [tasks.test]
 description = "Roda todos os testes"

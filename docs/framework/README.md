@@ -1,9 +1,9 @@
 # O framework do AllGenda
 
-O back-end é um framework de **gestão colaborativa de encontros e conteúdo por grupos**, e o AllGenda é a primeira aplicação feita em cima dele. O Maven tem dois módulos: `framework/` (o núcleo, uma biblioteca) e `allgenda/` (a aplicação, que depende do núcleo). Cada um tem o seu pacote:
+O back-end é um framework de **gestão colaborativa de encontros e conteúdo por grupos**, e o AllGenda e o RPGenda são as aplicações feitas em cima dele. O Maven tem três módulos: `framework/` (o núcleo, uma biblioteca), `allgenda/` e `rpgenda/` (as aplicações, que dependem do núcleo). Cada um tem o seu pacote:
 
 - `com.allgenda.framework`: o núcleo, com a parte que **não muda** de uma aplicação para outra.
-- `com.allgenda.aplicacao.allgenda`: o AllGenda, com a parte que **muda**.
+- `com.allgenda.aplicacao.allgenda` e `com.allgenda.aplicacao.rpgenda`: as aplicações, com a parte que **muda**.
 
 O núcleo nunca importa a aplicação (o módulo `framework` não depende de nenhum outro, então nem compilaria) e **só usa vocabulário genérico**: grupo, encontro, evento, anotação (o teste `NucleoUsaVocabularioGenericoTest` confere que não aparecem nomes como disciplina ou aula nem rotas como `/api/disciplinas`). Os pontos variáveis do framework são todos feitos **por herança**: o núcleo define uma classe com um fluxo pronto e *ganchos*, e a aplicação cria uma subclasse que sobrescreve os ganchos.
 
@@ -49,14 +49,41 @@ No AllGenda, `AssistenteTutor` herda de `AssistenteBase` e só escreve a persona
 
 Uma disciplina pode ter um horário fixo (`Recorrencia`: dias da semana, horário, período e frequência semanal ou quinzenal). As aulas dessa recorrência são **virtuais**: o front as calcula, e elas só passam a existir no back-end quando o **dono** as cria (`POST /api/aulas`). A regra de "tem aula neste dia?" está no núcleo (`Recorrencia.ocorreEm(data)`) e igual no front (`frontend/app/utils/recorrencia.ts`); na frequência quinzenal, só as semanas pares, contadas a partir do domingo da semana da data de início, têm aula.
 
-## Como fazer outra aplicação (por exemplo, uma mesa de RPG)
+## Como criar uma aplicação
 
-0. Um módulo Maven novo, irmão de `allgenda/`: copie o `pom.xml` do `allgenda` (ele depende de `framework`), liste o módulo no `pom.xml` da raiz, crie a classe `@SpringBootApplication` no pacote `com.allgenda` (assim ela varre o núcleo e a aplicação) e um `application.properties` com o banco próprio. Os pacotes da aplicação ficam em `com.allgenda.aplicacao.<nome>`.
-1. Subclasses de `Grupo` (a campanha), `Encontro` (a sessão) e, se precisar, `Evento`, com os campos próprios e os ganchos `rotulo()`, `resumo()` e `validarAplicacao()`.
-2. Uma subclasse de `AssistenteBase` com a persona (por exemplo, um mestre de jogo) e uma de `Recomendador` com as regras da aplicação.
-3. Os controllers, DTOs e mappers das rotas que criam e editam o objeto concreto (`/api/disciplinas`, `/api/aulas`…), que chamam os services do núcleo. Os controllers genéricos já vêm prontos no núcleo, com rotas neutras: `/api/grupos/{id}/participantes|convites|recorrencia|anotacoes/colegas`, `/api/anotacoes`, `/api/tags`, `/api/encontros/{id}/imagens`, `/api/convites`, `/api/recorrencias`. Uma segunda aplicação os reaproveita sem copiar nada.
+O RPGenda (mesa de RPG, módulo `rpgenda/`) é a segunda aplicação e o **modelo a seguir**: uma terceira aplicação deve repetir a mesma estrutura, os mesmos nomes de pacotes e o mesmo padrão de testes, trocando só o que é do domínio dela. Quando ficar em dúvida, abra o `rpgenda/` ao lado do `allgenda/` e veja onde eles diferem: esse é o espaço da aplicação.
+
+| | AllGenda | RPGenda |
+|---|---|---|
+| Grupo / encontro / evento | Disciplina / Aula / Avaliação | Campanha / Sessão / Sessão especial |
+| Campos | código, professor, semestre / tópico, local / tipo, peso | sistema, tema / título, modalidade, arco / tipo, duração estimada |
+| Recomendações | `RecomendadorAllGenda` (prova próxima, anotar, revisar, abrir aula) | `RecomendadorMesaRpg` (relembrar a sessão, abrir a sessão, anotar, resumir o arco) |
+| Assistente | `AssistenteTutor` (tutor de estudos) | `AssistenteCronista` (cronista; usa `selecionarContexto` para ficar só no arco em foco) |
+| Rotas | `/api/disciplinas`, `/api/aulas`, `/api/avaliacoes` | `/api/campanhas`, `/api/sessoes`, `/api/sessoes-especiais` |
+| Portas (API / front) | 8080 / 3000 | 8081 / 3001 |
+| Banco | `allgenda` | `rpgenda` (mesmo PostgreSQL) |
+
+### Back-end
+
+1. **Módulo Maven** irmão de `allgenda/`: copie o `pom.xml` (ele depende de `framework`), liste o módulo no `pom.xml` da raiz, crie a classe `@SpringBootApplication` no pacote `com.allgenda` (assim ela varre o núcleo e a aplicação) e um `application.properties` com porta e banco próprios (um banco por aplicação, no mesmo PostgreSQL). Os pacotes ficam em `com.allgenda.aplicacao.<nome>`.
+2. **Modelo:** subclasses de `Grupo`, `Encontro` e, se precisar, `Evento`, com os campos próprios e os ganchos `rotulo()`, `resumo()` e `validarAplicacao()`. Toda aplicação precisa de uma **necessidade real** para cada ponto variável: não crie um gancho só para ter o que preencher.
+3. **Recomendações:** uma subclasse de `Recomendador` que sobrescreve só `gerar(contexto)`.
+4. **Assistente:** uma subclasse de `AssistenteBase` com a persona (`instrucoes`) e, se a aplicação precisar, `selecionarContexto`.
+5. **Rotas da aplicação:** controllers, DTOs e mappers que criam e editam o objeto concreto, chamando os services do núcleo, mais os controllers do assistente e das recomendações. As rotas genéricas já vêm prontas no núcleo: `/api/grupos/{id}/participantes|convites|recorrencia|anotacoes/colegas`, `/api/anotacoes`, `/api/tags`, `/api/encontros/{id}/imagens`, `/api/convites`, `/api/recorrencias`.
+6. **Testes:** uma classe base de integração (como `IntegracaoRpgenda`), um teste por controller, um teste unitário das regras do recomendador e um do `selecionarContexto`, se houver.
 
 Nada no núcleo muda.
+
+### Front-end
+
+O front é um só para todas as aplicações. Uma aplicação nova entra com **um arquivo** `frontend/app/config/aplicacoes/<nome>.ts` (copie o `rpgenda.ts`) e uma linha em `frontend/app/config/aplicacoes/index.ts`. A configuração diz:
+
+- `termos`: como a aplicação chama grupo, encontro, evento, dono e participante (todos os textos usam isso). Hoje os termos de grupo, encontro e evento são tratados como femininos ("a campanha", "a sessão"); um termo masculino exigiria tratar os artigos.
+- `camposDoGrupo`, `camposDoEncontro` e `camposDoEvento`: os campos próprios (texto, número ou seleção; obrigatório ou não; limites). Os formulários e as listas são montados a partir deles. Em `camposDoEncontro`, o campo com `titulo: true` é o que dá nome ao encontro.
+- `api`: o nome das rotas (`/api/disciplinas` → `/api/campanhas`) e dos campos (`disciplinaId` → `campanhaId`). Por dentro o front fala o "dialeto do AllGenda"; a tradução acontece numa borda só (`plugins/axios.ts` e `utils/apiDaAplicacao.ts`).
+- `textos`, `rotuloDoGrupo`, `identidade` (paleta de cores, ícone), `portas`.
+
+Para rodar, `NUXT_PUBLIC_APLICACAO=<nome>` escolhe a configuração (veja as tarefas `mise run <nome>:frontend` no `mise.toml`).
 
 ## Sobre os outros arquivos desta pasta
 

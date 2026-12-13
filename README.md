@@ -14,8 +14,8 @@ tags, provas/entregas e colaboração entre colegas por disciplina.
 ## Estrutura do back-end
 
 O back-end é um framework de **gestão colaborativa de encontros e conteúdo por grupos**, com o AllGenda
-instanciado nele. O Maven tem dois módulos, um para o núcleo (`framework/`) e um para a aplicação (`allgenda/`),
-que depende do primeiro:
+instanciado nele, e o RPGenda (mesa de RPG) como segunda aplicação. O Maven tem três módulos: o núcleo (`framework/`) e as
+aplicações (`allgenda/` e `rpgenda/`), que dependem do primeiro:
 
 - `com.allgenda.framework` (módulo `framework`): o núcleo. Grupo, Encontro, Evento, Anotação, participação, tags, recorrência,
   imagens, usuários e autenticação, o acesso (participante aceito e dono) e o fluxo do assistente de IA e das
@@ -25,8 +25,12 @@ que depende do primeiro:
   Grupo, Encontro e Evento; `RecomendadorAllGenda` e `AssistenteTutor` herdam do núcleo. Os controllers, DTOs
   e mappers das rotas `/api/disciplinas`, `/api/aulas`, `/api/avaliacoes` etc. ficam aqui; os controllers genéricos (participantes, convites, recorrência, anotações, tags, imagens) estão no núcleo, com rotas neutras (`/api/grupos/...`, `/api/encontros/...`).
 
-O núcleo não depende da aplicação: as subclasses da aplicação é que o estendem. Como são módulos separados,
-o Maven impede o núcleo de importar a aplicação. Uma nova aplicação é um novo módulo irmão de `allgenda/`.
+- `com.allgenda.aplicacao.rpgenda` (módulo `rpgenda`): o RPGenda. Campanha, Sessão e Sessão especial são subclasses de Grupo, Encontro e Evento; `RecomendadorMesaRpg` e `AssistenteCronista` herdam do núcleo; rotas `/api/campanhas`, `/api/sessoes`, `/api/sessoes-especiais`.
+
+O núcleo não depende das aplicações: as subclasses é que o estendem. Como são módulos separados,
+o Maven impede o núcleo de importar a aplicação. Uma nova aplicação é um novo módulo irmão de `allgenda/` (veja
+`docs/framework/README.md`, "Como criar uma aplicação"). O front-end é um só: cada aplicação tem um arquivo de
+configuração em `frontend/app/config/aplicacoes/` (termos, campos, rotas, cores), escolhido por `NUXT_PUBLIC_APLICACAO`.
 
 ## Como rodar
 
@@ -77,6 +81,20 @@ O back-end fica em `http://localhost:8080` e o front-end em `http://localhost:30
 > As tarefas `mise run dev` e `mise run backend:dev` sobem o banco com Docker.
 > Sem Docker, use o comando do passo 2.
 
+### Rodar o RPGenda
+
+O RPGenda usa o **mesmo PostgreSQL** (mesmo contêiner Docker) do AllGenda, mas um **banco só dele**, chamado `rpgenda`.
+Um volume de banco que já existia não tem esse banco, então ele é criado por uma tarefa idempotente (`mise run db:rpgenda`,
+que as tarefas abaixo já chamam; se o banco já existe, ela só avisa). Rode sempre da raiz do repositório:
+
+```bash
+mise run rpgenda:dev        # banco + back-end (http://localhost:8081) + front-end (http://localhost:3001)
+```
+
+ou, em dois terminais, `mise run rpgenda:backend` e `mise run rpgenda:frontend`. O AllGenda continua em
+`http://localhost:8080` / `http://localhost:3000` e os dois podem rodar ao mesmo tempo. Cada banco tem os próprios
+usuários: o usuário de teste (`DEV_USUARIO_*`) é criado nos dois.
+
 ## Tarefas (`mise tasks` lista todas)
 
 | Comando | O que faz |
@@ -86,6 +104,9 @@ O back-end fica em `http://localhost:8080` e o front-end em `http://localhost:30
 | `mise run backend:dev` / `frontend:dev` | Inicia só um dos lados |
 | `mise run test` | Roda os testes do back-end |
 | `mise run build` | Gera o jar do back-end e o build do front-end |
+| `mise run rpgenda:dev` | Inicia banco, back-end (8081) e front-end (3001) do RPGenda |
+| `mise run rpgenda:backend` / `rpgenda:frontend` | Inicia só um dos lados do RPGenda |
+| `mise run db:rpgenda` | Cria o banco `rpgenda` no PostgreSQL, se ainda não existir |
 | `mise run db:up` / `db:down` | Sobe / para o PostgreSQL |
 | `mise run db:psql` / `db:logs` | Abre o `psql` / acompanha os logs |
 | `mise run db:reset` | Para o PostgreSQL e **apaga os dados** (pede confirmação) |
