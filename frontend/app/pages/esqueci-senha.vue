@@ -10,7 +10,7 @@
       <div class="brand">
 
         <h1 class="brand-name">
-          AllGenda
+          {{ aplicacao.nome }}
         </h1>
 
       </div>
@@ -200,6 +200,7 @@
 
 
 <script setup lang="ts">
+const { aplicacao } = useAplicacao()
 
 
 definePageMeta({

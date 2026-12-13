@@ -2,6 +2,9 @@
 import { Image as ImageIcon, Lock, Sparkles, Trash2, Users, X } from '@lucide/vue'
 import type { Anotacao, ImagemAnotacao, Tag, VisibilidadeAnotacao } from '~/types/anotacao'
 
+const { aplicacao, termos } = useAplicacao()
+const assistente = aplicacao.textos.assistente.toLowerCase()
+
 // Editor de uma anotação da página da aula. Título e texto são do autor e se salvam sozinhos pouco
 // depois da digitação; tags são salvas na hora e qualquer participante pode mexer nelas (SeletorTags).
 // Sem `anotacao`, edita uma anotação nova, que só é criada no backend quando ganha título ou texto.
@@ -314,8 +317,8 @@ onBeforeUnmount(() => {
           :disabled="ocupado"
           :aria-pressed="ehPrivada"
           :title="ehPrivada
-            ? 'Só você vê esta anotação, e o assistente não a lê. Clique para compartilhar com o grupo.'
-            : 'Todos os participantes da disciplina veem esta anotação. Clique para torná-la privada.'"
+            ? `Só você vê esta anotação, e o ${assistente} não a lê. Clique para compartilhar com o grupo.`
+            : `Todos os participantes da ${termos.grupo} veem esta anotação. Clique para torná-la privada.`"
           @click="alternarVisibilidade"
         >
           <Lock v-if="ehPrivada" :size="13" :stroke-width="2" aria-hidden="true" />
@@ -326,11 +329,11 @@ onBeforeUnmount(() => {
           v-if="salvaNoBackend && !ehPrivada"
           type="button"
           class="perguntar-assistente"
-          title="Perguntar ao assistente sobre esta anotação"
+          :title="`Perguntar ao ${assistente} sobre esta anotação`"
           @click="perguntarAoAssistente"
         >
           <Sparkles :size="13" :stroke-width="2" aria-hidden="true" />
-          Perguntar ao assistente
+          Perguntar ao {{ assistente }}
         </button>
       </span>
     </p>

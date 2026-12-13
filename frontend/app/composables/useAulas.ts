@@ -1,10 +1,11 @@
-// Edição de aula (só o dono): PATCH /api/aulas/{id} altera data, horário, tópico e o cancelamento;
-// DELETE /api/aulas/{id} apaga a aula com as anotações e imagens dela.
+// Edição de aula (só o dono): PATCH /api/aulas/{id} altera data, horário, os campos da aplicação (tópico e local
+// no AllGenda; título, modalidade e arco no RPGenda) e o cancelamento; DELETE /api/aulas/{id} apaga a aula com
+// as anotações e imagens dela.
 export interface EdicaoAula {
   data?: string
   horario?: string
-  topico?: string
   cancelada?: boolean
+  [campoDaAplicacao: string]: unknown
 }
 
 export function useAulas() {

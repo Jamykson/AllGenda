@@ -1,5 +1,6 @@
 import axios, { type InternalAxiosRequestConfig } from 'axios'
 import type { RespostaLogin } from '~/composables/useAuth'
+import { escolherAplicacao } from '~/config/aplicacoes'
 
 /**
  * Cliente HTTP (axios) apontando para a API do back-end.
@@ -22,6 +23,9 @@ function ehRotaPublica(config: InternalAxiosRequestConfig) {
 export default defineNuxtPlugin((nuxtApp) => {
   const config = useRuntimeConfig()
   const { token, definirSessao, sair } = useAuth()
+  const aplicacao = escolherAplicacao(config.public.aplicacao as string | undefined)
+  const paraAApi = camposParaAApi(aplicacao)
+  const paraOFront = camposParaOFront(aplicacao)
 
   const api = axios.create({
     baseURL: config.public.apiBase,
@@ -41,6 +45,20 @@ export default defineNuxtPlugin((nuxtApp) => {
       .finally(() => { loginEmAndamento = null })
     return loginEmAndamento
   }
+
+  // O front fala o dialeto do AllGenda; a API de cada aplicação tem os nomes dela (campanhas, sessões...).
+  // A tradução fica toda aqui, na ida (rota, parâmetros e corpo) e na volta (corpo da resposta).
+  api.interceptors.request.use((requisicao) => {
+    if (requisicao.url) requisicao.url = traduzirRota(aplicacao, requisicao.url)
+    requisicao.params = renomearCampos(requisicao.params, paraAApi)
+    requisicao.data = renomearCampos(requisicao.data, paraAApi)
+    return requisicao
+  })
+
+  api.interceptors.response.use((resposta) => {
+    resposta.data = renomearCampos(resposta.data, paraOFront)
+    return resposta
+  })
 
   api.interceptors.request.use(async (requisicao) => {
     if (ehRotaPublica(requisicao)) {

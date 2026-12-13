@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import type { Avaliacao } from '~/types/avaliacao'
 
+const { aplicacao, corPadrao } = useAplicacao()
+
 definePageMeta({
   layout:'default'
 })
@@ -48,9 +50,7 @@ interface Aula {
 
   horario:string
 
-  topico?:string
-
-  // texto que o backend monta para o encontro (na Aula, o tópico); aparece abaixo do rótulo
+  // texto que o backend monta para o encontro (o tópico da aula, "título · arco" da sessão); aparece abaixo do rótulo
   resumo?:string | null
 
   cancelada?:boolean
@@ -456,8 +456,8 @@ function avaliacoesDoDia(chave: string) {
     .filter(avaliacao => avaliacao.data === chave)
     .map(avaliacao => ({
       ...avaliacao,
-      titulo: `${avaliacao.tipo === 'PROVA' ? 'Prova' : 'Entrega'}: ${avaliacao.descricao}`,
-      cor: personalizacoes.value[avaliacao.disciplinaId]?.cor || '#2563eb'
+      titulo: `${rotuloDoTipoDoEvento(aplicacao.camposDoEvento, avaliacao)}: ${avaliacao.descricao}`,
+      cor: personalizacoes.value[avaliacao.disciplinaId]?.cor || corPadrao
     }))
 }
 
@@ -525,11 +525,11 @@ const aulasRecorrentes = Object.entries(horariosRecorrentes.value).flatMap(
       data: chave,
       horario: horarioFormatado,
       disciplinaId,
-      disciplinaNome: rotuloDaDisciplina({ nome: personalizacao?.nome || disciplina.nome, codigo: disciplina.codigo }),
+      disciplinaNome: rotuloDaDisciplina({ ...disciplina, nome: personalizacao?.nome || disciplina.nome }),
       horaInicio: horario.horaInicio,
       horaFim: horario.horaFim,
       recorrente: true,
-      cor: personalizacao?.cor || '#2563eb',
+      cor: personalizacao?.cor || corPadrao,
       icone: personalizacao?.icone
     }]
   }
@@ -753,7 +753,7 @@ async function carregarAgenda() {
                   rotuloDaDisciplina(disciplina),
 
                 cor:
-                  '#2563eb'
+                  corPadrao
 
               })
             )
@@ -1034,10 +1034,10 @@ tabindex="0"
 :style="{
 
 background:
-aula.cor || '#2563eb',
+aula.cor || corPadrao,
 
 color:
-corTextoParaFundo(aula.cor || '#2563eb')
+corTextoParaFundo(aula.cor || corPadrao)
 
 }"
 

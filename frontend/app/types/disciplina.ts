@@ -1,4 +1,8 @@
+// Os campos exclusivos de cada aplicação (código, professor e semestre no AllGenda; sistema e tema no RPGenda)
+// vêm do config da aplicação (config/aplicacoes/*.ts): por isso o índice aberto. Os três declarados abaixo são
+// os do AllGenda, mantidos só para a leitura do código.
 export interface Disciplina {
+  [campoDaAplicacao: string]: unknown
 
   id: string
 
@@ -35,20 +39,17 @@ export interface Participante {
 export interface NovaDisciplina {
   nome: string
   descricao: string
-  codigo: string
-  professor: string
-  semestre: string
+  // os campos exclusivos da aplicação, em texto (veja config/aplicacoes/*.ts)
+  campos: Record<string, string>
   cor: string
   icone: string
   horario?: HorarioRecorrente
 }
 
-// o que o dono edita na disciplina (PATCH /api/disciplinas/{id})
+// o que o dono edita na disciplina (PATCH /api/disciplinas/{id}): a descrição e os campos da aplicação
 export interface DadosEditaveisDaDisciplina {
   descricao: string
-  codigo: string
-  professor: string
-  semestre: string
+  campos: Record<string, string>
 }
 
 export type FrequenciaRecorrencia = 'SEMANAL' | 'QUINZENAL'

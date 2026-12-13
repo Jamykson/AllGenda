@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import { Search, ClipboardList, Mail } from '@lucide/vue'
+
+const { aplicacao, termos } = useAplicacao()
 const { sair } = useAuth()
 </script>
 
 <template>
   <aside class="sidebar">
     <div class="logo">
-      <strong>AllGenda</strong>
-      <span>Organização acadêmica</span>
+      <strong>{{ aplicacao.nome }}</strong>
+      <span>{{ aplicacao.subtitulo }}</span>
     </div>
 
     <nav>
@@ -37,10 +39,10 @@ const { sair } = useAuth()
             <path d="M8 9.5h8M8 13h8" />
           </svg>
         </span>
-        <span>Disciplinas</span>
+        <span>{{ termos.Grupos }}</span>
       </NuxtLink>
       <NuxtLink to="/avaliacoes" class="nav-item">
-        <ClipboardList :size="16" aria-hidden="true" /><span>Provas e entregas</span>
+        <ClipboardList :size="16" aria-hidden="true" /><span>{{ termos.EventosEmLista }}</span>
       </NuxtLink>
       <NuxtLink to="/convites" class="nav-item">
         <Mail :size="16" aria-hidden="true" /><span>Convites</span>

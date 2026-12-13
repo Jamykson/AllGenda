@@ -16,8 +16,9 @@ export interface AulaPesquisa {
   disciplinaIcone?: string
   data: string
   horario: string
-  topico?: string | null
   recorrente?: boolean
+  // os campos exclusivos da aplicação (tópico no AllGenda, título e arco no RPGenda)
+  [campoDaAplicacao: string]: unknown
 }
 
 export interface AnotacaoPesquisa {
@@ -39,7 +40,7 @@ interface AulaApi {
   id: string
   data: string
   horario: string
-  topico?: string | null
+  [campoDaAplicacao: string]: unknown
 }
 
 function paraAnotacaoPesquisa(anotacao: Anotacao): AnotacaoPesquisa {
@@ -115,7 +116,6 @@ function gerarAulasRecorrentes(
           disciplinaIcone: disciplina.icone,
           data: dataAula,
           horario: horarioFormatado,
-          topico: null,
           recorrente: true
         })
       }
@@ -134,6 +134,7 @@ export function usePesquisa(filtros: { disciplinaId: Ref<string>, autor: Ref<Fil
   const { listar } = useDisciplinas()
   const { listarPorDisciplina, listarDosColegas, listarTags } = useAnotacoes()
   const { $api } = useNuxtApp()
+  const { termos } = useAplicacao()
   const { recorrencias, carregar: carregarRecorrencias } = useRecorrencias()
   const disciplinas = ref<Disciplina[]>([])
   const aulas = ref<AulaPesquisa[]>([])
@@ -265,7 +266,7 @@ export function usePesquisa(filtros: { disciplinaId: Ref<string>, autor: Ref<Fil
     catch (falha) {
       console.error('[pesquisa] erro ao carregar anotações dos colegas:', falha)
       if (consulta === consultaAtual) {
-        erro.value = mensagemDeErro(falha, 'Não foi possível carregar as anotações dos colegas.')
+        erro.value = mensagemDeErro(falha, `Não foi possível carregar as anotações dos ${termos.participantes}.`)
       }
     }
     finally {
@@ -287,8 +288,8 @@ export function usePesquisa(filtros: { disciplinaId: Ref<string>, autor: Ref<Fil
         problemaDisciplina.value = problema
         return
       }
-      console.error('[pesquisa] erro ao conferir a disciplina:', falha)
-      erro.value = mensagemDeErro(falha, 'Não foi possível carregar as anotações desta disciplina.')
+      console.error('[pesquisa] erro ao conferir o grupo:', falha)
+      erro.value = mensagemDeErro(falha, `Não foi possível carregar as anotações desta ${termos.grupo}.`)
     }
   }
 

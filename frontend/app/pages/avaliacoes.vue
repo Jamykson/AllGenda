@@ -1,19 +1,28 @@
 <script setup lang="ts">
-import type { Avaliacao, TipoAvaliacao } from '~/types/avaliacao'
+import type { Avaliacao } from '~/types/avaliacao'
 import type { Disciplina } from '~/types/disciplina'
 import { mensagemDeErro } from '~/composables/useAnotacoes'
 
+// A página dos eventos do grupo: as provas e entregas do AllGenda, as sessões especiais do RPGenda. O tipo e
+// os campos extras do evento vêm do config da aplicação.
+const { aplicacao, termos } = useAplicacao()
+const campos = aplicacao.camposDoEvento
+const campoTipo = campos.find(campo => campo.chave === 'tipo')
+const camposExtras = campos.filter(campo => campo.chave !== 'tipo')
 const api = useAvaliacoes()
 const disciplinasApi = useDisciplinas()
 const disciplinas = ref<Disciplina[]>([])
 const disciplinaId = ref('')
-// só o dono da disciplina selecionada cadastra avaliações; null enquanto descobre
+// só o dono do grupo selecionado cadastra eventos; null enquanto descobre
 const ehDono = ref<boolean | null>(null)
 const { usuario } = useAuth()
-const tipo = ref<TipoAvaliacao>('PROVA')
+// um valor de texto por campo (o tipo começa na primeira opção); os números só são convertidos ao enviar
+function valoresIniciais(): ValoresDosCampos {
+  return { ...valoresDosCampos(campos), tipo: campoTipo?.opcoes?.[0]?.valor ?? '' }
+}
+const valores = ref<ValoresDosCampos>(valoresIniciais())
 const descricao = ref('')
 const data = ref('')
-const peso = ref('') // opcional, de 0 a 100
 const avaliacoes = ref<Avaliacao[]>([])
 const carregandoDisciplinas = ref(true)
 const carregando = ref(false)
@@ -39,7 +48,7 @@ async function carregarDisciplinas() {
     disciplinas.value = await disciplinasApi.listar()
     if (!disciplinaId.value) disciplinaId.value = disciplinas.value[0]?.id ?? ''
   } catch (erro) {
-    erroDisciplinas.value = mensagemDeErro(erro, 'Não foi possível carregar as disciplinas.')
+    erroDisciplinas.value = mensagemDeErro(erro, `Não foi possível carregar as ${termos.grupos}.`)
   } finally {
     carregandoDisciplinas.value = false
   }
@@ -54,10 +63,10 @@ async function carregarAvaliacoes() {
   carregando.value = true
   try {
     const resposta = await api.listar(id)
-    // Uma resposta antiga não pode substituir a lista da disciplina recém-selecionada.
+    // Uma resposta antiga não pode substituir a lista do grupo recém-selecionado.
     if (atual === consulta) avaliacoes.value = resposta
   } catch (erro) {
-    if (atual === consulta) erroLista.value = mensagemDeErro(erro, 'Não foi possível carregar as avaliações.')
+    if (atual === consulta) erroLista.value = mensagemDeErro(erro, `Não foi possível carregar as ${termos.eventos}.`)
   } finally {
     if (atual === consulta) carregando.value = false
   }
@@ -67,30 +76,37 @@ async function cadastrar() {
   if (salvando.value) return
   erroForm.value = ''
   sucesso.value = ''
-  if (!disciplinaId.value || !['PROVA', 'ENTREGA'].includes(tipo.value) || !data.value) {
-    erroForm.value = 'Selecione a disciplina, o tipo e a data.'
+  if (!disciplinaId.value || !valores.value.tipo || !data.value) {
+    erroForm.value = `Selecione a ${termos.grupo}, o tipo e a data.`
     return
   }
   if (!descricao.value.trim() || descricao.value.trim().length > 500) {
     erroForm.value = 'Informe uma descrição de até 500 caracteres.'
     return
   }
-  const pesoTexto = String(peso.value ?? '').trim()
-  const pesoNumero = pesoTexto === '' ? null : Number(pesoTexto)
-  if (pesoNumero !== null && (!Number.isInteger(pesoNumero) || pesoNumero < 0 || pesoNumero > 100)) {
-    erroForm.value = 'O peso deve ser um número inteiro de 0 a 100.'
-    return
+  for (const campo of camposExtras) {
+    const problema = campo.tipo === 'numero' ? erroDoCampoNumerico(campo, valores.value[campo.chave] ?? '') : ''
+    if (problema) {
+      erroForm.value = problema
+      return
+    }
   }
   salvando.value = true
   try {
-    const criada = await api.criar({ disciplinaId: disciplinaId.value, tipo: tipo.value, descricao: descricao.value.trim(), data: data.value, peso: pesoNumero })
+    const criada = await api.criar({
+      disciplinaId: disciplinaId.value,
+      tipo: valores.value.tipo,
+      descricao: descricao.value.trim(),
+      data: data.value,
+      ...Object.fromEntries(camposExtras.map(campo => [campo.chave, valorParaApi(campo, valores.value[campo.chave] ?? '')]))
+    })
     avaliacoes.value = [...avaliacoes.value, criada]
     descricao.value = ''
     data.value = ''
-    peso.value = ''
-    sucesso.value = 'Avaliação cadastrada.'
+    valores.value = { ...valoresIniciais(), tipo: valores.value.tipo }
+    sucesso.value = `${termos.Evento} cadastrada.`
   } catch (erro) {
-    erroForm.value = mensagemDeErro(erro, 'Não foi possível cadastrar a avaliação.')
+    erroForm.value = mensagemDeErro(erro, `Não foi possível cadastrar a ${termos.evento}.`)
   } finally {
     salvando.value = false
   }
@@ -121,50 +137,50 @@ onMounted(carregarDisciplinas)
 
 <template>
   <div class="colaboracao">
-    <header><h1>Provas e entregas</h1><p>Organize suas avaliações e acompanhe as próximas datas.</p></header>
+    <header><h1>{{ termos.EventosEmLista }}</h1><p>{{ aplicacao.textos.eventosSubtitulo }}</p></header>
     <p v-if="sucesso" class="sucesso" role="status">{{ sucesso }}</p>
     <section class="painel">
-      <h2>Nova avaliação</h2>
-      <p v-if="carregandoDisciplinas" role="status">Carregando disciplinas…</p>
+      <h2>Nova {{ termos.evento }}</h2>
+      <p v-if="carregandoDisciplinas" role="status">Carregando {{ termos.grupos }}…</p>
       <div v-else-if="erroDisciplinas" class="erro" role="alert">
         <p>{{ erroDisciplinas }}</p><button @click="carregarDisciplinas">Tentar novamente</button>
       </div>
-      <p v-else-if="!disciplinas.length" class="muted">Você precisa <NuxtLink class="link" to="/disciplinas">criar uma disciplina</NuxtLink> para cadastrar avaliações.</p>
+      <p v-else-if="!disciplinas.length" class="muted">Você precisa <NuxtLink class="link" to="/disciplinas">criar uma {{ termos.grupo }}</NuxtLink> para cadastrar {{ termos.eventos }}.</p>
       <template v-else>
-        <label>Disciplina
-          <select aria-label="Disciplina" v-model="disciplinaId" required :disabled="salvando">
+        <label>{{ termos.Grupo }}
+          <select :aria-label="termos.Grupo" v-model="disciplinaId" required :disabled="salvando">
             <option v-for="disciplina in disciplinas" :key="disciplina.id" :value="disciplina.id">{{ disciplina.nome }}</option>
           </select>
         </label>
         <p v-if="ehDono === null" class="muted" role="status">Verificando permissões…</p>
-        <p v-else-if="!ehDono" class="muted">Só o dono da disciplina cadastra provas e entregas. Você pode ver as avaliações abaixo.</p>
+        <p v-else-if="!ehDono" class="muted">Só o {{ termos.dono }} da {{ termos.grupo }} cadastra {{ termos.eventosEmLista }}. Você pode ver as {{ termos.eventos }} abaixo.</p>
       <form v-else @submit.prevent="cadastrar">
         <div class="campos">
-          <label>Tipo<select aria-label="Tipo" v-model="tipo" required :disabled="salvando"><option value="PROVA">Prova</option><option value="ENTREGA">Entrega</option></select></label>
+          <label v-if="campoTipo">{{ campoTipo.rotulo }}<select :aria-label="campoTipo.rotulo" v-model="valores.tipo" required :disabled="salvando"><option v-for="opcao in campoTipo.opcoes" :key="opcao.valor" :value="opcao.valor">{{ opcao.rotulo }}</option></select></label>
           <label>Data<input v-model="data" type="date" required :disabled="salvando" /></label>
-          <label>Peso em % (opcional)<input v-model="peso" type="number" min="0" max="100" step="1" :disabled="salvando" placeholder="Ex.: 30" /></label>
+          <label v-for="campo in camposExtras" :key="campo.chave">{{ campo.rotulo }}<input v-model="valores[campo.chave]" :type="campo.tipo === 'numero' ? 'number' : 'text'" :min="campo.minimo" :max="campo.limite" :step="campo.tipo === 'numero' ? 1 : undefined" :maxlength="campo.maximo" :disabled="salvando" :placeholder="campo.placeholder" /></label>
         </div>
-        <label>Descrição<textarea v-model="descricao" rows="3" maxlength="500" required :disabled="salvando" placeholder="Ex.: Prova dos capítulos 1 e 2" /></label>
+        <label>Descrição<textarea v-model="descricao" rows="3" maxlength="500" required :disabled="salvando" :placeholder="aplicacao.textos.placeholderDoEvento" /></label>
         <p v-if="erroForm" class="erro" role="alert">{{ erroForm }}</p>
-        <div class="acoes"><button type="submit" class="primario" :disabled="salvando || carregando">{{ salvando ? 'Salvando…' : 'Cadastrar avaliação' }}</button></div>
+        <div class="acoes"><button type="submit" class="primario" :disabled="salvando || carregando">{{ salvando ? 'Salvando…' : `Cadastrar ${termos.evento}` }}</button></div>
       </form>
       </template>
     </section>
     <section v-if="disciplinaId" class="painel" aria-live="polite">
-      <h2>Próximas avaliações</h2>
-      <p v-if="carregando" role="status">Carregando avaliações…</p>
+      <h2>Próximas {{ termos.eventos }}</h2>
+      <p v-if="carregando" role="status">Carregando {{ termos.eventos }}…</p>
       <div v-else-if="erroLista" class="erro" role="alert"><p>{{ erroLista }}</p><button @click="carregarAvaliacoes">Tentar novamente</button></div>
       <template v-else>
-        <p v-if="!proximas.length" class="muted">Nenhuma avaliação futura nesta disciplina.</p>
+        <p v-if="!proximas.length" class="muted">Nenhuma {{ termos.evento }} futura nesta {{ termos.grupo }}.</p>
         <ul v-else class="lista">
           <li v-for="item in proximas" :key="item.id" class="item">
-            <div><span class="tipo" :class="{ entrega: item.tipo === 'ENTREGA' }">{{ item.tipo === 'PROVA' ? 'Prova' : 'Entrega' }}</span><p>{{ item.descricao }}<span v-if="item.peso != null"> · {{ item.peso }}%</span></p></div>
+            <div><span class="tipo" :class="{ entrega: item.tipo === 'ENTREGA' }">{{ rotuloDoTipoDoEvento(campos, item) }}</span><p>{{ item.descricao }}<span v-for="extra in extrasDoEvento(campos, item)" :key="extra"> · {{ extra }}</span></p></div>
             <time :datetime="item.data">{{ formatarData(item.data) }}</time>
           </li>
         </ul>
         <details v-if="anteriores.length" class="mt-6">
-          <summary class="cursor-pointer font-semibold">Avaliações anteriores ({{ anteriores.length }})</summary>
-          <ul class="lista"><li v-for="item in anteriores" :key="item.id" class="item"><p>{{ item.tipo === 'PROVA' ? 'Prova' : 'Entrega' }} · {{ item.descricao }}<span v-if="item.peso != null"> · {{ item.peso }}%</span></p><time :datetime="item.data">{{ formatarData(item.data) }}</time></li></ul>
+          <summary class="cursor-pointer font-semibold">{{ termos.Eventos }} anteriores ({{ anteriores.length }})</summary>
+          <ul class="lista"><li v-for="item in anteriores" :key="item.id" class="item"><p>{{ rotuloDoTipoDoEvento(campos, item) }} · {{ item.descricao }}<span v-for="extra in extrasDoEvento(campos, item)" :key="extra"> · {{ extra }}</span></p><time :datetime="item.data">{{ formatarData(item.data) }}</time></li></ul>
         </details>
       </template>
     </section>

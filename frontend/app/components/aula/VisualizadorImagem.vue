@@ -2,6 +2,9 @@
 import { ChevronLeft, ChevronRight, PencilLine, Sparkles, Trash2, X } from '@lucide/vue'
 import type { ImagemAula } from '~/types/anotacao'
 
+const { aplicacao } = useAplicacao()
+const assistente = aplicacao.textos.assistente.toLowerCase()
+
 // Imagem da galeria em tamanho grande, com a legenda. As setas passam para a imagem anterior ou
 // seguinte e Esc fecha. O autor edita a legenda e exclui a imagem por aqui, e qualquer participante
 // pode perguntar sobre ela ao assistente.
@@ -126,11 +129,11 @@ onBeforeUnmount(() => {
           v-if="!editando"
           type="button"
           class="acao acao-assistente"
-          title="Perguntar ao assistente sobre esta imagem"
+          :title="`Perguntar ao ${assistente} sobre esta imagem`"
           @click="emit('perguntar', imagem)"
         >
           <Sparkles :size="17" :stroke-width="1.8" aria-hidden="true" />
-          Perguntar ao assistente
+          Perguntar ao {{ assistente }}
         </button>
         <template v-if="ehDoUsuario && !editando">
           <button type="button" class="acao" title="Editar legenda" aria-label="Editar legenda" :disabled="ocupado" @click="iniciarEdicao">

@@ -45,6 +45,7 @@ async function detalheDoErro(resposta: Response, padrao: string) {
 
 export function useAssistente() {
   const config = useRuntimeConfig()
+  const { aplicacao } = useAplicacao()
   const { token, sair } = useAuth()
 
   // entrega cada pedaço do texto em aoReceberTexto e termina quando a resposta acaba; lança Error com
@@ -55,7 +56,8 @@ export function useAssistente() {
     aoReceberTexto: (texto: string) => void,
     sinal: AbortSignal
   ) {
-    const resposta = await fetch(`${config.public.apiBase}/api/aulas/${aulaId}/assistente`, {
+    // a rota do assistente tem o nome da aplicação (/api/aulas/... no AllGenda, /api/sessoes/... no RPGenda)
+    const resposta = await fetch(`${config.public.apiBase}${traduzirRota(aplicacao, `/api/aulas/${aulaId}/assistente`)}`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

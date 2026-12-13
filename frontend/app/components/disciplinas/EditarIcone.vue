@@ -2,6 +2,8 @@
 import type { Disciplina } from '~/types/disciplina'
 import { Sticker } from '@lucide/vue'
 
+const { termos } = useAplicacao()
+
 const props = defineProps<{
   disciplina: Disciplina
 }>()
@@ -90,7 +92,7 @@ onBeforeUnmount(() => {
     ref="gatilho"
     type="button"
     class="botao-personalizacao"
-    aria-label="Editar ícone da disciplina"
+    :aria-label="`Editar ícone da ${termos.grupo}`"
     title="Editar ícone"
     :aria-expanded="aberta"
     @click="alternar"

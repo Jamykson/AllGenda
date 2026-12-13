@@ -1,15 +1,16 @@
 <script setup lang="ts">
 import type { HorarioRecorrente, Participante } from '~/types/disciplina'
 
+// Os campos exclusivos da aplicação (tópico e local no AllGenda; título, modalidade e arco no RPGenda) vêm do
+// config e ficam no índice aberto.
 interface Aula {
   id: string
   data: string
   horario: string
-  topico: string | null
-  local?: string | null
   recorrente?: boolean
   cancelada?: boolean
   anotacoes?: number
+  [campoDaAplicacao: string]: unknown
 }
 
 const props = defineProps<{
@@ -24,6 +25,11 @@ const { recorrencias, carregar: carregarRecorrencias } = useRecorrencias()
 const { atualizarAula, excluirAula } = useAulas()
 const { cadastrarAulaRecorrente } = useAnotacoes()
 const { usuario } = useAuth()
+const { aplicacao, termos, corPadrao } = useAplicacao()
+const campos = aplicacao.camposDoEncontro
+// uma aplicação com campo obrigatório no encontro (o título da sessão) não cria o encontro da recorrência
+// "no escuro": o dono preenche o formulário primeiro
+const exigeFormularioParaCriar = campos.some(campo => campo.obrigatorio)
 const aulas = ref<Aula[]>([])
 const carregando = ref(true)
 const erro = ref('')
@@ -31,7 +37,7 @@ const erro = ref('')
 // só o dono edita, cancela e exclui aulas
 const ehDono = ref(false)
 const editandoId = ref<string | null>(null)
-const rascunho = reactive({ data: '', horario: '', topico: '', local: '' })
+const rascunho = reactive({ data: '', horario: '', campos: valoresDosCampos(campos) as ValoresDosCampos })
 const ocupadaId = ref<string | null>(null)
 const erroAcao = ref('')
 
@@ -54,10 +60,18 @@ function podeAgir(aula: Aula) {
 function comecarEdicao(aula: Aula) {
   rascunho.data = aula.data
   rascunho.horario = aula.horario
-  rascunho.topico = aula.topico ?? ''
-  rascunho.local = aula.local ?? ''
+  rascunho.campos = valoresDosCampos(campos, aula)
   erroAcao.value = ''
   editandoId.value = aula.id
+}
+
+// o título do encontro nas listas e na ordenação ("tópico" da aula, "título" da sessão)
+function titulo(aula: Aula) {
+  return tituloDoEncontro(campos, aula, termos.Encontro)
+}
+
+function detalhes(aula: Aula) {
+  return detalhesDoEncontro(campos, aula)
 }
 
 async function salvarEdicao(aula: Aula) {
@@ -65,31 +79,52 @@ async function salvarEdicao(aula: Aula) {
     erroAcao.value = 'Data e horário são obrigatórios.'
     return
   }
+  if (faltaCampoObrigatorio(campos, rascunho.campos)) {
+    erroAcao.value = `Informe ${frasePedindoCampos(campos)} da ${termos.encontro}.`
+    return
+  }
   ocupadaId.value = aula.id
   erroAcao.value = ''
   try {
-    const atualizada = await atualizarAula<Aula>(aula.id, {
-      data: rascunho.data,
-      horario: rascunho.horario.trim(),
-      // tópico e local são opcionais: texto vazio limpa o campo
-      topico: rascunho.topico.trim(),
-      local: rascunho.local.trim()
-    })
-    Object.assign(aula, atualizada)
+    if (aula.recorrente) {
+      // a ocorrência da recorrência ainda não existe: o formulário a cria, com a data e o horário dela
+      const criada = await cadastrarAulaRecorrente({
+        id: aula.id,
+        data: rascunho.data,
+        horario: rascunho.horario.trim(),
+        recorrente: true,
+        disciplinaId: props.disciplinaId
+      }, rascunho.campos)
+      Object.assign(aula, criada, { recorrente: false })
+    }
+    else {
+      // campos de texto opcionais: texto vazio limpa o campo
+      const atualizada = await atualizarAula<Aula>(aula.id, {
+        data: rascunho.data,
+        horario: rascunho.horario.trim(),
+        ...Object.fromEntries(campos.map(campo => [campo.chave, valorParaEdicao(campo, rascunho.campos[campo.chave] ?? '')]))
+      })
+      Object.assign(aula, atualizada)
+    }
     ordenar()
     editandoId.value = null
   }
   catch (err) {
     console.error('[aulas] falha ao editar:', err)
-    erroAcao.value = mensagemDeErro(err, 'Não foi possível salvar a aula.')
+    erroAcao.value = mensagemDeErro(err, `Não foi possível salvar a ${termos.encontro}.`)
   }
   finally {
     ocupadaId.value = null
   }
 }
 
-// uma ocorrência da recorrência ainda não existe no backend: o dono a cria (só ele pode)
+// uma ocorrência da recorrência ainda não existe no backend: o dono a cria (só ele pode). Com campos
+// obrigatórios, abre o formulário; sem eles, cria direto.
 async function criarAula(aula: Aula) {
+  if (exigeFormularioParaCriar) {
+    comecarEdicao(aula)
+    return
+  }
   ocupadaId.value = aula.id
   erroAcao.value = ''
   try {
@@ -97,7 +132,6 @@ async function criarAula(aula: Aula) {
       id: aula.id,
       data: aula.data,
       horario: aula.horario,
-      topico: null,
       recorrente: true,
       disciplinaId: props.disciplinaId
     })
@@ -105,7 +139,7 @@ async function criarAula(aula: Aula) {
   }
   catch (err) {
     console.error('[aulas] falha ao criar a aula:', err)
-    erroAcao.value = mensagemDeErro(err, 'Não foi possível criar a aula.')
+    erroAcao.value = mensagemDeErro(err, `Não foi possível criar a ${termos.encontro}.`)
   }
   finally {
     ocupadaId.value = null
@@ -115,7 +149,7 @@ async function criarAula(aula: Aula) {
 // cancelar não apaga nada: a aula e as anotações continuam, só ficam marcadas
 async function alternarCancelamento(aula: Aula) {
   const cancelando = !aula.cancelada
-  if (cancelando && !window.confirm('Cancelar esta aula? Ela continua na lista, marcada como cancelada, com as anotações.')) {
+  if (cancelando && !window.confirm(`Cancelar esta ${termos.encontro}? Ela continua na lista, marcada como cancelada, com as anotações.`)) {
     return
   }
   ocupadaId.value = aula.id
@@ -127,7 +161,6 @@ async function alternarCancelamento(aula: Aula) {
         id: aula.id,
         data: aula.data,
         horario: aula.horario,
-        topico: null,
         recorrente: true,
         disciplinaId: props.disciplinaId
       })
@@ -138,7 +171,7 @@ async function alternarCancelamento(aula: Aula) {
   }
   catch (err) {
     console.error('[aulas] falha ao cancelar:', err)
-    erroAcao.value = mensagemDeErro(err, 'Não foi possível alterar o cancelamento da aula.')
+    erroAcao.value = mensagemDeErro(err, `Não foi possível alterar o cancelamento da ${termos.encontro}.`)
   }
   finally {
     ocupadaId.value = null
@@ -150,8 +183,8 @@ async function excluir(aula: Aula) {
   const notas = aula.anotacoes ?? 0
   const aviso = notas > 0
     ? `Ela tem ${notas} ${notas === 1 ? 'anotação' : 'anotações'} do grupo, que serão apagadas junto com as anotações privadas e as imagens. `
-    : 'As anotações privadas e as imagens da aula também serão apagadas. '
-  if (!window.confirm(`Excluir esta aula? ${aviso}Isso não pode ser desfeito. Para só avisar que não vai acontecer, use "Cancelar aula".`)) {
+    : `As anotações privadas e as imagens da ${termos.encontro} também serão apagadas. `
+  if (!window.confirm(`Excluir esta ${termos.encontro}? ${aviso}Isso não pode ser desfeito. Para só avisar que não vai acontecer, use "Cancelar ${termos.encontro}".`)) {
     return
   }
   ocupadaId.value = aula.id
@@ -162,7 +195,7 @@ async function excluir(aula: Aula) {
   }
   catch (err) {
     console.error('[aulas] falha ao excluir:', err)
-    erroAcao.value = mensagemDeErro(err, 'Não foi possível excluir a aula.')
+    erroAcao.value = mensagemDeErro(err, `Não foi possível excluir a ${termos.encontro}.`)
   }
   finally {
     ocupadaId.value = null
@@ -173,7 +206,7 @@ function ordenar() {
   aulas.value = [...aulas.value].sort((aulaA, aulaB) =>
     aulaA.data.localeCompare(aulaB.data)
     || minutosInicio(aulaA.horario) - minutosInicio(aulaB.horario)
-    || (aulaA.topico || '').localeCompare(aulaB.topico || '', 'pt-BR')
+    || titulo(aulaA).localeCompare(titulo(aulaB), 'pt-BR')
   )
 }
 
@@ -193,7 +226,7 @@ const aulasOrdenadas = computed(() =>
   [...aulas.value].sort((aulaA, aulaB) =>
     aulaA.data.localeCompare(aulaB.data)
     || minutosInicio(aulaA.horario) - minutosInicio(aulaB.horario)
-    || (aulaA.topico || '').localeCompare(aulaB.topico || '', 'pt-BR')
+    || titulo(aulaA).localeCompare(titulo(aulaB), 'pt-BR')
   )
 )
 
@@ -242,7 +275,7 @@ function horaInicio(horario: string) {
 }
 
 function estiloAula(aula: Aula) {
-  const corBase = props.cor || '#2563eb'
+  const corBase = props.cor || corPadrao
   const jaOcorrida = aulaJaOcorrida(aula.data)
 
   if (!jaOcorrida) {
@@ -296,7 +329,6 @@ function gerarOcorrencias(horario: HorarioRecorrente): Aula[] {
         id: `recorrente-${props.disciplinaId}-${chaveData}`,
         data: chaveData,
         horario: `${horario.horaInicio} – ${horario.horaFim}`,
-        topico: null,
         recorrente: true
       })
     }
@@ -320,7 +352,7 @@ async function carregarAulas() {
   }
   catch (error) {
     console.error('[disciplinas] erro ao carregar aulas:', error)
-    erro.value = 'Não foi possível carregar as aulas cadastradas.'
+    erro.value = `Não foi possível carregar as ${termos.encontros} cadastradas.`
   }
 
   await carregarRecorrencias()
@@ -338,7 +370,7 @@ async function carregarAulas() {
   aulas.value = [...aulas.value].sort((aulaA, aulaB) =>
     aulaA.data.localeCompare(aulaB.data)
     || minutosInicio(aulaA.horario) - minutosInicio(aulaB.horario)
-    || (aulaA.topico || '').localeCompare(aulaB.topico || '', 'pt-BR')
+    || titulo(aulaA).localeCompare(titulo(aulaB), 'pt-BR')
   )
 
   carregando.value = false
@@ -363,16 +395,16 @@ watch(() => recorrencias.value[props.disciplinaId], (nova, antiga) => {
   >
     <header class="cabecalho-aulas">
       <div>
-        <h3 v-if="!props.disciplinaNome" id="titulo-aulas-disciplina">Aulas</h3>
+        <h3 v-if="!props.disciplinaNome" id="titulo-aulas-disciplina">{{ termos.Encontros }}</h3>
         <p v-if="!carregando && !erro">
           <template v-if="props.disciplinaNome">{{ props.disciplinaNome }} • </template>
-          {{ aulas.length }} {{ aulas.length === 1 ? 'aula cadastrada' : 'aulas cadastradas' }}
+          {{ aulas.length }} {{ aulas.length === 1 ? `${termos.encontro} cadastrada` : `${termos.encontros} cadastradas` }}
         </p>
       </div>
     </header>
 
     <p v-if="carregando" class="estado-aulas" role="status">
-      Carregando aulas...
+      Carregando {{ termos.encontros }}...
     </p>
 
     <div v-if="!carregando && erro" class="estado-erro" role="alert">
@@ -381,7 +413,7 @@ watch(() => recorrencias.value[props.disciplinaId], (nova, antiga) => {
     </div>
 
     <p v-if="!carregando && !aulasOrdenadas.length" class="estado-aulas">
-      Nenhuma aula cadastrada.
+      Nenhuma {{ termos.encontro }} cadastrada.
     </p>
 
     <p v-if="erroAcao" class="estado-erro" role="alert">{{ erroAcao }}</p>
@@ -399,12 +431,30 @@ watch(() => recorrencias.value[props.disciplinaId], (nova, antiga) => {
         @keydown.space.self.prevent="abrirAula(aula)"
       >
         <form v-if="editandoId === aula.id" class="edicao-aula" @click.stop @submit.prevent="salvarEdicao(aula)">
-          <input v-model="rascunho.data" type="date" aria-label="Data da aula" :disabled="ocupadaId === aula.id">
-          <input v-model="rascunho.horario" type="text" aria-label="Horário da aula" placeholder="08:00" :disabled="ocupadaId === aula.id">
-          <input v-model="rascunho.topico" type="text" aria-label="Tópico da aula" placeholder="Tópico (opcional)" :disabled="ocupadaId === aula.id">
-          <input v-model="rascunho.local" type="text" aria-label="Local da aula" placeholder="Local (opcional)" :disabled="ocupadaId === aula.id">
+          <input v-model="rascunho.data" type="date" :aria-label="`Data da ${termos.encontro}`" :disabled="ocupadaId === aula.id">
+          <input v-model="rascunho.horario" type="text" :aria-label="`Horário da ${termos.encontro}`" placeholder="08:00" :disabled="ocupadaId === aula.id">
+          <template v-for="campo in campos" :key="campo.chave">
+            <select
+              v-if="campo.tipo === 'selecao'"
+              v-model="rascunho.campos[campo.chave]"
+              :aria-label="`${campo.rotulo} da ${termos.encontro}`"
+              :disabled="ocupadaId === aula.id"
+            >
+              <option value="" disabled>{{ campo.rotulo }}</option>
+              <option v-for="opcao in campo.opcoes" :key="opcao.valor" :value="opcao.valor">{{ opcao.rotulo }}</option>
+            </select>
+            <input
+              v-else
+              v-model="rascunho.campos[campo.chave]"
+              type="text"
+              :maxlength="campo.maximo"
+              :aria-label="`${campo.rotulo} da ${termos.encontro}`"
+              :placeholder="campo.placeholder ?? campo.rotulo"
+              :disabled="ocupadaId === aula.id"
+            >
+          </template>
           <div class="acoes-aula">
-            <button type="submit" :disabled="ocupadaId === aula.id">Salvar</button>
+            <button type="submit" :disabled="ocupadaId === aula.id">{{ aula.recorrente ? `Criar ${termos.encontro}` : 'Salvar' }}</button>
             <button type="button" :disabled="ocupadaId === aula.id" @click="editandoId = null">Cancelar edição</button>
           </div>
         </form>
@@ -417,16 +467,22 @@ watch(() => recorrencias.value[props.disciplinaId], (nova, antiga) => {
             </time>
           </div>
           <div class="detalhes-aula">
-            <strong>{{ aula.topico || 'Aula' }}</strong>
-            <span v-if="aula.local" class="local-aula">{{ aula.local }}</span>
+            <strong>{{ titulo(aula) }}</strong>
+            <span v-if="detalhes(aula).length" class="local-aula">{{ detalhes(aula).join(' · ') }}</span>
             <span v-if="aula.cancelada" class="selo-cancelada">Cancelada</span>
-            <span v-if="aula.recorrente && !ehDono" class="local-aula">Ainda não aberta pelo dono</span>
+            <span v-if="aula.recorrente && !ehDono" class="local-aula">Ainda não aberta pelo {{ termos.dono }}</span>
           </div>
           <div v-if="ehDono" class="acoes-aula" @click.stop @keydown.stop>
-            <button v-if="aula.recorrente" type="button" :disabled="ocupadaId === aula.id" @click="criarAula(aula)">Criar aula</button>
+            <button v-if="aula.recorrente" type="button" :disabled="ocupadaId === aula.id" @click="criarAula(aula)">Criar {{ termos.encontro }}</button>
             <button v-if="podeAgir(aula)" type="button" :disabled="ocupadaId === aula.id" @click="comecarEdicao(aula)">Editar</button>
-            <button type="button" :disabled="ocupadaId === aula.id" @click="alternarCancelamento(aula)">
-              {{ aula.cancelada ? 'Reativar' : 'Cancelar aula' }}
+            <!-- cancelar uma ocorrência que ainda não existe a cria já cancelada: sem campos obrigatórios a criar, só depois de criada -->
+            <button
+              v-if="!(aula.recorrente && exigeFormularioParaCriar)"
+              type="button"
+              :disabled="ocupadaId === aula.id"
+              @click="alternarCancelamento(aula)"
+            >
+              {{ aula.cancelada ? 'Reativar' : `Cancelar ${termos.encontro}` }}
             </button>
             <button v-if="podeAgir(aula)" type="button" class="perigo" :disabled="ocupadaId === aula.id" @click="excluir(aula)">Excluir</button>
           </div>

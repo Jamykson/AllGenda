@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import type { Disciplina } from '~/types/disciplina'
 
+const { termos, corPadrao } = useAplicacao()
+
 defineProps<{
   disciplina: Disciplina
 }>()
@@ -20,12 +22,12 @@ const emit = defineEmits<{
     >
       <header class="modal-header">
         <div>
-          <h2 id="titulo-aulas-disciplina">Aulas</h2>
+          <h2 id="titulo-aulas-disciplina">{{ termos.Encontros }}</h2>
         </div>
         <button
           type="button"
           class="botao-fechar"
-          aria-label="Fechar lista de aulas"
+          :aria-label="`Fechar lista de ${termos.encontros}`"
           @click="emit('fechar')"
         >
           ×
@@ -34,7 +36,7 @@ const emit = defineEmits<{
 
       <ListaAulasDisciplina
         :disciplina-id="disciplina.id"
-        :cor="disciplina.cor || '#2563eb'"
+        :cor="disciplina.cor || corPadrao"
         :disciplina-nome="disciplina.nome"
       />
     </section>

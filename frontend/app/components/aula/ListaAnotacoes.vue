@@ -2,6 +2,8 @@
 import { Image as ImageIcon, Lock, PanelLeftClose, PanelLeftOpen, Plus } from '@lucide/vue'
 import type { Anotacao } from '~/types/anotacao'
 
+const { termos } = useAplicacao()
+
 // Barra lateral da página da aula: um item grande por anotação. Com título, mostra o título e o
 // começo do texto; sem título, só o texto, com mais linhas. Recolhida, vira uma faixa estreita
 // com os botões de expandir e de nova anotação.
@@ -30,7 +32,7 @@ function ehDoUsuario(anotacao: Anotacao) {
 </script>
 
 <template>
-  <nav v-if="recolhida" class="lista-anotacoes recolhida" aria-label="Anotações da aula">
+  <nav v-if="recolhida" class="lista-anotacoes recolhida" :aria-label="`Anotações da ${termos.encontro}`">
     <button
       type="button"
       class="botao-icone"
@@ -54,7 +56,7 @@ function ehDoUsuario(anotacao: Anotacao) {
     </button>
   </nav>
 
-  <nav v-else class="lista-anotacoes" aria-label="Anotações da aula">
+  <nav v-else class="lista-anotacoes" :aria-label="`Anotações da ${termos.encontro}`">
     <div class="topo-lista">
       <div class="linha-titulo">
         <h2>Anotações <span class="contagem">{{ anotacoes.length }}</span></h2>
@@ -81,7 +83,7 @@ function ehDoUsuario(anotacao: Anotacao) {
     </div>
 
     <p v-if="carregando" class="estado-lista" role="status">Carregando anotações...</p>
-    <p v-else-if="!anotacoes.length" class="estado-lista">Nenhuma anotação nesta aula ainda.</p>
+    <p v-else-if="!anotacoes.length" class="estado-lista">Nenhuma anotação nesta {{ termos.encontro }} ainda.</p>
 
     <ul v-else class="itens">
       <li v-for="anotacao in anotacoes" :key="anotacao.id">

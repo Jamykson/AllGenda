@@ -56,10 +56,10 @@ export interface AulaDaAnotacao {
   id: string
   data: string
   horario: string
-  topico?: string | null
-  local?: string | null
   recorrente?: boolean
   disciplinaId?: string
+  // os campos exclusivos da aplicação (tópico e local no AllGenda; título, modalidade e arco no RPGenda)
+  [campoDaAplicacao: string]: unknown
 }
 
 // Aula como a página da aula a mostra: a do backend (GET /api/aulas/{id}) ou uma recorrente montada pela URL.

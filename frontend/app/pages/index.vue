@@ -4,7 +4,7 @@
     <main class="auth-shell">
       <section class="auth-content">
         <div class="brand">
-          <h1 class="brand-name">AllGenda</h1>
+          <h1 class="brand-name">{{ aplicacao.nome }}</h1>
         </div>
 
         <div class="headline">
@@ -129,6 +129,8 @@
 
 <script setup lang="ts">
 import { mensagemDeErro } from '~/composables/useAnotacoes'
+
+const { aplicacao } = useAplicacao()
 
 definePageMeta({ layout: 'auth' })
 const auth = useAuth()
