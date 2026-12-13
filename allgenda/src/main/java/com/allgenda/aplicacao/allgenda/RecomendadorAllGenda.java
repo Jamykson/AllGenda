@@ -26,7 +26,8 @@ import com.allgenda.framework.repository.RecorrenciaRepository;
 // Ponto variável 2 no AllGenda: as recomendações de estudo de uma disciplina. Herda o fluxo do Recomendador e
 // só sobrescreve gerar(), com quatro regras, nesta ordem (cada uma dá no máximo uma recomendação):
 //   1. avaliação próxima: a prova ou entrega mais próxima, se faltam até 14 dias;
-//   2. criar anotação: a aula em destaque já aconteceu, não foi cancelada e ainda não tem anotações do grupo;
+//   2. anotar a aula: a aula em destaque já aconteceu, não foi cancelada e a pessoa que pergunta ainda não
+//      escreveu nenhuma anotação nela (do grupo ou privada); só informa, pois ela já está na página da aula;
 //   3. revisar aula: a última aula que já passou e tem anotações do grupo, para perguntar ao assistente;
 //   4. abrir encontro: o dono vê a próxima aula da recorrência que ainda não foi criada (até 7 dias à frente);
 //      os demais veem a próxima aula já criada.
@@ -49,7 +50,7 @@ public class RecomendadorAllGenda extends Recomendador {
     protected List<Recomendacao> gerar(ContextoDeRecomendacao contexto) {
         List<Recomendacao> recomendacoes = new ArrayList<>();
         recomendacoes.add(avaliacaoProxima(contexto));
-        recomendacoes.add(criarAnotacao(contexto));
+        recomendacoes.add(anotarAula(contexto));
         recomendacoes.add(revisarAula(contexto));
         recomendacoes.add(abrirEncontro(contexto));
         return recomendacoes; // o núcleo tira os nulos e limita o tamanho
@@ -85,13 +86,14 @@ public class RecomendadorAllGenda extends Recomendador {
         return dias == 1 ? "é amanhã" : "é em " + dias + " dias";
     }
 
-    private Recomendacao criarAnotacao(ContextoDeRecomendacao contexto) {
+    // vale por pessoa: quem já anotou na aula não recebe o lembrete, mesmo que outros ainda não tenham anotado
+    private Recomendacao anotarAula(ContextoDeRecomendacao contexto) {
         Encontro aula = contexto.encontroEmDestaque();
-        if (aula == null || aula.isCancelada() || aula.getData().isAfter(contexto.hoje()) || !anotacoesDoGrupo(aula).isEmpty()) {
+        if (aula == null || aula.isCancelada() || aula.getData().isAfter(contexto.hoje()) || contexto.usuarioJaAnotou(aula)) {
             return null;
         }
-        return new Recomendacao("Esta aula ainda não tem anotações. Registre o que foi visto nela.",
-                AcaoSugerida.CRIAR_ANOTACAO, aula.getId(), aula.getData(), null);
+        return new Recomendacao("Você ainda não anotou esta aula. Registre agora o que foi visto: suas anotações alimentam o assistente e ajudam o grupo.",
+                AcaoSugerida.NENHUMA, aula.getId(), aula.getData(), null);
     }
 
     private Recomendacao revisarAula(ContextoDeRecomendacao contexto) {
