@@ -1,11 +1,11 @@
 # O framework do AllGenda
 
-O back-end é um framework de **gestão colaborativa de encontros e conteúdo por grupos**, e o AllGenda é a primeira aplicação feita em cima dele. Tudo fica num só módulo Maven (`allgenda/`), em dois pacotes:
+O back-end é um framework de **gestão colaborativa de encontros e conteúdo por grupos**, e o AllGenda é a primeira aplicação feita em cima dele. O Maven tem dois módulos: `framework/` (o núcleo, uma biblioteca) e `allgenda/` (a aplicação, que depende do núcleo). Cada um tem o seu pacote:
 
 - `com.allgenda.framework`: o núcleo, com a parte que **não muda** de uma aplicação para outra.
 - `com.allgenda.aplicacao.allgenda`: o AllGenda, com a parte que **muda**.
 
-O núcleo nunca importa a aplicação (o teste `NucleoNaoDependeDaAplicacaoTest` confere) e **só usa vocabulário genérico**: grupo, encontro, evento, anotação (o teste `NucleoUsaVocabularioGenericoTest` confere que não aparecem nomes como disciplina ou aula nem rotas como `/api/disciplinas`). Os pontos variáveis do framework são todos feitos **por herança**: o núcleo define uma classe com um fluxo pronto e *ganchos*, e a aplicação cria uma subclasse que sobrescreve os ganchos.
+O núcleo nunca importa a aplicação (o módulo `framework` não depende de nenhum outro, então nem compilaria) e **só usa vocabulário genérico**: grupo, encontro, evento, anotação (o teste `NucleoUsaVocabularioGenericoTest` confere que não aparecem nomes como disciplina ou aula nem rotas como `/api/disciplinas`). Os pontos variáveis do framework são todos feitos **por herança**: o núcleo define uma classe com um fluxo pronto e *ganchos*, e a aplicação cria uma subclasse que sobrescreve os ganchos.
 
 ## O que é fixo (núcleo)
 
@@ -32,9 +32,9 @@ Os services do núcleo recebem a entidade pronta (`GrupoService.criar(Grupo)`, `
 
 ### 2. Recomendações
 
-`Recomendador` (núcleo) é uma classe abstrata com o fluxo fixo: confere o acesso, reúne os dados do grupo (`ContextoDeRecomendacao`: grupo, encontro em destaque, encontros, eventos, hoje, se a pessoa é dona e a recorrência), chama o gancho `gerar(contexto)` e limpa o resultado (sem nulos, no máximo 4). A aplicação sobrescreve só `gerar()`.
+`Recomendador` (núcleo) é uma classe abstrata com o fluxo fixo: confere o acesso, reúne os dados do grupo (`ContextoDeRecomendacao`: grupo, encontro em destaque, encontros, eventos, hoje, se a pessoa é dona, a recorrência, quem está perguntando e em quais encontros essa pessoa já anotou), chama o gancho `gerar(contexto)` e limpa o resultado (sem nulos, no máximo 4). A aplicação sobrescreve só `gerar()`.
 
-No AllGenda, `RecomendadorAllGenda` tem quatro regras, nesta ordem: avaliação próxima (até 14 dias), criar anotação (aula em destaque sem anotações), revisar a última aula com anotações e abrir a próxima aula (o dono vê a da recorrência que ainda não criou, até 7 dias à frente). Cada uma devolve uma `Recomendacao` com um texto e uma `AcaoSugerida` (perguntar ao assistente, abrir encontro, criar anotação ou nenhuma). Endpoint: `GET /api/disciplinas/{id}/recomendacoes?aulaId=`.
+No AllGenda, `RecomendadorAllGenda` tem quatro regras, nesta ordem: avaliação próxima (até 14 dias), anotar a aula (a aula em destaque já passou e **quem pergunta** ainda não anotou nela; só informa), revisar a última aula com anotações e abrir a próxima aula (o dono vê a da recorrência que ainda não criou, até 7 dias à frente). Cada uma devolve uma `Recomendacao` com um texto e uma `AcaoSugerida` (perguntar ao assistente, abrir encontro, criar anotação ou nenhuma). Endpoint: `GET /api/disciplinas/{id}/recomendacoes?aulaId=`.
 
 ### 3. Assistente de IA
 
@@ -51,6 +51,7 @@ Uma disciplina pode ter um horário fixo (`Recorrencia`: dias da semana, horári
 
 ## Como fazer outra aplicação (por exemplo, uma mesa de RPG)
 
+0. Um módulo Maven novo, irmão de `allgenda/`: copie o `pom.xml` do `allgenda` (ele depende de `framework`), liste o módulo no `pom.xml` da raiz, crie a classe `@SpringBootApplication` no pacote `com.allgenda` (assim ela varre o núcleo e a aplicação) e um `application.properties` com o banco próprio. Os pacotes da aplicação ficam em `com.allgenda.aplicacao.<nome>`.
 1. Subclasses de `Grupo` (a campanha), `Encontro` (a sessão) e, se precisar, `Evento`, com os campos próprios e os ganchos `rotulo()`, `resumo()` e `validarAplicacao()`.
 2. Uma subclasse de `AssistenteBase` com a persona (por exemplo, um mestre de jogo) e uma de `Recomendador` com as regras da aplicação.
 3. Os controllers, DTOs e mappers das rotas que criam e editam o objeto concreto (`/api/disciplinas`, `/api/aulas`…), que chamam os services do núcleo. Os controllers genéricos já vêm prontos no núcleo, com rotas neutras: `/api/grupos/{id}/participantes|convites|recorrencia|anotacoes/colegas`, `/api/anotacoes`, `/api/tags`, `/api/encontros/{id}/imagens`, `/api/convites`, `/api/recorrencias`. Uma segunda aplicação os reaproveita sem copiar nada.

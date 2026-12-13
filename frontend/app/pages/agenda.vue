@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { Avaliacao } from '~/types/avaliacao'
 
 definePageMeta({
   layout:'default'
@@ -49,6 +50,9 @@ interface Aula {
 
   topico?:string
 
+  // texto que o backend monta para o encontro (na Aula, o tópico); aparece abaixo do rótulo
+  resumo?:string | null
+
   cancelada?:boolean
 
   disciplinaId:string
@@ -90,6 +94,9 @@ ref<Disciplina[]>([])
 
 const aulas =
 ref<Aula[]>([])
+
+// eventos do grupo (na AllGenda, provas e entregas): ocorrências especiais que não são encontros
+const avaliacoes = ref<Avaliacao[]>([])
 
 // as anotações e imagens da aula ficam na página dela; voltar de lá remonta a agenda, que recarrega
 function abrirAula(aula: Aula){
@@ -444,6 +451,41 @@ new Date()
 
 
 
+function avaliacoesDoDia(chave: string) {
+  return avaliacoes.value
+    .filter(avaliacao => avaliacao.data === chave)
+    .map(avaliacao => ({
+      ...avaliacao,
+      titulo: `${avaliacao.tipo === 'PROVA' ? 'Prova' : 'Entrega'}: ${avaliacao.descricao}`,
+      cor: personalizacoes.value[avaliacao.disciplinaId]?.cor || '#2563eb'
+    }))
+}
+
+const semanaTemAvaliacao = computed(() =>
+  diasSemanaAtual.value.some(dia => avaliacoesDoDia(dia.chave).length > 0)
+)
+
+function abrirAvaliacoes() {
+  navigateTo('/avaliacoes')
+}
+
+// uma falha nas avaliações não derruba a agenda: as aulas continuam aparecendo
+async function carregarAvaliacoes() {
+  try {
+    const respostas = await Promise.all(
+      disciplinas.value.map(async (disciplina) => {
+        const { data } = await $api.get<Avaliacao[]>('/api/avaliacoes', { params: { disciplinaId: disciplina.id } })
+        return data.map(avaliacao => ({ ...avaliacao, disciplinaNome: rotuloDaDisciplina(disciplina) }))
+      })
+    )
+    avaliacoes.value = respostas.flat()
+  }
+  catch (e) {
+    console.error('[agenda] erro ao carregar as avaliações:', e)
+    avaliacoes.value = []
+  }
+}
+
 function aulasDoDia(
 chave:string
 ){
@@ -725,6 +767,8 @@ async function carregarAgenda() {
     aulas.value =
       respostasAulas.flat()
 
+    await carregarAvaliacoes()
+
   }
   catch (e) {
 
@@ -950,6 +994,25 @@ class="eventos-dia"
 
 
 <div
+v-for="avaliacao in avaliacoesDoDia(dia.chave)"
+:key="'avaliacao-' + avaliacao.id"
+class="evento evento-especial"
+role="button"
+tabindex="0"
+:title="avaliacao.disciplinaNome"
+:aria-label="avaliacao.titulo + ', ' + avaliacao.disciplinaNome"
+:style="{ borderColor: avaliacao.cor }"
+@click="abrirAvaliacoes"
+@keydown.enter.prevent="abrirAvaliacoes"
+@keydown.space.prevent="abrirAvaliacoes"
+>
+<div class="texto-evento">
+<strong>{{ avaliacao.titulo }}</strong>
+<small class="resumo-evento">{{ avaliacao.disciplinaNome }}</small>
+</div>
+</div>
+
+<div
 
 v-for="
 aula in aulasDoDia(dia.chave)
@@ -984,7 +1047,13 @@ corTextoParaFundo(aula.cor || '#2563eb')
   {{ extrairHoraInicio(aula.horario) }}
 </span>
 
+<div class="texto-evento">
+
 <strong>{{ aula.disciplinaNome }}</strong>
+
+<small v-if="aula.resumo" class="resumo-evento">{{ aula.resumo }}</small>
+
+</div>
 
 </div>
 
@@ -1048,6 +1117,37 @@ corTextoParaFundo(aula.cor || '#2563eb')
 
 
 
+  <div v-if="semanaTemAvaliacao" class="faixa-eventos-semana">
+
+    <div class="fuso">Dia todo</div>
+
+    <div
+      v-for="dia in diasSemanaAtual"
+      :key="dia.chave"
+      class="faixa-eventos-dia"
+    >
+      <div
+        v-for="avaliacao in avaliacoesDoDia(dia.chave)"
+        :key="'avaliacao-' + avaliacao.id"
+        class="evento evento-especial"
+        role="button"
+        tabindex="0"
+        :title="avaliacao.disciplinaNome"
+        :aria-label="avaliacao.titulo + ', ' + avaliacao.disciplinaNome"
+        :style="{ borderColor: avaliacao.cor }"
+        @click="abrirAvaliacoes"
+        @keydown.enter.prevent="abrirAvaliacoes"
+        @keydown.space.prevent="abrirAvaliacoes"
+      >
+        <div class="texto-evento">
+          <strong>{{ avaliacao.titulo }}</strong>
+          <small class="resumo-evento">{{ avaliacao.disciplinaNome }}</small>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
   <div class="corpo-semana">
 
 
@@ -1107,6 +1207,10 @@ corTextoParaFundo(aula.cor || '#2563eb')
         <span>
           {{ aula.disciplinaNome }}
         </span>
+
+        <small v-if="aula.resumo" class="resumo-evento">
+          {{ aula.resumo }}
+        </small>
 
       </div>
 
@@ -1357,6 +1461,47 @@ class="erro"
   font-size: 12px;
   cursor: pointer;
   border: 1px solid rgba(15, 23, 42, 0.04);
+}
+
+.texto-evento {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+
+/* resumo do encontro, abaixo do rótulo do grupo */
+.resumo-evento {
+  display: block;
+  overflow: hidden;
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1.25;
+  opacity: 0.9;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* provas e entregas: contorno na cor da disciplina, para não parecerem aulas */
+.evento-especial {
+  border: 2px solid #2563eb;
+  background: #ffffff;
+  color: #0f172a;
+}
+
+.faixa-eventos-semana {
+  display: grid;
+  grid-template-columns: 70px repeat(7, minmax(0, 1fr));
+  border-bottom: 1px solid #e5e7eb;
+  background: #ffffff;
+}
+
+.faixa-eventos-dia {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 4px;
+  padding: 4px;
+  border-right: 1px solid #eef2f7;
 }
 
 .evento strong {
@@ -1631,6 +1776,7 @@ class="erro"
   }
 
   .cabecalho-semana,
+  .faixa-eventos-semana,
   .corpo-semana {
     min-width: 760px;
   }

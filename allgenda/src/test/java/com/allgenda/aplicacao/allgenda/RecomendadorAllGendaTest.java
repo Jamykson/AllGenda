@@ -29,6 +29,7 @@ import com.allgenda.framework.model.DiaSemana;
 import com.allgenda.framework.model.Evento;
 import com.allgenda.framework.model.FrequenciaRecorrencia;
 import com.allgenda.framework.model.Recorrencia;
+import com.allgenda.framework.model.Usuario;
 import com.allgenda.framework.model.VisibilidadeAnotacao;
 import com.allgenda.framework.recomendacao.AcaoSugerida;
 import com.allgenda.framework.recomendacao.Recomendacao;
@@ -41,6 +42,7 @@ import com.allgenda.framework.repository.RecorrenciaRepository;
 class RecomendadorAllGendaTest {
 
     private final UUID disciplinaId = UUID.randomUUID();
+    private final UUID eu = UUID.randomUUID();
     private GrupoRepository grupos;
     private EncontroRepository encontros;
     private EventoRepository eventos;
@@ -64,6 +66,7 @@ class RecomendadorAllGendaTest {
         disciplina.setNome("PDS");
         disciplina.setCodigo("DIM0138");
         ReflectionTestUtils.setField(disciplina, "id", disciplinaId);
+        when(acesso.usuarioId()).thenReturn(eu);
         when(grupos.findById(disciplinaId)).thenReturn(Optional.of(disciplina));
         when(encontros.findByGrupoId(disciplinaId)).thenAnswer(i -> new ArrayList<>(aulas));
         when(eventos.findByGrupoIdOrderByDataAscIdAsc(disciplinaId)).thenAnswer(i -> new ArrayList<>(avaliacoes));
@@ -88,6 +91,16 @@ class RecomendadorAllGendaTest {
     private void anotar(Aula aula, VisibilidadeAnotacao visibilidade) {
         Anotacao anotacao = new Anotacao();
         anotacao.setVisibilidade(visibilidade);
+        aula.getAnotacoes().add(anotacao);
+    }
+
+    // anotação escrita pela pessoa que está pedindo as recomendações
+    private void anotarComoEu(Aula aula, VisibilidadeAnotacao visibilidade) {
+        Usuario autor = new Usuario();
+        ReflectionTestUtils.setField(autor, "id", eu);
+        Anotacao anotacao = new Anotacao();
+        anotacao.setVisibilidade(visibilidade);
+        anotacao.setAutor(autor);
         aula.getAnotacoes().add(anotacao);
     }
 
@@ -157,38 +170,46 @@ class RecomendadorAllGendaTest {
     }
 
     @Test
-    void aulaEmDestaqueQueJaAconteceuESemAnotacoesSugereAnotar() {
-        Aula aula = aula("2026-11-09", false);
-        anotar(aula, VisibilidadeAnotacao.PRIVADA); // a anotação privada não conta como anotação do grupo
+    void aulaEmDestaqueQueJaAconteceuELembraAPessoaQueAindaNaoAnotou() {
+        Aula aula = aula("2026-11-09", true); // o grupo tem anotação, mas de outra pessoa
 
         List<Recomendacao> resultado = recomendar(aula.getId());
 
-        assertThat(resultado).singleElement().satisfies(r -> {
-            assertThat(r.acao()).isEqualTo(AcaoSugerida.CRIAR_ANOTACAO);
+        assertThat(resultado).first().satisfies(r -> {
+            assertThat(r.acao()).isEqualTo(AcaoSugerida.NENHUMA);
+            assertThat(r.texto()).startsWith("Você ainda não anotou esta aula");
             assertThat(r.encontroId()).isEqualTo(aula.getId());
         });
     }
 
     @Test
-    void anotarNaoEsugeridoParaAulaFuturaCanceladaOuJaAnotada() {
+    void quemJaAnotouNaAulaNaoRecebeOLembrete() {
+        Aula doGrupo = aula("2026-11-09", false);
+        anotarComoEu(doGrupo, VisibilidadeAnotacao.GRUPO);
+        assertThat(recomendar(doGrupo.getId())).extracting(Recomendacao::texto).noneMatch(t -> t.startsWith("Você ainda não anotou"));
+
+        aulas.clear();
+        Aula privada = aula("2026-11-09", false);
+        anotarComoEu(privada, VisibilidadeAnotacao.PRIVADA); // a anotação privada também conta: é minha
+        assertThat(recomendar(privada.getId())).extracting(Recomendacao::texto).noneMatch(t -> t.startsWith("Você ainda não anotou"));
+    }
+
+    @Test
+    void lembreteDeAnotarNaoVaiParaAulaFuturaOuCancelada() {
         Aula futura = aula("2026-11-12", false);
-        assertThat(recomendar(futura.getId())).extracting(Recomendacao::acao).doesNotContain(AcaoSugerida.CRIAR_ANOTACAO);
+        assertThat(recomendar(futura.getId())).extracting(Recomendacao::texto).noneMatch(t -> t.startsWith("Você ainda não anotou"));
 
         aulas.clear();
         Aula cancelada = aula("2026-11-09", false);
         cancelada.setCancelada(true);
         assertThat(recomendar(cancelada.getId())).isEmpty();
-
-        aulas.clear();
-        Aula anotada = aula("2026-11-09", true);
-        assertThat(recomendar(anotada.getId())).extracting(Recomendacao::acao).doesNotContain(AcaoSugerida.CRIAR_ANOTACAO);
     }
 
     @Test
-    void aulaDeHojeSemAnotacoesTambemSugereAnotar() {
+    void aulaDeHojeTambemLembraDeAnotar() {
         Aula hoje = aula("2026-11-10", false);
 
-        assertThat(recomendar(hoje.getId())).extracting(Recomendacao::acao).contains(AcaoSugerida.CRIAR_ANOTACAO);
+        assertThat(recomendar(hoje.getId())).extracting(Recomendacao::acao).contains(AcaoSugerida.NENHUMA);
     }
 
     @Test
@@ -286,7 +307,7 @@ class RecomendadorAllGendaTest {
 
         assertThat(resultado).hasSize(4);
         assertThat(resultado).extracting(Recomendacao::acao).containsExactly(AcaoSugerida.PERGUNTAR_AO_ASSISTENTE,
-                AcaoSugerida.CRIAR_ANOTACAO, AcaoSugerida.PERGUNTAR_AO_ASSISTENTE, AcaoSugerida.ABRIR_ENCONTRO);
+                AcaoSugerida.NENHUMA, AcaoSugerida.PERGUNTAR_AO_ASSISTENTE, AcaoSugerida.ABRIR_ENCONTRO);
         assertThat(resultado.get(1).encontroId()).isEqualTo(emDestaque.getId());
         assertThat(resultado.get(2).encontroId()).isEqualTo(revisada.getId());
         assertThat(resultado.get(3).encontroId()).isEqualTo(proxima.getId());

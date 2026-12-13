@@ -5,8 +5,9 @@ import type { Recomendacao } from '~/types/recomendacao'
 // de uma aula, para ela). Cada uma tem um botão que depende da ação:
 // - perguntar ao assistente: avisa a página (evento "perguntar"), que abre o assistente com a pergunta já
 //   escrita; a pessoa confirma o envio;
-// - abrir aula e anotar: vão para a página da aula; sem encontroId, é uma aula da recorrência que o dono
-//   ainda não criou, e a página dela mostra o botão de criar.
+// - abrir aula: vai para a página da aula; sem encontroId, é uma aula da recorrência que o dono ainda não
+//   criou, e a página dela mostra o botão de criar;
+// - só informa (como o lembrete de anotar a aula): aparece o texto, sem botão.
 
 const props = defineProps<{
   disciplinaId: string
@@ -43,7 +44,6 @@ async function carregar() {
 function rotuloDoBotao(recomendacao: Recomendacao) {
   switch (recomendacao.acao) {
     case 'PERGUNTAR_AO_ASSISTENTE': return 'Perguntar ao assistente'
-    case 'CRIAR_ANOTACAO': return 'Anotar'
     case 'ABRIR_ENCONTRO': return recomendacao.encontroId ? 'Abrir aula' : 'Criar aula'
     default: return ''
   }

@@ -6,8 +6,6 @@ public enum AcaoSugerida {
     PERGUNTAR_AO_ASSISTENTE,
     // abre o encontro indicado (encontroId)
     ABRIR_ENCONTRO,
-    // abre a página do encontro indicado para escrever uma anotação
-    CRIAR_ANOTACAO,
     // só informa; não há o que clicar
     NENHUMA
 }

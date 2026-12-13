@@ -6,8 +6,8 @@ import org.springframework.web.multipart.MultipartFile;
 import java.util.List;
 import java.util.UUID;
 
-// Imagens avulsas de um encontro (a galeria), sem anotação. Ver e baixar exigem VER_CONTEUDO; enviar e
-// reordenar, CRIAR_ANOTACAO; editar a legenda e remover exigem ser o autor da imagem (regra fixa).
+// Imagens avulsas de um encontro (a galeria), sem anotação. Ver, baixar, enviar e reordenar exigem
+// participação aceita no grupo; editar a legenda e remover exigem ser o autor da imagem (regra fixa).
 public interface ImagemEncontroService {
     ImagemEncontro adicionar(UUID encontroId, MultipartFile arquivo, String legenda); // legenda opcional
     List<ImagemEncontro> listarPorEncontro(UUID encontroId);

@@ -14,6 +14,8 @@ import org.junit.jupiter.api.Test;
 // Regra do framework: o núcleo fala em grupo, encontro e evento. Disciplina e aula são palavras do AllGenda,
 // então não podem aparecer nas rotas, nos campos do JSON nem nos nomes do núcleo (os comentários podem citar
 // o AllGenda como exemplo, e por isso só os termos de código abaixo são proibidos).
+// Que o núcleo não conhece nenhuma aplicação já não precisa de teste: ele é um módulo Maven que não depende
+// de nenhum outro, então um import de com.allgenda.aplicacao nem compilaria.
 class NucleoUsaVocabularioGenericoTest {
 
     private static final Path NUCLEO = Path.of("src/main/java/com/allgenda/framework");

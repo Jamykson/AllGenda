@@ -5,7 +5,9 @@ import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import org.springframework.transaction.annotation.Transactional;
 
@@ -65,9 +67,17 @@ public abstract class Recomendador {
                 .toList();
         List<Evento> eventos = eventoRepository.findByGrupoIdOrderByDataAscIdAsc(grupoId);
         LocalDate hoje = LocalDate.now(relogio);
+        UUID usuarioId = acesso.usuarioId();
+        Set<UUID> anotadosPeloUsuario = encontros.stream()
+                .filter(encontro -> encontro.getAnotacoes().stream()
+                        .anyMatch(anotacao -> anotacao.getAutor() != null && usuarioId != null
+                                && usuarioId.equals(anotacao.getAutor().getId())))
+                .map(Encontro::getId)
+                .collect(Collectors.toSet());
 
         ContextoDeRecomendacao contexto = new ContextoDeRecomendacao(grupo, emDestaque, encontros, eventos, hoje,
-                acesso.ehDono(grupoId), recorrenciaRepository.findByGrupoId(grupoId).orElse(null));
+                acesso.ehDono(grupoId), recorrenciaRepository.findByGrupoId(grupoId).orElse(null),
+                usuarioId, anotadosPeloUsuario);
 
         // ponto variável: a aplicação escolhe; o núcleo limpa e limita o que ela devolver
         List<Recomendacao> geradas = gerar(contexto);

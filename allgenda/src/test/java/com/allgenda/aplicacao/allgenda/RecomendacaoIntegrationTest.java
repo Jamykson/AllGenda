@@ -50,6 +50,7 @@ class RecomendacaoIntegrationTest {
     @Autowired ParticipacaoRepository participacoes;
     @Autowired EventoRepository avaliacoes;
     @Autowired com.allgenda.framework.repository.EncontroRepository encontros;
+    @Autowired com.allgenda.framework.repository.AnotacaoRepository anotacoes;
 
     private MockMvc mvc;
     private Pessoa dono;
@@ -137,5 +138,30 @@ class RecomendacaoIntegrationTest {
         aula.setHorario("08:00");
         var aulaSalva = encontros.saveAndFlush(aula);
         recomendacoes(dono, disciplinaId, aulaSalva.getId().toString()).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void lembreteDeAnotarVaiSoParaQuemAindaNaoAnotouNaAula() throws Exception {
+        com.allgenda.aplicacao.allgenda.model.Aula aula = new com.allgenda.aplicacao.allgenda.model.Aula();
+        aula.setGrupo(disciplinas.findById(disciplinaId).orElseThrow());
+        aula.setData(java.time.LocalDate.now().minusDays(1));
+        aula.setHorario("08:00");
+        String aulaId = encontros.saveAndFlush(aula).getId().toString();
+
+        // ninguém anotou: os dois recebem o lembrete
+        recomendacoes(dono, disciplinaId, aulaId).andExpect(jsonPath("$[0].texto").value(org.hamcrest.Matchers.startsWith("Você ainda não anotou")));
+        recomendacoes(membro, disciplinaId, aulaId).andExpect(jsonPath("$[0].texto").value(org.hamcrest.Matchers.startsWith("Você ainda não anotou")));
+
+        // o dono anota: o lembrete some só para ele
+        var anotacao = new com.allgenda.framework.model.Anotacao();
+        anotacao.setEncontro(aula);
+        anotacao.setAutor(dono.usuario());
+        anotacao.setConteudo("Strategy e Observer");
+        anotacao.setDataCriacao(java.time.LocalDateTime.now());
+        anotacoes.saveAndFlush(anotacao);
+        aula.getAnotacoes().add(anotacao); // o teste roda numa só transação: mantém a coleção da aula em dia
+
+        recomendacoes(dono, disciplinaId, aulaId).andExpect(jsonPath("$[?(@.acao == 'NENHUMA')]").isEmpty());
+        recomendacoes(membro, disciplinaId, aulaId).andExpect(jsonPath("$[0].texto").value(org.hamcrest.Matchers.startsWith("Você ainda não anotou")));
     }
 }
