@@ -49,6 +49,11 @@ public class AcessoAoGrupo {
         }
     }
 
+    // o id da pessoa logada (401 se não houver autenticação)
+    public UUID usuarioId() {
+        return usuarioAutenticado.id();
+    }
+
     // Sem lançar erro: a pessoa logada é dona do grupo (participação aceita com o papel de dono)?
     public boolean ehDono(UUID grupoId) {
         return participacaoRepository.findByUsuarioIdAndGrupoId(usuarioAutenticado.id(), grupoId)

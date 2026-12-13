@@ -26,8 +26,10 @@ import com.allgenda.framework.exception.AcessoNegadoException;
 import com.allgenda.framework.exception.EncontroNaoEncontradoException;
 import com.allgenda.framework.exception.GrupoNaoEncontradoException;
 import com.allgenda.framework.model.Encontro;
+import com.allgenda.framework.model.Anotacao;
 import com.allgenda.framework.model.Grupo;
 import com.allgenda.framework.model.Recorrencia;
+import com.allgenda.framework.model.Usuario;
 import com.allgenda.framework.repository.EncontroRepository;
 import com.allgenda.framework.repository.EventoRepository;
 import com.allgenda.framework.repository.GrupoRepository;
@@ -115,6 +117,36 @@ class RecomendadorTest {
         assertThat(contexto.hoje()).isEqualTo(LocalDate.of(2026, 11, 10));
         assertThat(contexto.usuarioEhDono()).isTrue();
         assertThat(contexto.recorrencia()).isSameAs(recorrencia);
+    }
+
+    @Test
+    void contextoSabeEmQuaisEncontrosAPessoaQuePerguntouJaAnotou() {
+        UUID eu = UUID.randomUUID();
+        UUID colega = UUID.randomUUID();
+        Encontro comAnotacaoMinha = encontro(UUID.randomUUID(), grupo, LocalDate.of(2026, 11, 3), "08:00");
+        Encontro soDoColega = encontro(UUID.randomUUID(), grupo, LocalDate.of(2026, 11, 4), "08:00");
+        Encontro semAnotacoes = encontro(UUID.randomUUID(), grupo, LocalDate.of(2026, 11, 5), "08:00");
+        comAnotacaoMinha.getAnotacoes().add(anotacaoDe(colega));
+        comAnotacaoMinha.getAnotacoes().add(anotacaoDe(eu));
+        soDoColega.getAnotacoes().add(anotacaoDe(colega));
+        when(encontros.findByGrupoId(grupoId)).thenReturn(List.of(comAnotacaoMinha, soDoColega, semAnotacoes));
+        when(acesso.usuarioId()).thenReturn(eu);
+
+        recomendador.recomendar(grupoId, null);
+
+        ContextoDeRecomendacao contexto = recomendador.recebido;
+        assertThat(contexto.usuarioId()).isEqualTo(eu);
+        assertThat(contexto.usuarioJaAnotou(comAnotacaoMinha)).isTrue();
+        assertThat(contexto.usuarioJaAnotou(soDoColega)).isFalse();
+        assertThat(contexto.usuarioJaAnotou(semAnotacoes)).isFalse();
+    }
+
+    private static Anotacao anotacaoDe(UUID autorId) {
+        Usuario autor = new Usuario();
+        ReflectionTestUtils.setField(autor, "id", autorId);
+        Anotacao anotacao = new Anotacao();
+        anotacao.setAutor(autor);
+        return anotacao;
     }
 
     @Test
