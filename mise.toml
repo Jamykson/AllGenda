@@ -1,5 +1,5 @@
 #:schema https://mise.jdx.dev/schema/mise.json
-# Ferramentas, variáveis de ambiente e tarefas do AllGenda.
+# Ferramentas, variáveis de ambiente e tarefas do AllGenda e do RPGenda.
 # Uso: `mise install` e depois `mise run setup` / `mise run dev`.
 # Overrides locais (não versionados) vão em `mise.local.toml`, por exemplo:
 #   [env]
@@ -14,6 +14,8 @@ node = "24"
 DB_HOST = "localhost"
 DB_PORT = "5433"
 DB_NAME = "allgenda"
+# O RPGenda usa o mesmo PostgreSQL, mas um banco só dele (criado por `mise run db:rpgenda`)
+RPGENDA_DB_NAME = "rpgenda"
 DB_USER = "allgenda_user"
 DB_PASSWORD = "alljgc"
 
@@ -58,6 +60,12 @@ run = "docker compose down -v"
 description = "Acompanha os logs do PostgreSQL"
 run = "docker compose logs -f postgres"
 
+[tasks."db:rpgenda"]
+description = "Cria o banco do RPGenda no PostgreSQL, se ainda não existir"
+depends = ["db:up"]
+run = 'docker compose exec -T postgres createdb -U "$DB_USER" "$RPGENDA_DB_NAME" 2>/dev/null || echo "O banco $RPGENDA_DB_NAME já existe."'
+run_windows = 'docker compose exec -T postgres createdb -U %DB_USER% %RPGENDA_DB_NAME% 2>nul & exit /b 0'
+
 [tasks."db:psql"]
 description = "Abre um psql no banco da aplicação"
 run = 'docker compose exec postgres psql -U "$DB_USER" -d "$DB_NAME"'
@@ -66,12 +74,12 @@ run_windows = 'docker compose exec postgres psql -U %DB_USER% -d %DB_NAME%'
 # ---------- Backend ----------
 
 [tasks."backend:compile"]
-description = "Compila o backend"
-run = "./mvnw -pl allgenda -am compile"
-run_windows = "mvnw.cmd -pl allgenda -am compile"
+description = "Compila o backend (framework, AllGenda e RPGenda)"
+run = "./mvnw compile"
+run_windows = "mvnw.cmd compile"
 
 [tasks."backend:dev"]
-description = "Inicia o backend (Spring Boot)"
+description = "Inicia o backend do AllGenda (Spring Boot, porta 8080, banco allgenda)"
 depends = ["db:up"]
 run = "./mvnw -pl allgenda -am spring-boot:run"
 run_windows = "mvnw.cmd -pl allgenda -am spring-boot:run"
@@ -82,9 +90,15 @@ run = "./mvnw test"
 run_windows = "mvnw.cmd test"
 
 [tasks."backend:build"]
-description = "Gera o jar do backend (sem testes)"
-run = "./mvnw -pl allgenda -am package -DskipTests"
-run_windows = "mvnw.cmd -pl allgenda -am package -DskipTests"
+description = "Gera os jars do AllGenda e do RPGenda (sem testes)"
+run = "./mvnw package -DskipTests"
+run_windows = "mvnw.cmd package -DskipTests"
+
+[tasks."rpgenda:backend"]
+description = "Inicia o backend do RPGenda (Spring Boot, porta 8081, banco rpgenda)"
+depends = ["db:rpgenda"]
+run = "./mvnw -pl rpgenda -am spring-boot:run"
+run_windows = "mvnw.cmd -pl rpgenda -am spring-boot:run"
 
 # ---------- Frontend ----------
 
@@ -99,6 +113,13 @@ run = "npm ci"
 description = "Inicia o frontend (Nuxt)"
 dir = "frontend"
 depends = ["frontend:install"]
+run = "npm run dev"
+
+[tasks."rpgenda:frontend"]
+description = "Inicia o frontend do RPGenda (Nuxt, porta 3001, fala com a API na porta 8081)"
+dir = "frontend"
+depends = ["frontend:install"]
+env = { NUXT_PUBLIC_APLICACAO = "rpgenda", NUXT_PUBLIC_API_BASE = "http://localhost:8081" }
 run = "npm run dev"
 
 [tasks."frontend:build"]
@@ -116,6 +137,10 @@ depends = ["db:up", "frontend:install", "backend:compile"]
 [tasks.dev]
 description = "Inicia banco, backend e frontend"
 depends = ["backend:dev", "frontend:dev"]
+
+[tasks."rpgenda:dev"]
+description = "Inicia banco, backend e frontend do RPGenda"
+depends = ["rpgenda:backend", "rpgenda:frontend"]
 
 [tasks.test]
 description = "Roda todos os testes"

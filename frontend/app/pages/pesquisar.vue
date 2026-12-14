@@ -3,6 +3,9 @@ import { BookOpen, CalendarDays, ChevronDown, Clock3, Image as ImageIcon, Search
 import type { LocationQuery } from 'vue-router'
 import type { AnotacaoPesquisa, AulaPesquisa, FiltroAutor } from '~/composables/usePesquisa'
 
+const { aplicacao, termos } = useAplicacao()
+const campoTitulo = campoTituloDoEncontro(aplicacao.camposDoEncontro)
+
 definePageMeta({
   layout: 'default'
 })
@@ -10,7 +13,7 @@ definePageMeta({
 const OPCOES_AUTOR: { valor: FiltroAutor, rotulo: string }[] = [
   { valor: 'todos', rotulo: 'Todos' },
   { valor: 'minhas', rotulo: 'Minhas' },
-  { valor: 'colegas', rotulo: 'Dos colegas' }
+  { valor: 'colegas', rotulo: `Dos ${termos.participantes}` }
 ]
 
 const route = useRoute()
@@ -201,9 +204,9 @@ const resumoResultados = computed(() => {
 })
 
 const nomeDisciplinaSelecionada = computed(() => {
-  if (!disciplinaId.value) return 'Todas as disciplinas'
+  if (!disciplinaId.value) return `Todas as ${termos.grupos}`
   return disciplinas.value.find(item => item.id === disciplinaId.value)?.nome
-    ?? (carregando.value ? 'Carregando...' : 'Disciplina indisponível')
+    ?? (carregando.value ? 'Carregando...' : `${termos.Grupo} indisponível`)
 })
 
 const rotuloAutor = computed(() =>
@@ -317,7 +320,7 @@ function autorDaAnotacao(anotacao: AnotacaoPesquisa) {
             :aria-pressed="!disciplinaId"
             @click="disciplinaId = ''; filtroAberto = null"
           >
-            Todas as disciplinas
+            Todas as {{ termos.grupos }}
           </button>
           <button
             v-for="disciplina in disciplinas"
@@ -484,24 +487,24 @@ function autorDaAnotacao(anotacao: AnotacaoPesquisa) {
 
       <div v-else-if="problemaDisciplina" class="estado-pesquisa estado-disciplina" role="alert">
         <template v-if="problemaDisciplina === 'sem-acesso'">
-          <strong>Você não participa desta disciplina.</strong>
+          <strong>Você não participa desta {{ termos.grupo }}.</strong>
           <span>
             Só participantes veem as anotações dela. Se você recebeu um convite, aceite-o em
             <NuxtLink to="/convites">Convites</NuxtLink>.
           </span>
         </template>
-        <strong v-else>Esta disciplina não existe ou foi excluída.</strong>
+        <strong v-else>Esta {{ termos.grupo }} não existe ou foi excluída.</strong>
         <button type="button" class="limpar-filtros" @click="disciplinaId = ''">
-          Ver todas as disciplinas
+          Ver todas as {{ termos.grupos }}
         </button>
       </div>
 
       <p v-else-if="carregandoColegas" class="estado-pesquisa" role="status">
-        Carregando anotações dos colegas...
+        Carregando anotações dos {{ termos.participantes }}...
       </p>
 
       <p v-else-if="!resultadosFiltrados.length && autor === 'colegas'" class="estado-pesquisa">
-        Nenhuma anotação dos colegas encontrada.
+        Nenhuma anotação dos {{ termos.participantes }} encontrada.
       </p>
 
       <p v-else-if="!resultadosFiltrados.length && filtrosAtivos" class="estado-pesquisa">
@@ -510,7 +513,7 @@ function autorDaAnotacao(anotacao: AnotacaoPesquisa) {
 
       <p v-else-if="!resultadosFiltrados.length" class="estado-pesquisa">
         <strong>Nenhuma anotação encontrada.</strong>
-        <span>Suas anotações aparecerão aqui quando forem adicionadas às aulas.</span>
+        <span>Suas anotações aparecerão aqui quando forem adicionadas às {{ termos.encontros }}.</span>
       </p>
 
       <div v-else class="lista-grupos">
@@ -518,12 +521,12 @@ function autorDaAnotacao(anotacao: AnotacaoPesquisa) {
           v-for="grupo in gruposFiltrados"
           :key="grupo.aula.id"
           class="grupo-aula"
-          :aria-label="`Aula de ${grupo.aula.disciplinaNome}, ${formatarData(grupo.aula.data)}`"
+          :aria-label="`${termos.Encontro} de ${grupo.aula.disciplinaNome}, ${formatarData(grupo.aula.data)}`"
         >
           <button
             type="button"
             class="cabecalho-grupo"
-            :title="`Abrir a aula de ${formatarData(grupo.aula.data)}`"
+            :title="`Abrir a ${termos.encontro} de ${formatarData(grupo.aula.data)}`"
             @click="abrirAula(grupo.aula)"
           >
             <span class="linha-disciplina">
@@ -540,7 +543,7 @@ function autorDaAnotacao(anotacao: AnotacaoPesquisa) {
             <span class="data-horario">
               {{ formatarData(grupo.aula.data) }} · {{ grupo.aula.horario }}
             </span>
-            <span v-if="grupo.aula.topico" class="topico-aula">{{ grupo.aula.topico }}</span>
+            <span v-if="campoTitulo && grupo.aula[campoTitulo.chave]" class="topico-aula">{{ grupo.aula[campoTitulo.chave] }}</span>
           </button>
 
           <div class="lista-resultados">

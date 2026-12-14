@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import type { Recomendacao } from '~/types/recomendacao'
 
+const { aplicacao, termos } = useAplicacao()
+
 // Cartão "Recomendações": até quatro sugestões de estudo que o backend monta para a disciplina (e, na página
 // de uma aula, para ela). Cada uma tem um botão que depende da ação:
 // - perguntar ao assistente: avisa a página (evento "perguntar"), que abre o assistente com a pergunta já
@@ -43,8 +45,8 @@ async function carregar() {
 
 function rotuloDoBotao(recomendacao: Recomendacao) {
   switch (recomendacao.acao) {
-    case 'PERGUNTAR_AO_ASSISTENTE': return 'Perguntar ao assistente'
-    case 'ABRIR_ENCONTRO': return recomendacao.encontroId ? 'Abrir aula' : 'Criar aula'
+    case 'PERGUNTAR_AO_ASSISTENTE': return `Perguntar ao ${aplicacao.textos.assistente.toLowerCase()}`
+    case 'ABRIR_ENCONTRO': return recomendacao.encontroId ? `Abrir ${termos.encontro}` : `Criar ${termos.encontro}`
     default: return ''
   }
 }

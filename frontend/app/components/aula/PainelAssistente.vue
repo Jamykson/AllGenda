@@ -3,6 +3,9 @@ import MarkdownIt from 'markdown-it'
 import { ArrowUp, PanelRightClose, PanelRightOpen, RotateCcw, Sparkles, Square, SquarePen, X } from '@lucide/vue'
 import type { FocoAssistente, MensagemAssistente } from '~/types/assistente'
 
+const { aplicacao, termos } = useAplicacao()
+const assistente = aplicacao.textos.assistente.toLowerCase()
+
 // Barra lateral direita da página da aula: um chat com o assistente de IA, que responde usando as
 // anotações e as imagens da aula. A conversa fica só aqui (o servidor não a guarda) e recomeça ao
 // trocar de aula. Recolhida, vira uma faixa estreita; em telas estreitas, uma gaveta sobre a página.
@@ -23,11 +26,8 @@ const emit = defineEmits<{
   'update:sugestao': [sugestao: string | null]
 }>()
 
-const SUGESTOES = [
-  { rotulo: 'Resumir a aula', pergunta: 'Faça um resumo da aula.' },
-  { rotulo: 'Conceitos principais', pergunta: 'Liste os conceitos principais da aula, com uma explicação curta de cada um.' },
-  { rotulo: 'Perguntas de revisão', pergunta: 'Crie 5 perguntas de revisão sobre a aula, com as respostas no final.' }
-]
+// as perguntas prontas vêm do config da aplicação (o tutor do AllGenda, o cronista do RPGenda)
+const SUGESTOES = aplicacao.textos.assistenteSugestoes
 // o back-end recusa perguntas maiores
 const TAMANHO_MAXIMO_PERGUNTA = 4000
 
@@ -113,7 +113,7 @@ async function enviar(texto = rascunho.value, foco = props.foco) {
       console.error('[assistente] erro ao perguntar:', erro)
       mensagens.value = mensagens.value.slice(0, indiceResposta - 1)
       falha.value = {
-        mensagem: erro instanceof Error && erro.message ? erro.message : 'Não foi possível falar com o assistente.',
+        mensagem: erro instanceof Error && erro.message ? erro.message : `Não foi possível falar com o ${assistente}.`,
         pergunta,
         foco
       }
@@ -193,12 +193,12 @@ onBeforeUnmount(parar)
 </script>
 
 <template>
-  <aside v-if="recolhida" class="assistente recolhido" aria-label="Assistente da aula">
+  <aside v-if="recolhida" class="assistente recolhido" :aria-label="`${aplicacao.textos.assistente} da ${termos.encontro}`">
     <button
       type="button"
       class="botao-icone"
-      aria-label="Abrir assistente"
-      title="Abrir assistente"
+      :aria-label="`Abrir ${assistente}`"
+      :title="`Abrir ${assistente}`"
       aria-expanded="false"
       @click="emit('alternar')"
     >
@@ -208,11 +208,11 @@ onBeforeUnmount(parar)
     <Sparkles class="marca" :size="18" :stroke-width="1.8" aria-hidden="true" />
   </aside>
 
-  <aside v-else class="assistente" aria-label="Assistente da aula">
+  <aside v-else class="assistente" :aria-label="`${aplicacao.textos.assistente} da ${termos.encontro}`">
     <header class="topo">
       <h2>
         <Sparkles :size="15" :stroke-width="2" aria-hidden="true" />
-        Assistente
+        {{ aplicacao.textos.assistente }}
       </h2>
       <div class="acoes-topo">
         <button
@@ -228,8 +228,8 @@ onBeforeUnmount(parar)
         <button
           type="button"
           class="botao-icone"
-          aria-label="Recolher assistente"
-          title="Recolher assistente"
+          :aria-label="`Recolher ${assistente}`"
+          :title="`Recolher ${assistente}`"
           aria-expanded="true"
           @click="emit('alternar')"
         >
@@ -240,11 +240,11 @@ onBeforeUnmount(parar)
 
     <div ref="areaMensagens" class="mensagens" aria-live="polite">
       <div v-if="!aulaId" class="vazio">
-        <p>Quando a aula tiver anotações ou imagens, você poderá perguntar sobre elas.</p>
+        <p>Quando a {{ termos.encontro }} tiver anotações ou imagens, você poderá perguntar sobre elas.</p>
       </div>
 
       <div v-else-if="!mensagens.length && !falha" class="vazio">
-        <p>Pergunte sobre as anotações e as imagens desta aula.</p>
+        <p>Pergunte sobre as anotações e as imagens desta {{ termos.encontro }}.</p>
         <div class="sugestoes">
           <button
             v-for="sugestao in SUGESTOES"
@@ -293,8 +293,8 @@ onBeforeUnmount(parar)
           ref="campo"
           v-model="rascunho"
           rows="1"
-          aria-label="Pergunta ao assistente"
-          :placeholder="aulaId ? 'Pergunte sobre a aula...' : 'Sem material para perguntar ainda'"
+          :aria-label="`Pergunta ao ${assistente}`"
+          :placeholder="aulaId ? `Pergunte sobre a ${termos.encontro}...` : 'Sem material para perguntar ainda'"
           :maxlength="TAMANHO_MAXIMO_PERGUNTA"
           :disabled="!aulaId"
           @keydown="aoPressionarTecla"
@@ -320,7 +320,7 @@ onBeforeUnmount(parar)
           <ArrowUp :size="17" :stroke-width="2.2" aria-hidden="true" />
         </button>
       </div>
-      <p class="aviso">As anotações do grupo e as imagens da disciplina são enviadas à Anthropic para gerar as respostas. Anotações privadas não são enviadas.</p>
+      <p class="aviso">As anotações do grupo e as imagens da {{ termos.grupo }} são enviadas à Anthropic para gerar as respostas. Anotações privadas não são enviadas.</p>
     </form>
   </aside>
 </template>

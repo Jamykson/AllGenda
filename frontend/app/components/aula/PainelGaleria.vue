@@ -2,6 +2,8 @@
 import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, ImagePlus, Maximize2, Minimize2 } from '@lucide/vue'
 import type { ImagemAula, ModoPainel } from '~/types/anotacao'
 
+const { termos } = useAplicacao()
+
 // Galeria das imagens avulsas da aula (em geral, fotos do quadro), no topo da página da aula.
 // A ordem é manual e vale para todos: arrastar uma miniatura, ou usar os botões ◀ ▶, salva a nova ordem.
 // O tamanho das miniaturas é uma preferência de quem está vendo e fica guardado neste navegador.
@@ -37,7 +39,7 @@ const arrastandoId = ref<string | null>(null)
 const alvo = ref<{ id: string, depois: boolean } | null>(null)
 let filaOrdem: Promise<void> = Promise.resolve()
 
-const titulo = computed(() => `Imagens da aula (${props.imagens.length})`)
+const titulo = computed(() => `Imagens da ${termos.encontro} (${props.imagens.length})`)
 
 onMounted(() => {
   // o localStorage pode não estar disponível (aba anônima, dados bloqueados): fica o tamanho padrão
@@ -244,14 +246,14 @@ function perguntarSobre(imagem: ImagemAula) {
     >
       <p v-if="carregando" class="estado" role="status">Carregando imagens...</p>
       <p v-else-if="!imagens.length" class="estado">
-        Nenhuma imagem nesta aula ainda. Use "Adicionar fotos" para guardar fotos do quadro.
+        Nenhuma imagem nesta {{ termos.encontro }} ainda. Use "Adicionar fotos" para guardar fotos do quadro.
       </p>
 
       <ol
         v-else
         class="grade"
         :style="{ '--tamanho-miniatura': `${tamanho}px` }"
-        aria-label="Imagens da aula, na ordem da galeria"
+        :aria-label="`Imagens da ${termos.encontro}, na ordem da galeria`"
       >
         <li
           v-for="(imagem, indice) in imagens"

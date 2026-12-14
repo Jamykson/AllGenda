@@ -3,6 +3,8 @@ import type { Convite } from '~/types/convite'
 import type { Disciplina } from '~/types/disciplina'
 import { mensagemDeErro } from '~/composables/useAnotacoes'
 
+const { termos } = useAplicacao()
+
 const api = useConvites()
 const disciplinasApi = useDisciplinas()
 const disciplinas = ref<Disciplina[]>([])
@@ -28,7 +30,7 @@ async function carregarDisciplinas() {
     disciplinas.value = await disciplinasApi.listar()
     if (!disciplinaId.value) disciplinaId.value = disciplinas.value[0]?.id ?? ''
   } catch (erro) {
-    erroDisciplinas.value = mensagemDeErro(erro, 'Não foi possível carregar as disciplinas.')
+    erroDisciplinas.value = mensagemDeErro(erro, `Não foi possível carregar as ${termos.grupos}.`)
   } finally {
     carregandoDisciplinas.value = false
   }
@@ -51,7 +53,7 @@ async function enviar() {
   erroEnvio.value = ''
   sucessoEnvio.value = ''
   if (!disciplinaId.value || email.value.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.trim())) {
-    erroEnvio.value = 'Selecione uma disciplina e informe um e-mail válido.'
+    erroEnvio.value = `Selecione uma ${termos.grupo} e informe um e-mail válido.`
     return
   }
   enviando.value = true
@@ -93,16 +95,16 @@ onMounted(async () => {
 
 <template>
   <div class="colaboracao">
-    <header><h1>Convites</h1><p>Compartilhe uma disciplina com colegas e responda aos seus convites.</p></header>
+    <header><h1>Convites</h1><p>Compartilhe uma {{ termos.grupo }} com {{ termos.participantes }} e responda aos seus convites.</p></header>
     <section class="painel">
-      <h2>Convidar um colega</h2>
-      <p class="muted mb-4">Apenas o dono da disciplina pode convidar. Seu colega precisa ter uma conta com o e-mail informado.</p>
-      <p v-if="carregandoDisciplinas" role="status">Carregando disciplinas…</p>
+      <h2>Convidar um {{ termos.participante }}</h2>
+      <p class="muted mb-4">Apenas o {{ termos.dono }} da {{ termos.grupo }} pode convidar. Seu {{ termos.participante }} precisa ter uma conta com o e-mail informado.</p>
+      <p v-if="carregandoDisciplinas" role="status">Carregando {{ termos.grupos }}…</p>
       <div v-else-if="erroDisciplinas" class="erro" role="alert"><p>{{ erroDisciplinas }}</p><button @click="carregarDisciplinas">Tentar novamente</button></div>
-      <p v-else-if="!disciplinas.length" class="muted">Você precisa <NuxtLink class="link" to="/disciplinas">criar uma disciplina</NuxtLink> para convidar colegas.</p>
+      <p v-else-if="!disciplinas.length" class="muted">Você precisa <NuxtLink class="link" to="/disciplinas">criar uma {{ termos.grupo }}</NuxtLink> para convidar {{ termos.participantes }}.</p>
       <form v-else @submit.prevent="enviar">
-        <label>Disciplina<select aria-label="Disciplina" v-model="disciplinaId" required :disabled="enviando"><option v-for="disciplina in disciplinas" :key="disciplina.id" :value="disciplina.id">{{ disciplina.nome }}</option></select></label>
-        <label>E-mail do colega<input v-model="email" type="email" autocomplete="email" required maxlength="254" placeholder="colega@example.com" :disabled="enviando" /></label>
+        <label>{{ termos.Grupo }}<select :aria-label="termos.Grupo" v-model="disciplinaId" required :disabled="enviando"><option v-for="disciplina in disciplinas" :key="disciplina.id" :value="disciplina.id">{{ disciplina.nome }}</option></select></label>
+        <label>E-mail do {{ termos.participante }}<input v-model="email" type="email" autocomplete="email" required maxlength="254" placeholder="colega@example.com" :disabled="enviando" /></label>
         <p v-if="erroEnvio" class="erro" role="alert">{{ erroEnvio }}</p>
         <p v-if="sucessoEnvio" class="sucesso" role="status">{{ sucessoEnvio }}</p>
         <div class="acoes"><button type="submit" class="primario" :disabled="enviando">{{ enviando ? 'Enviando…' : 'Enviar convite' }}</button></div>
@@ -112,7 +114,7 @@ onMounted(async () => {
       <div class="acoes mb-4"><h2 class="!mb-0">Convites pendentes</h2><button :disabled="carregandoConvites || respondendo.length > 0" @click="carregarConvites">Atualizar</button></div>
       <div v-if="sucessoResposta" class="sucesso" role="status">
         <p>{{ sucessoResposta }}</p>
-        <NuxtLink v-if="disciplinaAceita" :to="`/disciplinas/${disciplinaAceita}`" class="link mt-2">Abrir disciplina</NuxtLink>
+        <NuxtLink v-if="disciplinaAceita" :to="`/disciplinas/${disciplinaAceita}`" class="link mt-2">Abrir {{ termos.grupo }}</NuxtLink>
       </div>
       <p v-if="carregandoConvites" role="status">Carregando convites…</p>
       <p v-else-if="erroLista" class="erro" role="alert">{{ erroLista }}</p>

@@ -3,6 +3,8 @@
 import type { Disciplina, NovaDisciplina } from '~/types/disciplina'
 import { Plus } from '@lucide/vue'
 
+const { termos } = useAplicacao()
+
 const { listar, criar, excluir } = useDisciplinas()
 
 const disciplinas = ref<Disciplina[]>([])
@@ -22,7 +24,7 @@ onMounted(async () => {
   }
   catch (error) {
     console.error('[disciplinas] erro ao carregar:', error)
-    erroLista.value = 'Não foi possível carregar as disciplinas.'
+    erroLista.value = `Não foi possível carregar as ${termos.grupos}.`
   }
   finally {
     carregando.value = false
@@ -40,7 +42,7 @@ async function salvarNovaDisciplina(nova: NovaDisciplina) {
   }
   catch (error) {
     console.error('[disciplinas] erro ao criar:', error)
-    erroCriacao.value = 'Não foi possível salvar a disciplina. Tente novamente.'
+    erroCriacao.value = `Não foi possível salvar a ${termos.grupo}. Tente novamente.`
   }
   finally {
     salvando.value = false
@@ -49,7 +51,7 @@ async function salvarNovaDisciplina(nova: NovaDisciplina) {
 
 async function excluirDisciplina(disciplina: Disciplina) {
   const confirmar = window.confirm(
-    `Excluir a disciplina "${disciplina.nome}" e suas aulas? Essa ação não pode ser desfeita.`
+    `Excluir a ${termos.grupo} "${disciplina.nome}" e suas ${termos.encontros}? Essa ação não pode ser desfeita.`
   )
 
   if (!confirmar) return
@@ -68,7 +70,7 @@ async function excluirDisciplina(disciplina: Disciplina) {
   }
   catch (error) {
     console.error('[disciplinas] erro ao excluir:', error)
-    erroExclusao.value = 'Não foi possível excluir a disciplina. Tente novamente.'
+    erroExclusao.value = `Não foi possível excluir a ${termos.grupo}. Tente novamente.`
   }
 }
 
@@ -85,7 +87,7 @@ function fecharDetalhes() {
 <div class="pagina-disciplinas">
 
   <div class="header-pagina">
-    <h1>Disciplinas</h1>
+    <h1>{{ termos.Grupos }}</h1>
 
     <button
       type="button"
@@ -93,7 +95,7 @@ function fecharDetalhes() {
       @click="criando = true; erroCriacao = ''"
     >
       <Plus :size="16" :stroke-width="2" aria-hidden="true" />
-      Nova disciplina
+      Nova {{ termos.grupo }}
     </button>
   </div>
 
@@ -106,7 +108,7 @@ function fecharDetalhes() {
   </p>
 
   <p v-else-if="carregando" class="estado-lista" role="status">
-    Carregando disciplinas...
+    Carregando {{ termos.grupos }}...
   </p>
 
   <div v-else-if="disciplinas.length" class="grade-disciplinas">
@@ -121,11 +123,11 @@ function fecharDetalhes() {
   </div>
 
   <div v-else class="estado-vazio">
-    <h2>Nenhuma disciplina cadastrada</h2>
-    <p>Crie sua primeira disciplina para organizar suas aulas.</p>
+    <h2>Nenhuma {{ termos.grupo }} cadastrada</h2>
+    <p>Crie sua primeira {{ termos.grupo }} para organizar suas {{ termos.encontros }}.</p>
     <button type="button" class="btn-nova" @click="criando = true">
       <Plus :size="16" :stroke-width="2" aria-hidden="true" />
-      Nova disciplina
+      Nova {{ termos.grupo }}
     </button>
   </div>
 

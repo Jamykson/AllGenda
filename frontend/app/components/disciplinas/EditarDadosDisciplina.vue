@@ -6,27 +6,26 @@ const props = defineProps<{
 }>()
 
 const { atualizar } = useDisciplinas()
+const { aplicacao, termos } = useAplicacao()
+const campos = aplicacao.camposDoGrupo
 
 const editando = ref(false)
 const descricao = ref('')
-const codigo = ref('')
-const professor = ref('')
-const semestre = ref('')
+// os campos exclusivos da aplicação (código, professor e semestre no AllGenda), um valor de texto por campo
+const valores = ref<ValoresDosCampos>({})
 const salvando = ref(false)
 const erro = ref('')
 
 function comecar() {
   descricao.value = props.disciplina.descricao ?? ''
-  codigo.value = props.disciplina.codigo ?? ''
-  professor.value = props.disciplina.professor ?? ''
-  semestre.value = props.disciplina.semestre ?? ''
+  valores.value = valoresDosCampos(campos, props.disciplina)
   erro.value = ''
   editando.value = true
 }
 
 async function salvar() {
-  if (!codigo.value.trim() || !professor.value.trim() || !semestre.value.trim()) {
-    erro.value = 'Informe o código, o professor e o semestre da disciplina.'
+  if (faltaCampoObrigatorio(campos, valores.value)) {
+    erro.value = `Informe ${frasePedindoCampos(campos)} da ${termos.grupo}.`
     return
   }
   salvando.value = true
@@ -34,21 +33,19 @@ async function salvar() {
   try {
     const atualizada = await atualizar(props.disciplina.id, {
       descricao: descricao.value,
-      codigo: codigo.value,
-      professor: professor.value,
-      semestre: semestre.value
+      campos: valores.value
     })
     // muda o mesmo objeto da lista, assim o card também mostra os novos dados
     props.disciplina.descricao = atualizada.descricao ?? null
-    props.disciplina.codigo = atualizada.codigo
-    props.disciplina.professor = atualizada.professor
-    props.disciplina.semestre = atualizada.semestre
+    for (const campo of campos) {
+      props.disciplina[campo.chave] = atualizada[campo.chave]
+    }
     props.disciplina.rotulo = atualizada.rotulo
     editando.value = false
   }
   catch (err) {
     console.error('[disciplina] falha ao salvar os dados:', err)
-    erro.value = mensagemDeErro(err, 'Não foi possível salvar os dados da disciplina.')
+    erro.value = mensagemDeErro(err, `Não foi possível salvar os dados da ${termos.grupo}.`)
   }
   finally {
     salvando.value = false
@@ -59,16 +56,21 @@ async function salvar() {
 <template>
   <div class="editar-descricao">
     <button v-if="!editando" type="button" class="link-acao" @click="comecar">
-      Editar dados da disciplina
+      Editar dados da {{ termos.grupo }}
     </button>
 
     <form v-else class="edicao-descricao" @submit.prevent="salvar">
-      <label class="rotulo" for="codigo-disciplina-edicao">Código</label>
-      <input id="codigo-disciplina-edicao" v-model="codigo" type="text" maxlength="30" required :disabled="salvando">
-      <label class="rotulo" for="professor-disciplina-edicao">Professor</label>
-      <input id="professor-disciplina-edicao" v-model="professor" type="text" maxlength="150" required :disabled="salvando">
-      <label class="rotulo" for="semestre-disciplina-edicao">Semestre</label>
-      <input id="semestre-disciplina-edicao" v-model="semestre" type="text" maxlength="20" required :disabled="salvando">
+      <template v-for="campo in campos" :key="campo.chave">
+        <label class="rotulo" :for="`${campo.chave}-disciplina-edicao`">{{ campo.rotulo }}</label>
+        <input
+          :id="`${campo.chave}-disciplina-edicao`"
+          v-model="valores[campo.chave]"
+          type="text"
+          :maxlength="campo.maximo"
+          :required="campo.obrigatorio"
+          :disabled="salvando"
+        >
+      </template>
       <label class="rotulo" for="descricao-disciplina">Descrição (opcional)</label>
       <textarea
         id="descricao-disciplina"

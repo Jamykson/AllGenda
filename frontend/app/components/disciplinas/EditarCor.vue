@@ -2,12 +2,14 @@
 import type { Disciplina } from '~/types/disciplina'
 import { Palette } from '@lucide/vue'
 
+const { aplicacao, termos } = useAplicacao()
+
 const props = defineProps<{
   disciplina: Disciplina
 }>()
 
 const { atualizarCor } = useDisciplinas()
-const cores = ['#2563eb', '#7c3aed', '#db2777', '#dc2626', '#ea580c', '#16a34a', '#0891b2', '#334155']
+const cores = aplicacao.identidade.paletaDeCores
 const aberta = ref(false)
 const cor = ref(props.disciplina.cor || cores[0])
 const hex = ref(cor.value.toUpperCase())
@@ -124,7 +126,7 @@ onBeforeUnmount(() => {
     ref="gatilho"
     type="button"
     class="botao-personalizacao"
-    aria-label="Editar cor da disciplina"
+    :aria-label="`Editar cor da ${termos.grupo}`"
     title="Editar cor"
     :aria-expanded="aberta"
     @click="alternar"

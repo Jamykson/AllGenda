@@ -6,7 +6,7 @@
 
         <div class="brand">
           <h1 class="brand-name">
-            AllGenda
+            {{ aplicacao.nome }}
           </h1>
         </div>
 
@@ -132,6 +132,8 @@
 
 <script setup lang="ts">
 import { mensagemDeErro } from '~/composables/useAnotacoes'
+
+const { aplicacao } = useAplicacao()
 
 definePageMeta({ layout: 'auth' })
 const { $api } = useNuxtApp()

@@ -38,17 +38,21 @@ export function statusDoErro(erro: unknown): number | undefined {
  * Endereço da página de uma aula. Uma aula recorrente ainda não existe no backend, então a página
  * recebe pela URL o que precisa para mostrá-la e para cadastrá-la quando ela ganhar conteúdo.
  */
-export function rotaDaAula(aula: AulaDaAnotacao): RouteLocationRaw {
+export function rotaDaAula(aula: Pick<AulaDaAnotacao, 'id' | 'data' | 'horario' | 'recorrente' | 'disciplinaId'>): RouteLocationRaw {
   if (!aula.recorrente) {
     return `/aulas/${aula.id}`
   }
+  // o campo que dá nome ao encontro (o tópico da aula) já pode vir preenchido; só ele vai pela URL
+  const { aplicacao } = useAplicacao()
+  const campoTitulo = campoTituloDoEncontro(aplicacao.camposDoEncontro)
+  const titulo = campoTitulo ? (aula as Record<string, unknown>)[campoTitulo.chave] : null
   return {
     path: '/aulas/recorrente',
     query: {
       disciplinaId: aula.disciplinaId,
       data: aula.data,
       horario: aula.horario,
-      ...(aula.topico ? { topico: aula.topico } : {})
+      ...(campoTitulo && typeof titulo === 'string' && titulo ? { [campoTitulo.chave]: titulo } : {})
     }
   }
 }
@@ -61,6 +65,7 @@ export function rotaDaAula(aula: AulaDaAnotacao): RouteLocationRaw {
  */
 export function useAnotacoes() {
   const { $api } = useNuxtApp()
+  const { aplicacao, termos } = useAplicacao()
 
   async function listarPorAula(aulaId: string) {
     const { data } = await $api.get<Anotacao[]>('/api/anotacoes', { params: { encontroId: aulaId } })
@@ -207,15 +212,19 @@ export function useAnotacoes() {
 
   // Cadastra no backend uma aula recorrente (gerada no navegador), com a mesma data e o mesmo horário.
   // As telas escondem a aula recorrente quando existe uma aula real igual, então ela passa a ser uma aula normal.
-  async function cadastrarAulaRecorrente(aula: AulaDaAnotacao) {
+  // `campos` são os valores do formulário de criação (aplicações com campos obrigatórios); sem eles, valem os
+  // que a aula já traz (o tópico, vindo pela URL).
+  async function cadastrarAulaRecorrente(aula: AulaDaAnotacao, campos?: Record<string, string>) {
     if (!aula.disciplinaId) {
-      throw new Error('A aula recorrente não informa a disciplina.')
+      throw new Error(`A ${termos.encontro} recorrente não informa a ${termos.grupo}.`)
     }
     const { data } = await $api.post<AulaDaPagina>('/api/aulas', {
       disciplinaId: aula.disciplinaId,
       data: aula.data,
       horario: aula.horario,
-      topico: aula.topico || null // o tópico é opcional
+      // os campos opcionais vazios vão como null
+      ...Object.fromEntries(aplicacao.camposDoEncontro.map(campo =>
+        [campo.chave, valorParaApi(campo, campos?.[campo.chave] ?? String(aula[campo.chave] ?? ''))]))
     })
     return data
   }

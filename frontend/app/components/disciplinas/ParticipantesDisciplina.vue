@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import type { Participante } from '~/types/disciplina'
 
+const { termos } = useAplicacao()
+
 const props = defineProps<{
   disciplinaId: string
   participantes: Participante[]
@@ -22,9 +24,9 @@ async function remover(participante: Participante) {
   const anotacoes = participante.anotacoes
   const aviso = anotacoes > 0
     ? `${participante.nome} tem ${anotacoes} ${anotacoes === 1 ? 'anotação' : 'anotações'} no grupo. `
-      + 'Elas continuam na disciplina, com o nome do autor. '
+      + `Elas continuam na ${termos.grupo}, com o nome do autor. `
     : ''
-  if (!window.confirm(`Remover ${participante.nome} da disciplina? ${aviso}A pessoa perde o acesso e pode ser convidada de novo.`)) {
+  if (!window.confirm(`Remover ${participante.nome} da ${termos.grupo}? ${aviso}A pessoa perde o acesso e pode ser convidada de novo.`)) {
     return
   }
   removendoId.value = participante.usuarioId
@@ -44,13 +46,13 @@ async function remover(participante: Participante) {
 </script>
 
 <template>
-  <section class="participantes" aria-label="Participantes da disciplina">
+  <section class="participantes" :aria-label="`Participantes da ${termos.grupo}`">
     <h3>Participantes</h3>
     <p v-if="erro || erroRemocao" class="erro" role="alert">{{ erro || erroRemocao }}</p>
     <ul class="itens">
       <li v-for="participante in participantes" :key="participante.usuarioId" class="item">
         <span class="nome">{{ participante.nome }}</span>
-        <span v-if="participante.papel === 'DONO'" class="selo">Dono</span>
+        <span v-if="participante.papel === 'DONO'" class="selo">{{ termos.Dono }}</span>
         <button
           v-if="ehDono && participante.papel !== 'DONO'"
           type="button"

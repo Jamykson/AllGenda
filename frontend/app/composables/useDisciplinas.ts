@@ -13,6 +13,7 @@ export function useDisciplinas() {
   const { $api } = useNuxtApp()
 
   const { salvar: salvarRecorrencia, esquecer: esquecerRecorrencia } = useRecorrencias()
+  const { aplicacao } = useAplicacao()
 
   function carregarPersonalizacoes(): Record<string, PersonalizacaoDisciplina> {
     if (import.meta.server) {
@@ -100,9 +101,7 @@ export function useDisciplinas() {
       {
         nome: nova.nome,
         descricao: nova.descricao.trim() || null,
-        codigo: nova.codigo,
-        professor: nova.professor,
-        semestre: nova.semestre
+        ...camposParaOCorpo(nova.campos)
       }
     )
 
@@ -138,14 +137,18 @@ export function useDisciplinas() {
     esquecerRecorrencia(disciplinaId)
   }
 
-  // só o dono edita; o PATCH substitui os quatro campos. Descrição vazia deixa a disciplina sem descrição;
-  // código, professor e semestre são obrigatórios. O nome não muda aqui (é só um apelido local).
+  // os campos exclusivos da aplicação, como vão no corpo da requisição (texto aparado)
+  function camposParaOCorpo(valores: Record<string, string>) {
+    return Object.fromEntries(aplicacao.camposDoGrupo.map(campo => [campo.chave, (valores[campo.chave] ?? '').trim()]))
+  }
+
+  // só o dono edita; o PATCH substitui todos os campos. Descrição vazia deixa a disciplina sem descrição;
+  // os campos da aplicação são obrigatórios (código, professor e semestre no AllGenda). O nome não muda aqui
+  // (é só um apelido local).
   async function atualizar(disciplinaId: string, dados: DadosEditaveisDaDisciplina): Promise<Disciplina> {
     const { data } = await $api.patch<Disciplina>(`/api/disciplinas/${disciplinaId}`, {
       descricao: dados.descricao.trim() || null,
-      codigo: dados.codigo.trim(),
-      professor: dados.professor.trim(),
-      semestre: dados.semestre.trim()
+      ...camposParaOCorpo(dados.campos)
     })
     return data
   }

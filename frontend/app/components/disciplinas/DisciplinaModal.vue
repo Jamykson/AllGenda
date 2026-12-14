@@ -2,6 +2,8 @@
 
 import type { Disciplina, Participante } from "~/types/disciplina"
 
+const { aplicacao, termos, corPadrao } = useAplicacao()
+
 
 const props = defineProps<{
 
@@ -59,24 +61,22 @@ const emit = defineEmits([
 				<button
 					type="button"
 					class="botao-fechar"
-					aria-label="Fechar detalhes da disciplina"
+					:aria-label="`Fechar detalhes da ${termos.grupo}`"
 					@click="emit('fechar')"
 				>
 					×
 				</button>
 			</header>
 
-			<dl v-if="disciplina.codigo" class="dados-disciplina" aria-label="Dados da disciplina">
-			  <div><dt>Código</dt><dd>{{ disciplina.codigo }}</dd></div>
-			  <div><dt>Professor</dt><dd>{{ disciplina.professor }}</dd></div>
-			  <div><dt>Semestre</dt><dd>{{ disciplina.semestre }}</dd></div>
+			<dl v-if="aplicacao.camposDoGrupo.some(campo => disciplina[campo.chave])" class="dados-disciplina" :aria-label="`Dados da ${termos.grupo}`">
+			  <div v-for="campo in aplicacao.camposDoGrupo" :key="campo.chave"><dt>{{ campo.rotulo }}</dt><dd>{{ disciplina[campo.chave] }}</dd></div>
 			</dl>
 			<p v-if="disciplina.descricao" class="descricao-disciplina">{{ disciplina.descricao }}</p>
 			<EditarDadosDisciplina v-if="ehDono" :disciplina="disciplina" />
 
 			<div class="personalizacao-area">
 				<h3>Personalização</h3>
-				<div class="personalizacao-toolbar" aria-label="Personalizar disciplina">
+				<div class="personalizacao-toolbar" :aria-label="`Personalizar ${termos.grupo}`">
 					<EditarNome :disciplina="disciplina" />
 					<EditarCor :disciplina="disciplina" />
 					<EditarIcone :disciplina="disciplina" />
@@ -91,7 +91,7 @@ const emit = defineEmits([
 				@removido="aoRemover"
 			/>
 
-						<ListaAulasDisciplina :disciplina-id="disciplina.id" :cor="disciplina.cor || '#2563eb'" />
+						<ListaAulasDisciplina :disciplina-id="disciplina.id" :cor="(disciplina.cor as string) || corPadrao" />
 			<HorarioModal :disciplina="disciplina" :pode-editar="ehDono" />
 		</section>
 	</div>

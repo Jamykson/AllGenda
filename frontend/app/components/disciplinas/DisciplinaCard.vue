@@ -2,6 +2,8 @@
 import type { Disciplina } from '~/types/disciplina'
 import { PencilLine, Trash2 } from '@lucide/vue'
 
+const { termos } = useAplicacao()
+
 const props = defineProps<{
   disciplina: Disciplina
 }>()
@@ -37,7 +39,7 @@ onMounted(() => carregar())
       class="conteudo-card"
       role="button"
       tabindex="0"
-      :aria-label="`Abrir aulas de ${disciplina.nome}`"
+      :aria-label="`Abrir ${termos.encontros} de ${disciplina.nome}`"
       @click="emit('abrir')"
       @keydown.enter.prevent="emit('abrir')"
       @keydown.space.prevent="emit('abrir')"
@@ -64,12 +66,12 @@ onMounted(() => carregar())
       </div>
     </div>
 
-    <div class="acoes-card" aria-label="Ações da disciplina">
+    <div class="acoes-card" :aria-label="`Ações da ${termos.grupo}`">
       <button
         type="button"
         class="botao-acao"
         :aria-label="`Editar ${disciplina.nome}`"
-        title="Editar disciplina"
+        :title="`Editar ${termos.grupo}`"
         @click="emit('editar')"
       >
         <PencilLine :size="15" :stroke-width="1.8" aria-hidden="true" />
@@ -78,7 +80,7 @@ onMounted(() => carregar())
         type="button"
         class="botao-acao botao-excluir"
         :aria-label="`Excluir ${disciplina.nome}`"
-        title="Excluir disciplina"
+        :title="`Excluir ${termos.grupo}`"
         @click="emit('excluir')"
       >
         <Trash2 :size="15" :stroke-width="1.8" aria-hidden="true" />

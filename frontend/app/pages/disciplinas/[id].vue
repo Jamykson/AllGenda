@@ -2,17 +2,15 @@
   <div class="pagina-disciplina">
     <div class="conteudo-pagina">
       <NuxtLink to="/disciplinas" class="voltar-disciplinas">
-        &larr; Disciplinas
+        &larr; {{ termos.Grupos }}
       </NuxtLink>
 
       <h1 class="titulo-disciplina">
-        {{ disciplina ? rotuloDaDisciplina(disciplina) : 'Carregando...' }}
+        {{ disciplina ? aplicacao.rotuloDoGrupo(disciplina) : 'Carregando...' }}
       </h1>
 
-      <dl v-if="disciplina?.codigo" class="dados-disciplina" aria-label="Dados da disciplina">
-        <div><dt>Código</dt><dd>{{ disciplina?.codigo }}</dd></div>
-        <div><dt>Professor</dt><dd>{{ disciplina?.professor }}</dd></div>
-        <div><dt>Semestre</dt><dd>{{ disciplina?.semestre }}</dd></div>
+      <dl v-if="disciplina && aplicacao.camposDoGrupo.some(campo => disciplina?.[campo.chave])" class="dados-disciplina" :aria-label="`Dados da ${termos.grupo}`">
+        <div v-for="campo in aplicacao.camposDoGrupo" :key="campo.chave"><dt>{{ campo.rotulo }}</dt><dd>{{ disciplina[campo.chave] }}</dd></div>
       </dl>
 
       <p v-if="disciplina?.descricao" class="descricao-disciplina">
@@ -22,12 +20,12 @@
       <RecomendacoesCard :disciplina-id="disciplinaId" @perguntar="perguntarNoAssistente($event.pergunta, $event.encontroId)" />
       <p v-if="erroAssistente" class="erro-formulario" role="alert">{{ erroAssistente }}</p>
 
-      <nav class="links-anotacoes" aria-label="Anotações da disciplina">
+      <nav class="links-anotacoes" :aria-label="`Anotações da ${termos.grupo}`">
         <NuxtLink :to="{ path: '/pesquisar', query: { disciplinaId } }" class="link-anotacoes">
           Ver anotações
         </NuxtLink>
         <NuxtLink :to="{ path: '/pesquisar', query: { disciplinaId, autor: 'colegas' } }" class="link-anotacoes">
-          Anotações dos colegas
+          Anotações dos {{ termos.participantes }}
         </NuxtLink>
       </nav>
 
@@ -51,20 +49,18 @@
             :class="erro ? 'com-erro' : ''"
           />
         </div>
-        <div class="campo-formulario">
-          <label class="campo-label">Tópico (opcional)</label>
+        <div v-for="campo in aplicacao.camposDoEncontro" :key="campo.chave" class="campo-formulario">
+          <label class="campo-label">{{ campo.rotulo }}{{ campo.obrigatorio ? '' : ' (opcional)' }}</label>
+          <select v-if="campo.tipo === 'selecao'" v-model="valoresDaAula[campo.chave]" class="campo-input">
+            <option value="" disabled>Selecione</option>
+            <option v-for="opcao in campo.opcoes" :key="opcao.valor" :value="opcao.valor">{{ opcao.rotulo }}</option>
+          </select>
           <input
-            v-model="topico"
+            v-else
+            v-model="valoresDaAula[campo.chave]"
             type="text"
-            class="campo-input"
-          />
-        </div>
-        <div class="campo-formulario">
-          <label class="campo-label">Local (opcional)</label>
-          <input
-            v-model="local"
-            type="text"
-            placeholder="ex: Sala 12, Laboratório 3"
+            :maxlength="campo.maximo"
+            :placeholder="campo.placeholder"
             class="campo-input"
           />
         </div>
@@ -79,10 +75,10 @@
       </form>
 
       <section class="lista-aulas">
-        <h2 class="titulo-aulas">Aulas cadastradas</h2>
+        <h2 class="titulo-aulas">{{ termos.Encontros }} cadastradas</h2>
         <p v-if="carregando" class="estado-lista">Carregando...</p>
         <p v-else-if="aulasOrdenadas.length === 0" class="estado-lista">
-          Nenhuma aula cadastrada ainda.
+          Nenhuma {{ termos.encontro }} cadastrada ainda.
         </p>
         <ul v-else class="itens-aulas">
           <li v-for="a in aulasOrdenadas" :key="a.id" class="item-aula">
@@ -92,8 +88,8 @@
             >
               <span class="data-aula">{{ a.data }}</span>
               <span class="detalhe-aula"> · {{ a.horario }}</span>
-              <span v-if="a.topico"> — {{ a.topico }}</span>
-              <span v-if="a.local" class="detalhe-aula"> · {{ a.local }}</span>
+              <span> — {{ tituloDoEncontro(aplicacao.camposDoEncontro, a, termos.Encontro) }}</span>
+              <span v-if="detalhesDoEncontro(aplicacao.camposDoEncontro, a).length" class="detalhe-aula"> · {{ detalhesDoEncontro(aplicacao.camposDoEncontro, a).join(' · ') }}</span>
             </NuxtLink>
           </li>
         </ul>
@@ -103,28 +99,27 @@
 </template>
 
 <script setup lang="ts">
+// os campos exclusivos da aplicação (código, sistema, tópico, título...) vêm do config e entram pelo índice aberto
 interface Disciplina {
   id: string
   nome: string
   descricao?: string | null
-  codigo?: string
-  professor?: string
-  semestre?: string
+  [campoDaAplicacao: string]: unknown
 }
 
 interface Aula {
   id: string
   data: string
   horario: string
-  topico: string | null
-  local: string | null
   disciplinaNome: string
+  [campoDaAplicacao: string]: unknown
 }
 
 const route = useRoute()
 const disciplinaId = route.params.id as string
 
 const { $api } = useNuxtApp()
+const { aplicacao, termos } = useAplicacao()
 const { listarParticipantes } = useDisciplinas()
 const { usuario } = useAuth()
 
@@ -134,8 +129,8 @@ const ehDono = ref(false)
 const disciplina = ref<Disciplina | null>(null)
 const data = ref('')
 const horario = ref('')
-const topico = ref('')
-const local = ref('')
+// os campos exclusivos do encontro (tópico e local no AllGenda), um valor de texto por campo
+const valoresDaAula = ref<ValoresDosCampos>(valoresDosCampos(aplicacao.camposDoEncontro))
 const erro = ref('')
 const erroAssistente = ref('')
 const salvando = ref(false)
@@ -173,6 +168,10 @@ async function cadastrar() {
     erro.value = 'Data e horário são obrigatórios.'
     return
   }
+  if (faltaCampoObrigatorio(aplicacao.camposDoEncontro, valoresDaAula.value)) {
+    erro.value = `Informe ${frasePedindoCampos(aplicacao.camposDoEncontro)} da ${termos.encontro}.`
+    return
+  }
   erro.value = ''
   salvando.value = true
   try {
@@ -180,14 +179,12 @@ async function cadastrar() {
       disciplinaId,
       data: data.value,
       horario: horario.value.trim(),
-      topico: topico.value.trim() || null,
-      local: local.value.trim() || null
+      ...Object.fromEntries(aplicacao.camposDoEncontro.map(campo => [campo.chave, valorParaApi(campo, valoresDaAula.value[campo.chave] ?? '')]))
     })
     aulas.value.push(nova)
     data.value = ''
     horario.value = ''
-    topico.value = ''
-    local.value = ''
+    valoresDaAula.value = valoresDosCampos(aplicacao.camposDoEncontro)
   } catch (err) {
     console.error('[aulas] falha ao cadastrar:', err)
     erro.value = 'Não foi possível salvar. Tente novamente.'
@@ -207,7 +204,7 @@ async function perguntarNoAssistente(pergunta: string | null, encontroId: string
     ? { id: encontroId }
     : (passadas.at(-1) ?? aulasOrdenadas.value[0])
   if (!aula) {
-    erroAssistente.value = 'Cadastre uma aula para usar o assistente.'
+    erroAssistente.value = `Cadastre uma ${termos.encontro} para usar o ${aplicacao.textos.assistente.toLowerCase()}.`
     return
   }
   await navigateTo({ path: `/aulas/${aula.id}`, query: { pergunta } })

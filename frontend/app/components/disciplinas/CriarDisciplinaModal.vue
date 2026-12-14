@@ -24,23 +24,15 @@ const emit = defineEmits<{
   salvar: [disciplina: NovaDisciplina]
 }>()
 
-const cores = [
-  '#2563eb',
-  '#7c3aed',
-  '#db2777',
-  '#dc2626',
-  '#ea580c',
-  '#16a34a',
-  '#0891b2',
-  '#334155'
-]
+const { aplicacao, termos } = useAplicacao()
+const cores = aplicacao.identidade.paletaDeCores
+const campos = aplicacao.camposDoGrupo
 const nome = ref('')
-const codigo = ref('')
-const professor = ref('')
-const semestre = ref('')
+// os campos exclusivos da aplicação (código, professor e semestre no AllGenda), um valor de texto por campo
+const valores = ref<ValoresDosCampos>(valoresDosCampos(campos))
 const descricao = ref('')
 const cor = ref(cores[0])
-const icone = ref('📚')
+const icone = ref(aplicacao.identidade.iconePadrao)
 const hexManual = ref(cor.value)
 const diasSemana = [
   { numero: 0, nome: 'Dom' },
@@ -258,13 +250,13 @@ function salvar() {
   const nomeLimpo = nome.value.trim()
 
   if (!nomeLimpo) {
-    erroValidacao.value = 'Informe o nome da disciplina.'
+    erroValidacao.value = `Informe o nome da ${termos.grupo}.`
     campoNome.value?.focus()
     return
   }
 
-  if (!codigo.value.trim() || !professor.value.trim() || !semestre.value.trim()) {
-    erroValidacao.value = 'Informe o código, o professor e o semestre da disciplina.'
+  if (faltaCampoObrigatorio(campos, valores.value)) {
+    erroValidacao.value = `Informe ${frasePedindoCampos(campos)} da ${termos.grupo}.`
     return
   }
 
@@ -292,9 +284,7 @@ function salvar() {
   emit('salvar', {
     nome: nomeLimpo,
     descricao: descricao.value.trim(),
-    codigo: codigo.value.trim(),
-    professor: professor.value.trim(),
-    semestre: semestre.value.trim(),
+    campos: { ...valores.value },
     cor: cor.value,
     icone: icone.value,
     horario: {
@@ -341,8 +331,8 @@ onBeforeUnmount(() => {
     >
       <header class="modal-header">
         <div>
-          <h2 id="titulo-criar-disciplina">Nova disciplina</h2>
-          <p>Defina os detalhes para organizar suas aulas.</p>
+          <h2 id="titulo-criar-disciplina">Nova {{ termos.grupo }}</h2>
+          <p>{{ aplicacao.textos.criarGrupoSubtitulo }}</p>
         </div>
         <button
           type="button"
@@ -366,55 +356,23 @@ onBeforeUnmount(() => {
           class="campo-texto"
           type="text"
           maxlength="80"
-          placeholder="Ex.: Matemática"
+          :placeholder="aplicacao.textos.placeholderDoNome"
           autocomplete="off"
           required
         >
-        <div class="grupo-campo">
-          <label class="campo-label" for="codigo-disciplina">
-            Código <span aria-hidden="true">*</span>
+        <div v-for="campo in campos" :key="campo.chave" class="grupo-campo">
+          <label class="campo-label" :for="`${campo.chave}-disciplina`">
+            {{ campo.rotulo }} <span v-if="campo.obrigatorio" aria-hidden="true">*</span>
           </label>
           <input
-            id="codigo-disciplina"
-            v-model="codigo"
+            :id="`${campo.chave}-disciplina`"
+            v-model="valores[campo.chave]"
             class="campo-texto"
             type="text"
-            maxlength="30"
-            placeholder="Ex.: DIM0138"
+            :maxlength="campo.maximo"
+            :placeholder="campo.placeholder"
             autocomplete="off"
-            required
-          >
-        </div>
-
-        <div class="grupo-campo">
-          <label class="campo-label" for="professor-disciplina">
-            Professor <span aria-hidden="true">*</span>
-          </label>
-          <input
-            id="professor-disciplina"
-            v-model="professor"
-            class="campo-texto"
-            type="text"
-            maxlength="150"
-            placeholder="Ex.: Profa. Ana"
-            autocomplete="off"
-            required
-          >
-        </div>
-
-        <div class="grupo-campo">
-          <label class="campo-label" for="semestre-disciplina">
-            Semestre <span aria-hidden="true">*</span>
-          </label>
-          <input
-            id="semestre-disciplina"
-            v-model="semestre"
-            class="campo-texto"
-            type="text"
-            maxlength="20"
-            placeholder="Ex.: 2026.2"
-            autocomplete="off"
-            required
+            :required="campo.obrigatorio"
           >
         </div>
         <p v-if="erroValidacao" class="erro-campo" role="alert">
@@ -431,7 +389,7 @@ onBeforeUnmount(() => {
             class="campo-texto campo-descricao"
             rows="3"
             maxlength="500"
-            placeholder="Ex.: Turma de segunda e quarta, com a professora Ana"
+            :placeholder="aplicacao.textos.placeholderDaDescricao"
           />
         </div>
 
@@ -474,7 +432,7 @@ onBeforeUnmount(() => {
           <div class="cabecalho-horario">
             <div>
               <span class="campo-label">Horários recorrentes</span>
-              <p class="descricao-horario">Configure quando esta disciplina acontece.</p>
+              <p class="descricao-horario">Configure quando esta {{ termos.grupo }} acontece.</p>
             </div>
           </div>
 
@@ -536,10 +494,10 @@ onBeforeUnmount(() => {
             <button
               type="button"
               class="botao-salvar botao-horario-salvar"
-              :disabled="salvando || !nome.trim() || !codigo.trim() || !professor.trim() || !semestre.trim()"
+              :disabled="salvando || !nome.trim() || faltaCampoObrigatorio(campos, valores)"
               @click="salvar"
             >
-              {{ salvando ? 'Salvando...' : 'Salvar disciplina' }}
+              {{ salvando ? 'Salvando...' : `Salvar ${termos.grupo}` }}
             </button>
           </div>
         </div>

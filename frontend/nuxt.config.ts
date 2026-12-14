@@ -1,8 +1,14 @@
+import { escolherAplicacao } from './app/config/aplicacoes'
+
+// A aplicação exibida (AllGenda, RPGenda...) vem de NUXT_PUBLIC_APLICACAO; o padrão é o AllGenda.
+// Tudo o que muda de uma aplicação para outra está em app/config/aplicacoes/<aplicacao>.ts.
+const aplicacao = escolherAplicacao(process.env.NUXT_PUBLIC_APLICACAO)
+
 const apiBase = process.env.NUXT_PUBLIC_API_BASE
   || (
     process.env.CODESPACE_NAME && process.env.GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN
-      ? `https://${process.env.CODESPACE_NAME}-8080.${process.env.GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN}`
-      : 'http://localhost:8080'
+      ? `https://${process.env.CODESPACE_NAME}-${aplicacao.portas.api}.${process.env.GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN}`
+      : `http://localhost:${aplicacao.portas.api}`
   )
 
 export default defineNuxtConfig({
@@ -16,7 +22,13 @@ export default defineNuxtConfig({
 
   devServer: {
     host: '0.0.0.0',
-    port: 3000
+    port: aplicacao.portas.front
+  },
+
+  app: {
+    head: {
+      title: aplicacao.nome
+    }
   },
 
   modules: ['@nuxtjs/tailwindcss'],
@@ -31,6 +43,7 @@ export default defineNuxtConfig({
   runtimeConfig: {
     public: {
       apiBase,
+      aplicacao: aplicacao.id,
       // credenciais do usuário de teste usado nas chamadas à API; vazias = desligado (sempre vazias fora do `nuxt dev`)
       usuarioDeTesteNaApi: {
         email: '',
