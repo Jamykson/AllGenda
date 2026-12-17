@@ -1,12 +1,14 @@
 import type { AplicacaoConfig } from '../aplicacao'
 import { allgenda } from './allgenda'
 import { rpgenda } from './rpgenda'
+import { tatamebook } from './tatamebook'
 
 // Todas as aplicações que este front sabe exibir. Uma aplicação nova entra aqui com uma linha (veja
 // docs/framework/README.md, "Como criar uma aplicação").
 export const aplicacoes: Record<string, AplicacaoConfig> = {
   allgenda,
-  rpgenda
+  rpgenda,
+  tatamebook
 }
 
 export const APLICACAO_PADRAO = 'allgenda'
