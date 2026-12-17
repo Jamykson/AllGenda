@@ -752,8 +752,12 @@ async function carregarAgenda() {
                 disciplinaNome:
                   rotuloDaDisciplina(disciplina),
 
+                // a cor e o ícone que a pessoa escolheu para a disciplina (guardados no navegador)
                 cor:
-                  corPadrao
+                  personalizacoes.value[disciplina.id]?.cor || corPadrao,
+
+                icone:
+                  personalizacoes.value[disciplina.id]?.icone
 
               })
             )
