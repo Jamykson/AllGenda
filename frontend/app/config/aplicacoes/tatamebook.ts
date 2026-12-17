@@ -57,7 +57,7 @@ export const tatamebook: AplicacaoConfig = {
     },
     {
       chave: 'nivel',
-      rotulo: 'Nível (opcional)',
+      rotulo: 'Nível',
       artigo: 'o',
       nome: 'nível',
       tipo: 'selecao',
@@ -70,7 +70,7 @@ export const tatamebook: AplicacaoConfig = {
     },
     {
       chave: 'semanasDoAssistente',
-      rotulo: 'Semanas de material do parceiro de treino (opcional)',
+      rotulo: 'Semanas do parceiro de treino',
       artigo: 'a',
       nome: 'quantidade de semanas',
       tipo: 'numero',
