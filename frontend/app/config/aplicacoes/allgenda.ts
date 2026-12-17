@@ -17,6 +17,7 @@ export const allgenda: AplicacaoConfig = {
     participantes: 'colegas',
     eventosEmLista: 'provas e entregas'
   },
+  generos: { grupo: 'f', encontro: 'f', evento: 'f' },
 
   portas: { api: 8080, front: 3000 },
 

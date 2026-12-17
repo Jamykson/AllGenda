@@ -2,7 +2,7 @@
 import type { Disciplina } from '~/types/disciplina'
 import { PencilLine } from '@lucide/vue'
 
-const { termos } = useAplicacao()
+const { termos, g } = useAplicacao()
 
 const props = defineProps<{
   disciplina: Disciplina
@@ -35,7 +35,7 @@ function salvar() {
       v-if="!editando"
       type="button"
       class="botao-personalizacao"
-      :aria-label="`Editar nome da ${termos.grupo}`"
+      :aria-label="`Editar nome ${g.grupo.da} ${termos.grupo}`"
       title="Editar nome"
       @click="editando = true"
     >

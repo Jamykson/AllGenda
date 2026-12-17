@@ -36,7 +36,7 @@ const {
 } = useAnotacoes()
 const { listar: listarDisciplinas, listarParticipantes } = useDisciplinas()
 const { usuario } = useAuth()
-const { aplicacao, termos } = useAplicacao()
+const { aplicacao, termos, g } = useAplicacao()
 const campos = aplicacao.camposDoEncontro
 const campoTitulo = campoTituloDoEncontro(campos)
 // com campo obrigatório no encontro (o título da sessão), o dono preenche o formulário para criar a ocorrência
@@ -118,12 +118,12 @@ async function carregar() {
       const data = texto(route.query.data)
       const horario = texto(route.query.horario)
       if (!disciplinaId || !data || !horario) {
-        erroAula.value = `O endereço desta ${termos.encontro} está incompleto.`
+        erroAula.value = `O endereço ${g.encontro.desta} ${termos.encontro} está incompleto.`
         return
       }
       const disciplina = (await disciplinas).find(item => item.id === disciplinaId)
       if (!disciplina) {
-        erroAula.value = `Não foi possível encontrar a ${termos.grupo} desta ${termos.encontro}.`
+        erroAula.value = `Não foi possível encontrar ${g.grupo.a} ${termos.grupo} ${g.encontro.desta} ${termos.encontro}.`
         return
       }
       aula.value = {
@@ -144,7 +144,7 @@ async function carregar() {
   }
   catch (erro) {
     console.error('[aula] erro ao carregar a aula:', erro)
-    erroAula.value = mensagemDeErro(erro, `Não foi possível carregar a ${termos.encontro}.`)
+    erroAula.value = mensagemDeErro(erro, `Não foi possível carregar ${g.encontro.a} ${termos.encontro}.`)
     return
   }
   finally {
@@ -180,7 +180,7 @@ async function criarAula() {
   }
   catch (erro) {
     console.error('[aula] erro ao criar a aula:', erro)
-    erroCriarAula.value = mensagemDeErro(erro, `Não foi possível criar a ${termos.encontro}.`)
+    erroCriarAula.value = mensagemDeErro(erro, `Não foi possível criar ${g.encontro.a} ${termos.encontro}.`)
   }
   finally {
     criandoAula.value = false
@@ -202,7 +202,7 @@ async function carregarConteudo(chave: string) {
     }
     catch (erro) {
       console.error('[aula] erro ao carregar o conteúdo da aula:', erro)
-      erroConteudo.value = mensagemDeErro(erro, `Não foi possível carregar as anotações e imagens desta ${termos.encontro}.`)
+      erroConteudo.value = mensagemDeErro(erro, `Não foi possível carregar as anotações e imagens ${g.encontro.desta} ${termos.encontro}.`)
     }
     finally {
       carregandoConteudo.value = false
@@ -256,10 +256,10 @@ async function excluirTagDaDisciplina(tag: Tag) {
 // garante que a aula exista no backend; anotações e fotos enviadas juntas esperam o mesmo cadastro
 function obterAulaId(): Promise<string> {
   const atual = aula.value
-  if (!atual) return Promise.reject(new Error(`A ${termos.encontro} ainda não foi carregada.`))
+  if (!atual) return Promise.reject(new Error(`${g.encontro.A} ${termos.encontro} ainda não foi carregad${g.encontro.fim}.`))
   if (!atual.recorrente) return Promise.resolve(atual.id)
   if (exigeFormularioParaCriar && faltaCampoObrigatorio(campos, camposDaNovaAula.value)) {
-    return Promise.reject(new Error(`Informe ${frasePedindoCampos(campos)} da ${termos.encontro} e use "Criar esta ${termos.encontro}" antes de anotar.`))
+    return Promise.reject(new Error(`Informe ${frasePedindoCampos(campos)} ${g.encontro.da} ${termos.encontro} e use "Criar ${g.encontro.esta} ${termos.encontro}" antes de anotar.`))
   }
 
   cadastroDaAula ??= (async () => {
@@ -424,7 +424,7 @@ useHead(() => ({ title: aula.value ? `${aula.value.disciplinaNome} · ${formatar
     <p v-else-if="aula?.recorrente && ehDono === null" class="aviso-aula" role="status">Carregando {{ termos.encontro }}...</p>
 
     <p v-else-if="aula?.recorrente && !ehDono" class="aviso-aula" role="status">
-      Esta {{ termos.encontro }} ainda não foi aberta pelo {{ termos.dono }} da {{ termos.grupo }}. Quando ele criar a {{ termos.encontro }}, você poderá anotar nela e enviar imagens.
+      {{ g.encontro.Esta }} {{ termos.encontro }} ainda não foi abert{{ g.encontro.fim }} pelo {{ termos.dono }} {{ g.grupo.da }} {{ termos.grupo }}. Quando ele criar {{ g.encontro.a }} {{ termos.encontro }}, você poderá anotar {{ g.encontro.nela }} e enviar imagens.
     </p>
 
     <template v-else-if="aula">
@@ -438,7 +438,7 @@ useHead(() => ({ title: aula.value ? `${aula.value.disciplinaNome} · ${formatar
     </details>
 
     <div v-if="aula.recorrente" class="aviso-aula">
-      <span>Esta {{ termos.encontro }} está na agenda, mas ainda não foi criada.</span>
+      <span>{{ g.encontro.Esta }} {{ termos.encontro }} está na agenda, mas ainda não foi criad{{ g.encontro.fim }}.</span>
       <template v-if="exigeFormularioParaCriar">
         <template v-for="campo in campos" :key="campo.chave">
           <select v-if="campo.tipo === 'selecao'" v-model="camposDaNovaAula[campo.chave]" :aria-label="campo.rotulo" :disabled="criandoAula">
@@ -457,7 +457,7 @@ useHead(() => ({ title: aula.value ? `${aula.value.disciplinaNome} · ${formatar
         </template>
       </template>
       <button type="button" class="botao-criar-aula" :disabled="criandoAula" @click="criarAula">
-        {{ criandoAula ? 'Criando...' : `Criar esta ${termos.encontro}` }}
+        {{ criandoAula ? 'Criando...' : `Criar ${g.encontro.esta} ${termos.encontro}` }}
       </button>
       <span v-if="erroCriarAula" class="mensagem-erro" role="alert">{{ erroCriarAula }}</span>
     </div>

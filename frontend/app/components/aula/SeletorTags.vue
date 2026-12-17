@@ -2,7 +2,7 @@
 import { Check, MoreHorizontal, Plus, Trash2, X } from '@lucide/vue'
 import type { Tag } from '~/types/anotacao'
 
-const { termos } = useAplicacao()
+const { termos, g } = useAplicacao()
 
 // Seletor de tags da anotação, no estilo da seleção múltipla do Notion. O campo mostra as tags
 // escolhidas; clicar nele abre uma caixa com busca, as tags da disciplina e "Criar" para um nome novo.
@@ -256,7 +256,7 @@ async function excluirTagDoMenu() {
   const atual = menu.value
   if (!atual) return
   const confirmado = window.confirm(
-    `Excluir a tag "${atual.tag.nome}"? Ela será removida de todas as anotações desta ${termos.grupo}.`
+    `Excluir a tag "${atual.tag.nome}"? Ela será removida de todas as anotações ${g.grupo.desta} ${termos.grupo}.`
   )
   if (!confirmado) return
 
@@ -346,7 +346,7 @@ onBeforeUnmount(fechar)
 
         <p class="dica">Selecione uma opção ou crie uma</p>
 
-        <ul id="opcoes-tags" class="opcoes" role="listbox" :aria-label="`Tags da ${termos.grupo}`" aria-multiselectable="true">
+        <ul id="opcoes-tags" class="opcoes" role="listbox" :aria-label="`Tags ${g.grupo.da} ${termos.grupo}`" aria-multiselectable="true">
           <li
             v-for="(item, indice) in itens"
             :id="`opcao-tag-${indice}`"
@@ -386,7 +386,7 @@ onBeforeUnmount(fechar)
             </template>
           </li>
         </ul>
-        <p v-if="!itens.length" class="vazio">Digite um nome para criar a primeira tag desta {{ termos.grupo }}.</p>
+        <p v-if="!itens.length" class="vazio">Digite um nome para criar a primeira tag {{ g.grupo.desta }} {{ termos.grupo }}.</p>
         <p v-if="erro" class="mensagem-erro" role="alert">{{ erro }}</p>
       </div>
 

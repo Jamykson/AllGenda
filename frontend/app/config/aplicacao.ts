@@ -6,11 +6,12 @@
 // Convenção interna: o código do front fala o "dialeto" do AllGenda (disciplinaId, aulas...) por ser o mais
 // antigo; o que a aplicação chama de outra coisa (campanha, sessão) é traduzido na borda, pela seção `api`.
 
+import type { Genero } from '~/utils/genero'
+
 // Os três conceitos do núcleo, nos nomes da aplicação. Todos em minúsculas e no singular/plural; as formas
-// com inicial maiúscula (Grupo, Grupos...) são geradas por useAplicacao().
-// Atenção: os textos do front assumem termos FEMININOS (a disciplina, a aula, a avaliação; a campanha, a
-// sessão, a sessão especial). Se uma aplicação usar um termo masculino, os artigos (a/o, da/do, esta/este)
-// dos textos precisam virar termos também.
+// com inicial maiúscula (Grupo, Grupos...) são geradas por useAplicacao(). O gênero de cada um vai em
+// `generos` (AplicacaoConfig): os artigos e as concordâncias dos textos (a/o, da/do, cadastrada/cadastrado)
+// vêm de utils/genero.ts.
 export interface TermosDaAplicacao {
   grupo: string // AllGenda: disciplina
   grupos: string
@@ -57,6 +58,8 @@ export interface AplicacaoConfig {
   nome: string // nome da marca: "AllGenda"
   subtitulo: string // frase curta sob a marca, na barra lateral
   termos: TermosDaAplicacao
+  // o gênero de cada termo: 'f' (a disciplina, a campanha) ou 'm' (o treino, o evento)
+  generos: { grupo: Genero, encontro: Genero, evento: Genero }
 
   // portas de desenvolvimento: a do back-end da aplicação e a deste front (cada aplicação sobe a sua, e as
   // duas podem rodar ao mesmo tempo)
