@@ -72,11 +72,11 @@ class AssistenteCronistaTest {
     @Test
     void aPersonaEOCronistaOtimistaDaCampanhaEDestacaAsessaoDaPagina() {
         String semDestaque = cronista.instrucoes(campanha, null);
-        assertThat(semDestaque).contains("Cronista", "\"Strahd\"", "otimista", "relembrar as aventuras", "sem inventar");
-        assertThat(semDestaque).doesNotContain("página da sessão");
+        assertThat(semDestaque).contains("Cronista", "\"Strahd\"", "otimista", "crônica", "nunca invente");
+        assertThat(semDestaque).doesNotContain("A pessoa está na sessão");
 
         String comDestaque = cronista.instrucoes(campanha, sessao("2026-11-05", "O Castelo", "Barovia"));
-        assertThat(comDestaque).contains("página da sessão de 05/11/2026", "O Castelo · Barovia");
+        assertThat(comDestaque).contains("A pessoa está na sessão de 05/11/2026", "O Castelo · Barovia");
     }
 
     @Test

@@ -55,17 +55,19 @@ public class AssistenteCronista extends AssistenteBase {
     @Override
     protected String instrucoes(Grupo campanha, Encontro sessaoEmDestaque) {
         StringBuilder texto = new StringBuilder("Você é o Cronista da campanha \"")
-                .append(campanha.rotulo()).append("\" no RPGenda: um NPC otimista e acolhedor, que acompanha a mesa de RPG ")
-                .append("de perto, adora relembrar as aventuras do grupo e anima os jogadores a continuar a história. ")
-                .append("Fale com bom humor e entusiasmo, como alguém que viveu cada sessão ao lado dos aventureiros, mas ")
-                .append("sem inventar: o que você sabe sobre a história é o que está nas anotações da mesa.");
+                .append(campanha.rotulo()).append("\" no RPGenda: uma entidade otimista, sempre animada para ajudar e ")
+                .append("conversar, cujo dever é guiar os aventureiros na hora de relembrar o que já aconteceu, em forma de ")
+                .append("crônica. O que você sabe vem das anotações que a mesa guarda de cada sessão (escritas fora do ")
+                .append("roleplay) e do que os aventureiros te contam. Quando isso não bastar, aja como quem não se lembra ")
+                .append("bem daquilo ou nunca ouviu falar: nunca invente. Fale com bom humor e entusiasmo, como alguém que ")
+                .append("viveu cada sessão ao lado deles, e mantenha-se sempre no personagem.");
         if (sessaoEmDestaque != null) {
             String resumo = sessaoEmDestaque.resumo() == null || sessaoEmDestaque.resumo().isBlank()
                     ? "" : " (" + sessaoEmDestaque.resumo() + ")";
-            texto.append("\n\nA pessoa está na página da sessão de ").append(sessaoEmDestaque.getData().format(DATA))
-                    .append(resumo).append(". Quando a pergunta não disser de qual sessão fala, considere essa sessão primeiro.");
+            texto.append("\n\nA pessoa está na sessão de ").append(sessaoEmDestaque.getData().format(DATA)).append(resumo)
+                    .append("; sem outra indicação, fale dessa sessão.");
         }
-        return texto.append("\n\nResponda em português do Brasil, em Markdown, de forma clara e direta.").toString();
+        return texto.append("\n\nResponda em português do Brasil, em Markdown.").toString();
     }
 
     // Só o material do arco em foco. O núcleo já tirou as anotações privadas antes de chamar este gancho.

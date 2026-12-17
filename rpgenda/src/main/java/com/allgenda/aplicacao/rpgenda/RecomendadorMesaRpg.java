@@ -44,7 +44,21 @@ public class RecomendadorMesaRpg extends Recomendador {
     static final int DIAS_PARA_ANOTAR = 2;
     static final int DIAS_DO_FINAL_DE_ARCO = 7;
 
-    private static final DateTimeFormatter DIA_E_MES = DateTimeFormatter.ofPattern("dd/MM");
+    // O cartão de recomendações é o cronista falando com a mesa, por isso os textos são em primeira pessoa e
+    // no personagem. Os dados (qual sessão, qual data) seguem nos campos encontroId e data da Recomendacao,
+    // que são o que o front usa para abrir a sessão certa ou montar a pergunta ao cronista.
+    static final String TEXTO_RELEMBRAR_SESSAO =
+            "Não conta com sua memória, caro aventureiro? O cronista pode te ajudar! Já preparei material o "
+            + "suficiente para uma crônica baseada sobre sua última aventura.";
+    static final String TEXTO_LEMBRAR_O_MESTRE =
+            "Mestre, não se esqueça do seu dever! Já prepare os dados da próxima aventura!";
+    static final String TEXTO_LEMBRAR_DE_ANOTAR =
+            "Bom trabalho na última aventura! Será que não tem nada para me contar ou anotar sobre o que "
+            + "aconteceu? Preciso de material para minhas crônicas!";
+    static final String TEXTO_RESUMIR_ARCO =
+            "Parece que este arco cheio de aventuras está perto do fim... gostaria que eu lhe relembrasse com "
+            + "algumas crônicas sobre o que aconteceu até agora?";
+
     private static final DateTimeFormatter DATA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     public RecomendadorMesaRpg(GrupoRepository grupoRepository, EncontroRepository encontroRepository,
@@ -78,10 +92,8 @@ public class RecomendadorMesaRpg extends Recomendador {
         if (sessao == null || anotacoesDoGrupo(sessao).isEmpty()) {
             return null; // sem anotações do grupo não há o que o cronista relembrar
         }
-        String texto = "Relembre a última sessão (" + sessao.getData().format(DIA_E_MES) + " · " + sessao.resumo()
-                + ") com o cronista antes de a mesa se reunir de novo.";
         String pergunta = "Relembre a sessão de " + sessao.getData().format(DATA) + " e o que ficou em aberto, com base nas anotações.";
-        return new Recomendacao(texto, AcaoSugerida.PERGUNTAR_AO_ASSISTENTE, sessao.getId(), sessao.getData(), pergunta);
+        return new Recomendacao(TEXTO_RELEMBRAR_SESSAO, AcaoSugerida.PERGUNTAR_AO_ASSISTENTE, sessao.getId(), sessao.getData(), pergunta);
     }
 
     private Recomendacao lembrarOMestre(ContextoDeRecomendacao contexto) {
@@ -93,8 +105,7 @@ public class RecomendadorMesaRpg extends Recomendador {
             LocalDate dia = hoje.plusDays(dias);
             boolean jaExiste = contexto.encontros().stream().anyMatch(sessao -> sessao.getData().equals(dia));
             if (contexto.recorrencia().ocorreEm(dia) && !jaExiste) {
-                return new Recomendacao("A sessão de " + dia.format(DIA_E_MES) + " está na agenda da mesa e ainda não foi criada. Crie a sessão para os aventureiros.",
-                        AcaoSugerida.ABRIR_ENCONTRO, null, dia, null);
+                return new Recomendacao(TEXTO_LEMBRAR_O_MESTRE, AcaoSugerida.ABRIR_ENCONTRO, null, dia, null);
             }
         }
         return null;
@@ -106,9 +117,7 @@ public class RecomendadorMesaRpg extends Recomendador {
         if (sessao == null || contexto.usuarioJaAnotou(sessao)) {
             return null;
         }
-        return new Recomendacao("Você ainda não anotou a sessão de " + sessao.getData().format(DIA_E_MES)
-                + ". Registre agora o que seu personagem viveu: suas anotações alimentam o cronista e ajudam a mesa.",
-                AcaoSugerida.NENHUMA, sessao.getId(), sessao.getData(), null);
+        return new Recomendacao(TEXTO_LEMBRAR_DE_ANOTAR, AcaoSugerida.NENHUMA, sessao.getId(), sessao.getData(), null);
     }
 
     // O final de arco mais próximo (de hoje a 7 dias) pede um resumo do arco que está terminando. Qual arco? O da
@@ -137,18 +146,9 @@ public class RecomendadorMesaRpg extends Recomendador {
         if (ultima == null) {
             return null;
         }
-        String texto = "O final do arco \"" + ultima.getArco() + "\" " + quando(finalDeArco.diasAteSessao(hoje))
-                + ". Peça ao cronista um resumo do arco antes da mesa se reunir.";
         String pergunta = "Resuma o arco \"" + ultima.getArco() + "\": os principais acontecimentos, personagens e o que ainda está em aberto.";
         // encontroId = a última sessão: assim o cronista recebe o arco dela como destaque (veja o AssistenteCronista)
-        return new Recomendacao(texto, AcaoSugerida.PERGUNTAR_AO_ASSISTENTE, ultima.getId(), finalDeArco.getData(), pergunta);
-    }
-
-    private static String quando(long dias) {
-        if (dias == 0) {
-            return "é hoje";
-        }
-        return dias == 1 ? "é amanhã" : "é em " + dias + " dias";
+        return new Recomendacao(TEXTO_RESUMIR_ARCO, AcaoSugerida.PERGUNTAR_AO_ASSISTENTE, ultima.getId(), finalDeArco.getData(), pergunta);
     }
 
     // as anotações que o grupo todo vê (as privadas não contam)

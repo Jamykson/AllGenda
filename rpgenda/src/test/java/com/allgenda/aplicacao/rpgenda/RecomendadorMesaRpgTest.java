@@ -117,7 +117,7 @@ class RecomendadorMesaRpgTest {
         assertThat(recomendar()).singleElement().satisfies(r -> {
             assertThat(r.acao()).isEqualTo(AcaoSugerida.PERGUNTAR_AO_ASSISTENTE);
             assertThat(r.encontroId()).isEqualTo(sessao.getId());
-            assertThat(r.texto()).contains("05/11").contains("O Castelo · Barovia");
+            assertThat(r.texto()).isEqualTo(RecomendadorMesaRpg.TEXTO_RELEMBRAR_SESSAO);
             assertThat(r.pergunta()).contains("05/11/2026");
         });
     }
@@ -172,7 +172,7 @@ class RecomendadorMesaRpgTest {
             assertThat(r.acao()).isEqualTo(AcaoSugerida.ABRIR_ENCONTRO);
             assertThat(r.data()).isEqualTo(LocalDate.of(2026, 11, 12));
             assertThat(r.encontroId()).isNull();
-            assertThat(r.texto()).contains("12/11").contains("ainda não foi criada");
+            assertThat(r.texto()).isEqualTo(RecomendadorMesaRpg.TEXTO_LEMBRAR_O_MESTRE);
         });
     }
 
@@ -196,7 +196,7 @@ class RecomendadorMesaRpgTest {
         assertThat(recomendar()).singleElement().satisfies(r -> {
             assertThat(r.acao()).isEqualTo(AcaoSugerida.NENHUMA);
             assertThat(r.encontroId()).isEqualTo(sessao.getId());
-            assertThat(r.texto()).contains("09/11");
+            assertThat(r.texto()).isEqualTo(RecomendadorMesaRpg.TEXTO_LEMBRAR_DE_ANOTAR);
         });
 
         anotar(sessao, VisibilidadeAnotacao.PRIVADA, true); // anotei (mesmo em privado): o lembrete some
@@ -256,7 +256,7 @@ class RecomendadorMesaRpgTest {
             assertThat(r.acao()).isEqualTo(AcaoSugerida.PERGUNTAR_AO_ASSISTENTE);
             assertThat(r.encontroId()).isEqualTo(ultima.getId());      // o destaque do cronista é a última sessão
             assertThat(r.data()).isEqualTo(LocalDate.of(2026, 11, 14));
-            assertThat(r.texto()).contains("Vallaki").contains("é em 4 dias");
+            assertThat(r.texto()).isEqualTo(RecomendadorMesaRpg.TEXTO_RESUMIR_ARCO);
             assertThat(r.pergunta()).contains("Vallaki");
         });
     }
@@ -292,7 +292,7 @@ class RecomendadorMesaRpgTest {
         cancelada.setCancelada(true);
         especial("2026-11-14", TipoSessaoEspecial.FINAL_DE_ARCO);
 
-        assertThat(recomendar()).singleElement().satisfies(r -> assertThat(r.texto()).contains("Barovia"));
+        assertThat(recomendar()).singleElement().satisfies(r -> assertThat(r.pergunta()).contains("Barovia"));
     }
 
     @Test
