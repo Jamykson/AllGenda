@@ -1,9 +1,9 @@
 # O framework do AllGenda
 
-O back-end é um framework de **gestão colaborativa de encontros e conteúdo por grupos**, e o AllGenda e o RPGenda são as aplicações feitas em cima dele. O Maven tem três módulos: `framework/` (o núcleo, uma biblioteca), `allgenda/` e `rpgenda/` (as aplicações, que dependem do núcleo). Cada um tem o seu pacote:
+O back-end é um framework de **gestão colaborativa de encontros e conteúdo por grupos**, e o AllGenda, o RPGenda e o TatameBook são as aplicações feitas em cima dele. O Maven tem quatro módulos: `framework/` (o núcleo, uma biblioteca), `allgenda/`, `rpgenda/` e `tatamebook/` (as aplicações, que dependem do núcleo). Cada um tem o seu pacote:
 
 - `com.allgenda.framework`: o núcleo, com a parte que **não muda** de uma aplicação para outra.
-- `com.allgenda.aplicacao.allgenda` e `com.allgenda.aplicacao.rpgenda`: as aplicações, com a parte que **muda**.
+- `com.allgenda.aplicacao.allgenda`, `com.allgenda.aplicacao.rpgenda` e `com.allgenda.aplicacao.tatamebook`: as aplicações, com a parte que **muda**.
 
 O núcleo nunca importa a aplicação (o módulo `framework` não depende de nenhum outro, então nem compilaria) e **só usa vocabulário genérico**: grupo, encontro, evento, anotação (o teste `NucleoUsaVocabularioGenericoTest` confere que não aparecem nomes como disciplina ou aula nem rotas como `/api/disciplinas`). Os pontos variáveis do framework são todos feitos **por herança**: o núcleo define uma classe com um fluxo pronto e *ganchos*, e a aplicação cria uma subclasse que sobrescreve os ganchos.
 
@@ -34,7 +34,7 @@ Os services do núcleo recebem a entidade pronta (`GrupoService.criar(Grupo)`, `
 
 `Recomendador` (núcleo) é uma classe abstrata com o fluxo fixo: confere o acesso, reúne os dados do grupo (`ContextoDeRecomendacao`: grupo, encontro em destaque, encontros, eventos, hoje, se a pessoa é dona, a recorrência, quem está perguntando e em quais encontros essa pessoa já anotou), chama o gancho `gerar(contexto)` e limpa o resultado (sem nulos, no máximo 4). A aplicação sobrescreve só `gerar()`.
 
-No AllGenda, `RecomendadorAllGenda` tem quatro regras, nesta ordem: avaliação próxima (até 14 dias), anotar a aula (a aula em destaque já passou e **quem pergunta** ainda não anotou nela; só informa), revisar a última aula com anotações e abrir a próxima aula (o dono vê a da recorrência que ainda não criou, até 7 dias à frente). Cada uma devolve uma `Recomendacao` com um texto e uma `AcaoSugerida` (perguntar ao assistente, abrir encontro, criar anotação ou nenhuma). Endpoint: `GET /api/disciplinas/{id}/recomendacoes?aulaId=`.
+No AllGenda, `RecomendadorAllGenda` tem quatro regras, nesta ordem: avaliação próxima (até 14 dias), anotar a aula (a aula em destaque já passou e **quem pergunta** ainda não anotou nela; só informa), revisar a última aula com anotações e abrir a próxima aula (o dono vê a da recorrência que ainda não criou, até 7 dias à frente). Cada uma devolve uma `Recomendacao` com um texto e uma `AcaoSugerida` (perguntar ao assistente, abrir encontro ou nenhuma). Endpoint: `GET /api/disciplinas/{id}/recomendacoes?aulaId=`.
 
 ### 3. Assistente de IA
 
@@ -51,17 +51,21 @@ Uma disciplina pode ter um horário fixo (`Recorrencia`: dias da semana, horári
 
 ## Como criar uma aplicação
 
-O RPGenda (mesa de RPG, módulo `rpgenda/`) é a segunda aplicação e o **modelo a seguir**: uma terceira aplicação deve repetir a mesma estrutura, os mesmos nomes de pacotes e o mesmo padrão de testes, trocando só o que é do domínio dela. Quando ficar em dúvida, abra o `rpgenda/` ao lado do `allgenda/` e veja onde eles diferem: esse é o espaço da aplicação.
+O RPGenda (mesa de RPG, módulo `rpgenda/`) é a segunda aplicação e o **modelo a seguir**; o TatameBook (turmas de artes marciais, módulo `tatamebook/`), a terceira, foi feito assim. Uma aplicação nova deve repetir a mesma estrutura, os mesmos nomes de pacotes e o mesmo padrão de testes, trocando só o que é do domínio dela. Quando ficar em dúvida, abra o `rpgenda/` ao lado do `allgenda/` e do `tatamebook/` e veja onde eles diferem: esse é o espaço da aplicação. Nenhuma das duas novas aplicações precisou mudar uma linha do núcleo.
 
-| | AllGenda | RPGenda |
-|---|---|---|
-| Grupo / encontro / evento | Disciplina / Aula / Avaliação | Campanha / Sessão / Sessão especial |
-| Campos | código, professor, semestre / tópico, local / tipo, peso | sistema, tema / título, modalidade, arco / tipo, duração estimada |
-| Recomendações | `RecomendadorAllGenda` (prova próxima, anotar, revisar, abrir aula) | `RecomendadorMesaRpg` (relembrar a sessão, abrir a sessão, anotar, resumir o arco) |
-| Assistente | `AssistenteTutor` (tutor de estudos) | `AssistenteCronista` (cronista; usa `selecionarContexto` para ficar só no arco em foco) |
-| Rotas | `/api/disciplinas`, `/api/aulas`, `/api/avaliacoes` | `/api/campanhas`, `/api/sessoes`, `/api/sessoes-especiais` |
-| Portas (API / front) | 8080 / 3000 | 8081 / 3001 |
-| Banco | `allgenda` | `rpgenda` (mesmo PostgreSQL) |
+| | AllGenda | RPGenda | TatameBook |
+|---|---|---|---|
+| Grupo / encontro / evento | Disciplina / Aula / Avaliação | Campanha / Sessão / Sessão especial | Turma / Treino / EventoTatame |
+| Dono / participante | dono / colega | mestre / jogador | professor / aluno |
+| Campos | código, professor, semestre / tópico, local / tipo, peso | sistema, tema / título, modalidade, arco / tipo, duração estimada | modalidade, nível, semanas do assistente / tema (vazio: "Treino"), tipo, local / tipo, local |
+| Ganchos dos tipos | `rotulo()` «código · nome», `resumo()` o tópico | `rotulo()` padrão, `resumo()` «título · arco» | `rotulo()` «modalidade · nome», `resumo()` «tipo · tema» |
+| Recomendações | `RecomendadorAllGenda` (prova próxima, anotar, revisar, abrir aula) | `RecomendadorMesaRpg` (relembrar a sessão, abrir a sessão, anotar, resumir o arco) | `RecomendadorTatameBook` (evento próximo, tema repetido, anotar o treino, criar o treino) |
+| Assistente | `AssistenteTutor` (tutor de estudos; não usa `selecionarContexto`) | `AssistenteCronista` (cronista; `selecionarContexto` filtra **por assunto**: só o arco em foco) | `AssistenteParceiroDeTreino` (parceiro de treino; `selecionarContexto` filtra **por tempo**: as últimas N semanas, se a turma pedir) |
+| Rotas | `/api/disciplinas`, `/api/aulas`, `/api/avaliacoes` | `/api/campanhas`, `/api/sessoes`, `/api/sessoes-especiais` | `/api/turmas`, `/api/treinos`, `/api/eventos` |
+| Portas (API / front) | 8080 / 3000 | 8081 / 3001 | 8082 / 3002 |
+| Banco | `allgenda` | `rpgenda` (mesmo PostgreSQL) | `tatamebook` (mesmo PostgreSQL) |
+
+Um limite conhecido: a participação de uma pessoa num grupo (`Participacao`) é do núcleo e não é um ponto variável, porque quem a cria é o próprio núcleo (ao criar o grupo e ao aceitar um convite). Um dado por pessoa e por grupo, como a faixa de cada aluno no TatameBook, exigiria uma entidade própria da aplicação ou um novo ponto variável no núcleo.
 
 ### Back-end
 
@@ -78,7 +82,8 @@ Nada no núcleo muda.
 
 O front é um só para todas as aplicações. Uma aplicação nova entra com **um arquivo** `frontend/app/config/aplicacoes/<nome>.ts` (copie o `rpgenda.ts`) e uma linha em `frontend/app/config/aplicacoes/index.ts`. A configuração diz:
 
-- `termos`: como a aplicação chama grupo, encontro, evento, dono e participante (todos os textos usam isso). Hoje os termos de grupo, encontro e evento são tratados como femininos ("a campanha", "a sessão"); um termo masculino exigiria tratar os artigos.
+- `termos`: como a aplicação chama grupo, encontro, evento, dono e participante (todos os textos usam isso).
+- `generos`: o gênero de grupo, encontro e evento (`'f'` ou `'m'`). Os textos das telas pegam os artigos e as concordâncias em `useAplicacao().g` (`utils/genero.ts`): "a aula" e "o treino", "Nenhuma sessão cadastrada" e "Nenhum treino cadastrado" saem do mesmo texto. Um texto novo nas telas nunca escreve "da", "uma" ou "cadastrada" fixos junto de um termo.
 - `camposDoGrupo`, `camposDoEncontro` e `camposDoEvento`: os campos próprios (texto, número ou seleção; obrigatório ou não; limites). Os formulários e as listas são montados a partir deles. Em `camposDoEncontro`, o campo com `titulo: true` é o que dá nome ao encontro.
 - `api`: o nome das rotas (`/api/disciplinas` → `/api/campanhas`) e dos campos (`disciplinaId` → `campanhaId`). Por dentro o front fala o "dialeto do AllGenda"; a tradução acontece numa borda só (`plugins/axios.ts` e `utils/apiDaAplicacao.ts`).
 - `textos`, `rotuloDoGrupo`, `identidade` (paleta de cores, ícone), `portas`.
