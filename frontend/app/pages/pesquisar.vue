@@ -200,7 +200,7 @@ const gruposFiltrados = computed(() => {
 const resumoResultados = computed(() => {
   const anotacoes = resultadosFiltrados.value.length
   const aulas = gruposFiltrados.value.length
-  return `${anotacoes} ${anotacoes === 1 ? 'anotação' : 'anotações'} em ${aulas} ${aulas === 1 ? 'aula' : 'aulas'}`
+  return `${anotacoes} ${anotacoes === 1 ? 'anotação' : 'anotações'} em ${aulas} ${aulas === 1 ? termos.encontro : termos.encontros}`
 })
 
 const nomeDisciplinaSelecionada = computed(() => {

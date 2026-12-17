@@ -265,6 +265,8 @@ function salvar() {
     erroValidacao.value = erroNumero
     return
   }
+  // os campos estão certos: um erro antigo deles não fica na tela enquanto o horário é corrigido
+  erroValidacao.value = ''
 
   if (!horarioValido.value) {
     if (horario.value.dias.length === 0) {
