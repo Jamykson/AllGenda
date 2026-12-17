@@ -1,5 +1,5 @@
 #:schema https://mise.jdx.dev/schema/mise.json
-# Ferramentas, variáveis de ambiente e tarefas do AllGenda e do RPGenda.
+# Ferramentas, variáveis de ambiente e tarefas do AllGenda, do RPGenda e do TatameBook.
 # Uso: `mise install` e depois `mise run setup` / `mise run dev`.
 # Overrides locais (não versionados) vão em `mise.local.toml`, por exemplo:
 #   [env]
@@ -16,6 +16,8 @@ DB_PORT = "5433"
 DB_NAME = "allgenda"
 # O RPGenda usa o mesmo PostgreSQL, mas um banco só dele (criado por `mise run db:rpgenda`)
 RPGENDA_DB_NAME = "rpgenda"
+# O TatameBook também tem um banco só dele (criado por `mise run db:tatamebook`)
+TATAMEBOOK_DB_NAME = "tatamebook"
 DB_USER = "allgenda_user"
 DB_PASSWORD = "alljgc"
 
@@ -66,6 +68,12 @@ depends = ["db:up"]
 run = 'docker compose exec -T postgres createdb -U "$DB_USER" "$RPGENDA_DB_NAME" 2>/dev/null || echo "O banco $RPGENDA_DB_NAME já existe."'
 run_windows = 'docker compose exec -T postgres createdb -U %DB_USER% %RPGENDA_DB_NAME% 2>nul & exit /b 0'
 
+[tasks."db:tatamebook"]
+description = "Cria o banco do TatameBook no PostgreSQL, se ainda não existir"
+depends = ["db:up"]
+run = 'docker compose exec -T postgres createdb -U "$DB_USER" "$TATAMEBOOK_DB_NAME" 2>/dev/null || echo "O banco $TATAMEBOOK_DB_NAME já existe."'
+run_windows = 'docker compose exec -T postgres createdb -U %DB_USER% %TATAMEBOOK_DB_NAME% 2>nul & exit /b 0'
+
 [tasks."db:psql"]
 description = "Abre um psql no banco da aplicação"
 run = 'docker compose exec postgres psql -U "$DB_USER" -d "$DB_NAME"'
@@ -74,7 +82,7 @@ run_windows = 'docker compose exec postgres psql -U %DB_USER% -d %DB_NAME%'
 # ---------- Backend ----------
 
 [tasks."backend:compile"]
-description = "Compila o backend (framework, AllGenda e RPGenda)"
+description = "Compila o backend (framework, AllGenda, RPGenda e TatameBook)"
 run = "./mvnw compile"
 run_windows = "mvnw.cmd compile"
 
@@ -90,7 +98,7 @@ run = "./mvnw test"
 run_windows = "mvnw.cmd test"
 
 [tasks."backend:build"]
-description = "Gera os jars do AllGenda e do RPGenda (sem testes)"
+description = "Gera os jars do AllGenda, do RPGenda e do TatameBook (sem testes)"
 run = "./mvnw package -DskipTests"
 run_windows = "mvnw.cmd package -DskipTests"
 
@@ -99,6 +107,12 @@ description = "Inicia o backend do RPGenda (Spring Boot, porta 8081, banco rpgen
 depends = ["db:rpgenda"]
 run = "./mvnw -pl rpgenda -am spring-boot:run"
 run_windows = "mvnw.cmd -pl rpgenda -am spring-boot:run"
+
+[tasks."tatamebook:backend"]
+description = "Inicia o backend do TatameBook (Spring Boot, porta 8082, banco tatamebook)"
+depends = ["db:tatamebook"]
+run = "./mvnw -pl tatamebook -am spring-boot:run"
+run_windows = "mvnw.cmd -pl tatamebook -am spring-boot:run"
 
 # ---------- Frontend ----------
 
@@ -122,6 +136,13 @@ depends = ["frontend:install"]
 env = { NUXT_PUBLIC_APLICACAO = "rpgenda", NUXT_PUBLIC_API_BASE = "http://localhost:8081" }
 run = "npm run dev"
 
+[tasks."tatamebook:frontend"]
+description = "Inicia o frontend do TatameBook (Nuxt, porta 3002, fala com a API na porta 8082)"
+dir = "frontend"
+depends = ["frontend:install"]
+env = { NUXT_PUBLIC_APLICACAO = "tatamebook", NUXT_PUBLIC_API_BASE = "http://localhost:8082" }
+run = "npm run dev"
+
 [tasks."frontend:build"]
 description = "Gera o build do frontend"
 dir = "frontend"
@@ -141,6 +162,10 @@ depends = ["backend:dev", "frontend:dev"]
 [tasks."rpgenda:dev"]
 description = "Inicia banco, backend e frontend do RPGenda"
 depends = ["rpgenda:backend", "rpgenda:frontend"]
+
+[tasks."tatamebook:dev"]
+description = "Inicia banco, backend e frontend do TatameBook"
+depends = ["tatamebook:backend", "tatamebook:frontend"]
 
 [tasks.test]
 description = "Roda todos os testes"
