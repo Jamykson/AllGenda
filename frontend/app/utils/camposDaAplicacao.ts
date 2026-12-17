@@ -26,8 +26,9 @@ export function faltaCampoObrigatorio(campos: CampoDaAplicacao[], valores: Valor
 }
 
 /** "" se o campo numérico está certo (ou vazio e opcional); senão a mensagem do campo */
-export function erroDoCampoNumerico(campo: CampoDaAplicacao, texto: string): string {
-  const limpo = texto.trim()
+// (aceita também um número: o v-model de um <input type="number"> entrega number, não texto)
+export function erroDoCampoNumerico(campo: CampoDaAplicacao, texto: string | number): string {
+  const limpo = String(texto ?? '').trim()
   if (limpo === '') return ''
   const numero = Number(limpo)
   const fora = (campo.minimo !== undefined && numero < campo.minimo) || (campo.limite !== undefined && numero > campo.limite)
@@ -38,8 +39,8 @@ export function erroDoCampoNumerico(campo: CampoDaAplicacao, texto: string): str
 }
 
 /** o valor para o corpo da requisição: texto aparado, número ou null quando vazio */
-export function valorParaApi(campo: CampoDaAplicacao, texto: string): string | number | null {
-  const limpo = (texto ?? '').trim()
+export function valorParaApi(campo: CampoDaAplicacao, texto: string | number): string | number | null {
+  const limpo = String(texto ?? '').trim()
   if (campo.tipo === 'numero') return limpo === '' ? null : Number(limpo)
   return limpo === '' ? null : limpo
 }

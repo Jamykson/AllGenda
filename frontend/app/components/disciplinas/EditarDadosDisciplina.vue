@@ -6,7 +6,7 @@ const props = defineProps<{
 }>()
 
 const { atualizar } = useDisciplinas()
-const { aplicacao, termos } = useAplicacao()
+const { aplicacao, termos, g } = useAplicacao()
 const campos = aplicacao.camposDoGrupo
 
 const editando = ref(false)
@@ -25,7 +25,12 @@ function comecar() {
 
 async function salvar() {
   if (faltaCampoObrigatorio(campos, valores.value)) {
-    erro.value = `Informe ${frasePedindoCampos(campos)} da ${termos.grupo}.`
+    erro.value = `Informe ${frasePedindoCampos(campos)} ${g.grupo.da} ${termos.grupo}.`
+    return
+  }
+  const erroNumero = campos.map(campo => campo.tipo === 'numero' ? erroDoCampoNumerico(campo, valores.value[campo.chave] ?? '') : '').find(Boolean)
+  if (erroNumero) {
+    erro.value = erroNumero
     return
   }
   salvando.value = true
@@ -45,7 +50,7 @@ async function salvar() {
   }
   catch (err) {
     console.error('[disciplina] falha ao salvar os dados:', err)
-    erro.value = mensagemDeErro(err, `Não foi possível salvar os dados da ${termos.grupo}.`)
+    erro.value = mensagemDeErro(err, `Não foi possível salvar os dados ${g.grupo.da} ${termos.grupo}.`)
   }
   finally {
     salvando.value = false
@@ -56,17 +61,30 @@ async function salvar() {
 <template>
   <div class="editar-descricao">
     <button v-if="!editando" type="button" class="link-acao" @click="comecar">
-      Editar dados da {{ termos.grupo }}
+      Editar dados {{ g.grupo.da }} {{ termos.grupo }}
     </button>
 
     <form v-else class="edicao-descricao" @submit.prevent="salvar">
       <template v-for="campo in campos" :key="campo.chave">
         <label class="rotulo" :for="`${campo.chave}-disciplina-edicao`">{{ campo.rotulo }}</label>
+        <select
+          v-if="campo.tipo === 'selecao'"
+          :id="`${campo.chave}-disciplina-edicao`"
+          v-model="valores[campo.chave]"
+          :required="campo.obrigatorio"
+          :disabled="salvando"
+        >
+          <option value="" :disabled="campo.obrigatorio">{{ campo.obrigatorio ? 'Selecione' : 'Não informar' }}</option>
+          <option v-for="opcao in campo.opcoes" :key="opcao.valor" :value="opcao.valor">{{ opcao.rotulo }}</option>
+        </select>
         <input
+          v-else
           :id="`${campo.chave}-disciplina-edicao`"
           v-model="valores[campo.chave]"
           type="text"
+          :inputmode="campo.tipo === 'numero' ? 'numeric' : undefined"
           :maxlength="campo.maximo"
+          :placeholder="campo.placeholder"
           :required="campo.obrigatorio"
           :disabled="salvando"
         >
@@ -124,6 +142,7 @@ async function salvar() {
 }
 
 input,
+select,
 textarea {
   box-sizing: border-box;
   width: 100%;

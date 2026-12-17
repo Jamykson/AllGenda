@@ -2,7 +2,7 @@
 
 import type { Disciplina, Participante } from "~/types/disciplina"
 
-const { aplicacao, termos, corPadrao } = useAplicacao()
+const { aplicacao, termos, g, corPadrao } = useAplicacao()
 
 
 const props = defineProps<{
@@ -61,15 +61,15 @@ const emit = defineEmits([
 				<button
 					type="button"
 					class="botao-fechar"
-					:aria-label="`Fechar detalhes da ${termos.grupo}`"
+					:aria-label="`Fechar detalhes ${g.grupo.da} ${termos.grupo}`"
 					@click="emit('fechar')"
 				>
 					×
 				</button>
 			</header>
 
-			<dl v-if="aplicacao.camposDoGrupo.some(campo => disciplina[campo.chave])" class="dados-disciplina" :aria-label="`Dados da ${termos.grupo}`">
-			  <div v-for="campo in aplicacao.camposDoGrupo" :key="campo.chave"><dt>{{ campo.rotulo }}</dt><dd>{{ disciplina[campo.chave] }}</dd></div>
+			<dl v-if="aplicacao.camposDoGrupo.some(campo => disciplina[campo.chave])" class="dados-disciplina" :aria-label="`Dados ${g.grupo.da} ${termos.grupo}`">
+			  <template v-for="campo in aplicacao.camposDoGrupo" :key="campo.chave"><div v-if="rotuloDoValor(campo, disciplina[campo.chave])"><dt>{{ campo.rotulo }}</dt><dd>{{ rotuloDoValor(campo, disciplina[campo.chave]) }}</dd></div></template>
 			</dl>
 			<p v-if="disciplina.descricao" class="descricao-disciplina">{{ disciplina.descricao }}</p>
 			<EditarDadosDisciplina v-if="ehDono" :disciplina="disciplina" />
