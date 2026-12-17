@@ -2,7 +2,7 @@
 import type { Disciplina } from '~/types/disciplina'
 import { PencilLine, Trash2 } from '@lucide/vue'
 
-const { termos } = useAplicacao()
+const { termos, g } = useAplicacao()
 
 const props = defineProps<{
   disciplina: Disciplina
@@ -66,7 +66,7 @@ onMounted(() => carregar())
       </div>
     </div>
 
-    <div class="acoes-card" :aria-label="`Ações da ${termos.grupo}`">
+    <div class="acoes-card" :aria-label="`Ações ${g.grupo.da} ${termos.grupo}`">
       <button
         type="button"
         class="botao-acao"

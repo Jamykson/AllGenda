@@ -3,7 +3,7 @@
 import type { Disciplina, NovaDisciplina } from '~/types/disciplina'
 import { Plus } from '@lucide/vue'
 
-const { termos } = useAplicacao()
+const { termos, g } = useAplicacao()
 
 const { listar, criar, excluir } = useDisciplinas()
 
@@ -24,7 +24,7 @@ onMounted(async () => {
   }
   catch (error) {
     console.error('[disciplinas] erro ao carregar:', error)
-    erroLista.value = `Não foi possível carregar as ${termos.grupos}.`
+    erroLista.value = `Não foi possível carregar ${g.grupo.as} ${termos.grupos}.`
   }
   finally {
     carregando.value = false
@@ -42,7 +42,7 @@ async function salvarNovaDisciplina(nova: NovaDisciplina) {
   }
   catch (error) {
     console.error('[disciplinas] erro ao criar:', error)
-    erroCriacao.value = `Não foi possível salvar a ${termos.grupo}. Tente novamente.`
+    erroCriacao.value = `Não foi possível salvar ${g.grupo.a} ${termos.grupo}. Tente novamente.`
   }
   finally {
     salvando.value = false
@@ -51,7 +51,7 @@ async function salvarNovaDisciplina(nova: NovaDisciplina) {
 
 async function excluirDisciplina(disciplina: Disciplina) {
   const confirmar = window.confirm(
-    `Excluir a ${termos.grupo} "${disciplina.nome}" e suas ${termos.encontros}? Essa ação não pode ser desfeita.`
+    `Excluir ${g.grupo.a} ${termos.grupo} "${disciplina.nome}" e ${g.encontro.suas} ${termos.encontros}? Essa ação não pode ser desfeita.`
   )
 
   if (!confirmar) return
@@ -70,7 +70,7 @@ async function excluirDisciplina(disciplina: Disciplina) {
   }
   catch (error) {
     console.error('[disciplinas] erro ao excluir:', error)
-    erroExclusao.value = `Não foi possível excluir a ${termos.grupo}. Tente novamente.`
+    erroExclusao.value = `Não foi possível excluir ${g.grupo.a} ${termos.grupo}. Tente novamente.`
   }
 }
 
@@ -95,7 +95,7 @@ function fecharDetalhes() {
       @click="criando = true; erroCriacao = ''"
     >
       <Plus :size="16" :stroke-width="2" aria-hidden="true" />
-      Nova {{ termos.grupo }}
+      {{ g.grupo.Nova }} {{ termos.grupo }}
     </button>
   </div>
 
@@ -123,11 +123,11 @@ function fecharDetalhes() {
   </div>
 
   <div v-else class="estado-vazio">
-    <h2>Nenhuma {{ termos.grupo }} cadastrada</h2>
-    <p>Crie sua primeira {{ termos.grupo }} para organizar suas {{ termos.encontros }}.</p>
+    <h2>{{ g.grupo.Nenhuma }} {{ termos.grupo }} cadastrad{{ g.grupo.fim }}</h2>
+    <p>Crie {{ g.grupo.sua }} primeir{{ g.grupo.fim }} {{ termos.grupo }} para organizar {{ g.encontro.suas }} {{ termos.encontros }}.</p>
     <button type="button" class="btn-nova" @click="criando = true">
       <Plus :size="16" :stroke-width="2" aria-hidden="true" />
-      Nova {{ termos.grupo }}
+      {{ g.grupo.Nova }} {{ termos.grupo }}
     </button>
   </div>
 

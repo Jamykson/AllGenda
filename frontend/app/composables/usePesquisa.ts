@@ -134,7 +134,7 @@ export function usePesquisa(filtros: { disciplinaId: Ref<string>, autor: Ref<Fil
   const { listar } = useDisciplinas()
   const { listarPorDisciplina, listarDosColegas, listarTags } = useAnotacoes()
   const { $api } = useNuxtApp()
-  const { termos } = useAplicacao()
+  const { termos, g } = useAplicacao()
   const { recorrencias, carregar: carregarRecorrencias } = useRecorrencias()
   const disciplinas = ref<Disciplina[]>([])
   const aulas = ref<AulaPesquisa[]>([])
@@ -289,7 +289,7 @@ export function usePesquisa(filtros: { disciplinaId: Ref<string>, autor: Ref<Fil
         return
       }
       console.error('[pesquisa] erro ao conferir o grupo:', falha)
-      erro.value = mensagemDeErro(falha, `Não foi possível carregar as anotações desta ${termos.grupo}.`)
+      erro.value = mensagemDeErro(falha, `Não foi possível carregar as anotações ${g.grupo.desta} ${termos.grupo}.`)
     }
   }
 

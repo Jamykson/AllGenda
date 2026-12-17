@@ -137,13 +137,14 @@ export function useDisciplinas() {
     esquecerRecorrencia(disciplinaId)
   }
 
-  // os campos exclusivos da aplicação, como vão no corpo da requisição (texto aparado)
+  // os campos exclusivos da aplicação, como vão no corpo da requisição: texto aparado, número convertido e
+  // null quando vazio (uma seleção ou um número opcional em branco limpa o valor)
   function camposParaOCorpo(valores: Record<string, string>) {
-    return Object.fromEntries(aplicacao.camposDoGrupo.map(campo => [campo.chave, (valores[campo.chave] ?? '').trim()]))
+    return Object.fromEntries(aplicacao.camposDoGrupo.map(campo => [campo.chave, valorParaApi(campo, valores[campo.chave] ?? '')]))
   }
 
-  // só o dono edita; o PATCH substitui todos os campos. Descrição vazia deixa a disciplina sem descrição;
-  // os campos da aplicação são obrigatórios (código, professor e semestre no AllGenda). O nome não muda aqui
+  // só o dono edita; o PATCH substitui todos os campos. Descrição vazia deixa a disciplina sem descrição; um
+  // campo obrigatório da aplicação em branco dá 400 e um opcional em branco é limpo. O nome não muda aqui
   // (é só um apelido local).
   async function atualizar(disciplinaId: string, dados: DadosEditaveisDaDisciplina): Promise<Disciplina> {
     const { data } = await $api.patch<Disciplina>(`/api/disciplinas/${disciplinaId}`, {

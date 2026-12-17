@@ -25,7 +25,7 @@ const { recorrencias, carregar: carregarRecorrencias } = useRecorrencias()
 const { atualizarAula, excluirAula } = useAulas()
 const { cadastrarAulaRecorrente } = useAnotacoes()
 const { usuario } = useAuth()
-const { aplicacao, termos, corPadrao } = useAplicacao()
+const { aplicacao, termos, g, corPadrao } = useAplicacao()
 const campos = aplicacao.camposDoEncontro
 // uma aplicação com campo obrigatório no encontro (o título da sessão) não cria o encontro da recorrência
 // "no escuro": o dono preenche o formulário primeiro
@@ -80,7 +80,7 @@ async function salvarEdicao(aula: Aula) {
     return
   }
   if (faltaCampoObrigatorio(campos, rascunho.campos)) {
-    erroAcao.value = `Informe ${frasePedindoCampos(campos)} da ${termos.encontro}.`
+    erroAcao.value = `Informe ${frasePedindoCampos(campos)} ${g.encontro.da} ${termos.encontro}.`
     return
   }
   ocupadaId.value = aula.id
@@ -111,7 +111,7 @@ async function salvarEdicao(aula: Aula) {
   }
   catch (err) {
     console.error('[aulas] falha ao editar:', err)
-    erroAcao.value = mensagemDeErro(err, `Não foi possível salvar a ${termos.encontro}.`)
+    erroAcao.value = mensagemDeErro(err, `Não foi possível salvar ${g.encontro.a} ${termos.encontro}.`)
   }
   finally {
     ocupadaId.value = null
@@ -139,7 +139,7 @@ async function criarAula(aula: Aula) {
   }
   catch (err) {
     console.error('[aulas] falha ao criar a aula:', err)
-    erroAcao.value = mensagemDeErro(err, `Não foi possível criar a ${termos.encontro}.`)
+    erroAcao.value = mensagemDeErro(err, `Não foi possível criar ${g.encontro.a} ${termos.encontro}.`)
   }
   finally {
     ocupadaId.value = null
@@ -149,7 +149,7 @@ async function criarAula(aula: Aula) {
 // cancelar não apaga nada: a aula e as anotações continuam, só ficam marcadas
 async function alternarCancelamento(aula: Aula) {
   const cancelando = !aula.cancelada
-  if (cancelando && !window.confirm(`Cancelar esta ${termos.encontro}? Ela continua na lista, marcada como cancelada, com as anotações.`)) {
+  if (cancelando && !window.confirm(`Cancelar ${g.encontro.esta} ${termos.encontro}? ${g.encontro.Ela} continua na lista, marcad${g.encontro.fim} como cancelad${g.encontro.fim}, com as anotações.`)) {
     return
   }
   ocupadaId.value = aula.id
@@ -171,7 +171,7 @@ async function alternarCancelamento(aula: Aula) {
   }
   catch (err) {
     console.error('[aulas] falha ao cancelar:', err)
-    erroAcao.value = mensagemDeErro(err, `Não foi possível alterar o cancelamento da ${termos.encontro}.`)
+    erroAcao.value = mensagemDeErro(err, `Não foi possível alterar o cancelamento ${g.encontro.da} ${termos.encontro}.`)
   }
   finally {
     ocupadaId.value = null
@@ -183,8 +183,8 @@ async function excluir(aula: Aula) {
   const notas = aula.anotacoes ?? 0
   const aviso = notas > 0
     ? `Ela tem ${notas} ${notas === 1 ? 'anotação' : 'anotações'} do grupo, que serão apagadas junto com as anotações privadas e as imagens. `
-    : `As anotações privadas e as imagens da ${termos.encontro} também serão apagadas. `
-  if (!window.confirm(`Excluir esta ${termos.encontro}? ${aviso}Isso não pode ser desfeito. Para só avisar que não vai acontecer, use "Cancelar ${termos.encontro}".`)) {
+    : `As anotações privadas e as imagens ${g.encontro.da} ${termos.encontro} também serão apagadas. `
+  if (!window.confirm(`Excluir ${g.encontro.esta} ${termos.encontro}? ${aviso}Isso não pode ser desfeito. Para só avisar que não vai acontecer, use "Cancelar ${termos.encontro}".`)) {
     return
   }
   ocupadaId.value = aula.id
@@ -195,7 +195,7 @@ async function excluir(aula: Aula) {
   }
   catch (err) {
     console.error('[aulas] falha ao excluir:', err)
-    erroAcao.value = mensagemDeErro(err, `Não foi possível excluir a ${termos.encontro}.`)
+    erroAcao.value = mensagemDeErro(err, `Não foi possível excluir ${g.encontro.a} ${termos.encontro}.`)
   }
   finally {
     ocupadaId.value = null
@@ -352,7 +352,7 @@ async function carregarAulas() {
   }
   catch (error) {
     console.error('[disciplinas] erro ao carregar aulas:', error)
-    erro.value = `Não foi possível carregar as ${termos.encontros} cadastradas.`
+    erro.value = `Não foi possível carregar ${g.encontro.as} ${termos.encontros} cadastrad${g.encontro.fim}s.`
   }
 
   await carregarRecorrencias()
@@ -398,7 +398,7 @@ watch(() => recorrencias.value[props.disciplinaId], (nova, antiga) => {
         <h3 v-if="!props.disciplinaNome" id="titulo-aulas-disciplina">{{ termos.Encontros }}</h3>
         <p v-if="!carregando && !erro">
           <template v-if="props.disciplinaNome">{{ props.disciplinaNome }} • </template>
-          {{ aulas.length }} {{ aulas.length === 1 ? `${termos.encontro} cadastrada` : `${termos.encontros} cadastradas` }}
+          {{ aulas.length }} {{ aulas.length === 1 ? `${termos.encontro} cadastrad${g.encontro.fim}` : `${termos.encontros} cadastrad${g.encontro.fim}s` }}
         </p>
       </div>
     </header>
@@ -413,7 +413,7 @@ watch(() => recorrencias.value[props.disciplinaId], (nova, antiga) => {
     </div>
 
     <p v-if="!carregando && !aulasOrdenadas.length" class="estado-aulas">
-      Nenhuma {{ termos.encontro }} cadastrada.
+      {{ g.encontro.Nenhuma }} {{ termos.encontro }} cadastrad{{ g.encontro.fim }}.
     </p>
 
     <p v-if="erroAcao" class="estado-erro" role="alert">{{ erroAcao }}</p>
@@ -431,13 +431,13 @@ watch(() => recorrencias.value[props.disciplinaId], (nova, antiga) => {
         @keydown.space.self.prevent="abrirAula(aula)"
       >
         <form v-if="editandoId === aula.id" class="edicao-aula" @click.stop @submit.prevent="salvarEdicao(aula)">
-          <input v-model="rascunho.data" type="date" :aria-label="`Data da ${termos.encontro}`" :disabled="ocupadaId === aula.id">
-          <input v-model="rascunho.horario" type="text" :aria-label="`Horário da ${termos.encontro}`" placeholder="08:00" :disabled="ocupadaId === aula.id">
+          <input v-model="rascunho.data" type="date" :aria-label="`Data ${g.encontro.da} ${termos.encontro}`" :disabled="ocupadaId === aula.id">
+          <input v-model="rascunho.horario" type="text" :aria-label="`Horário ${g.encontro.da} ${termos.encontro}`" placeholder="08:00" :disabled="ocupadaId === aula.id">
           <template v-for="campo in campos" :key="campo.chave">
             <select
               v-if="campo.tipo === 'selecao'"
               v-model="rascunho.campos[campo.chave]"
-              :aria-label="`${campo.rotulo} da ${termos.encontro}`"
+              :aria-label="`${campo.rotulo} ${g.encontro.da} ${termos.encontro}`"
               :disabled="ocupadaId === aula.id"
             >
               <option value="" disabled>{{ campo.rotulo }}</option>
@@ -448,7 +448,7 @@ watch(() => recorrencias.value[props.disciplinaId], (nova, antiga) => {
               v-model="rascunho.campos[campo.chave]"
               type="text"
               :maxlength="campo.maximo"
-              :aria-label="`${campo.rotulo} da ${termos.encontro}`"
+              :aria-label="`${campo.rotulo} ${g.encontro.da} ${termos.encontro}`"
               :placeholder="campo.placeholder ?? campo.rotulo"
               :disabled="ocupadaId === aula.id"
             >

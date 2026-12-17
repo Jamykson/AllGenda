@@ -5,7 +5,7 @@ import { mensagemDeErro } from '~/composables/useAnotacoes'
 
 // A página dos eventos do grupo: as provas e entregas do AllGenda, as sessões especiais do RPGenda. O tipo e
 // os campos extras do evento vêm do config da aplicação.
-const { aplicacao, termos } = useAplicacao()
+const { aplicacao, termos, g } = useAplicacao()
 const campos = aplicacao.camposDoEvento
 const campoTipo = campos.find(campo => campo.chave === 'tipo')
 const camposExtras = campos.filter(campo => campo.chave !== 'tipo')
@@ -48,7 +48,7 @@ async function carregarDisciplinas() {
     disciplinas.value = await disciplinasApi.listar()
     if (!disciplinaId.value) disciplinaId.value = disciplinas.value[0]?.id ?? ''
   } catch (erro) {
-    erroDisciplinas.value = mensagemDeErro(erro, `Não foi possível carregar as ${termos.grupos}.`)
+    erroDisciplinas.value = mensagemDeErro(erro, `Não foi possível carregar ${g.grupo.as} ${termos.grupos}.`)
   } finally {
     carregandoDisciplinas.value = false
   }
@@ -66,7 +66,7 @@ async function carregarAvaliacoes() {
     // Uma resposta antiga não pode substituir a lista do grupo recém-selecionado.
     if (atual === consulta) avaliacoes.value = resposta
   } catch (erro) {
-    if (atual === consulta) erroLista.value = mensagemDeErro(erro, `Não foi possível carregar as ${termos.eventos}.`)
+    if (atual === consulta) erroLista.value = mensagemDeErro(erro, `Não foi possível carregar ${g.evento.as} ${termos.eventos}.`)
   } finally {
     if (atual === consulta) carregando.value = false
   }
@@ -77,7 +77,7 @@ async function cadastrar() {
   erroForm.value = ''
   sucesso.value = ''
   if (!disciplinaId.value || !valores.value.tipo || !data.value) {
-    erroForm.value = `Selecione a ${termos.grupo}, o tipo e a data.`
+    erroForm.value = `Selecione ${g.grupo.a} ${termos.grupo}, o tipo e a data.`
     return
   }
   if (!descricao.value.trim() || descricao.value.trim().length > 500) {
@@ -104,9 +104,9 @@ async function cadastrar() {
     descricao.value = ''
     data.value = ''
     valores.value = { ...valoresIniciais(), tipo: valores.value.tipo }
-    sucesso.value = `${termos.Evento} cadastrada.`
+    sucesso.value = `${termos.Evento} cadastrad${g.evento.fim}.`
   } catch (erro) {
-    erroForm.value = mensagemDeErro(erro, `Não foi possível cadastrar a ${termos.evento}.`)
+    erroForm.value = mensagemDeErro(erro, `Não foi possível cadastrar ${g.evento.a} ${termos.evento}.`)
   } finally {
     salvando.value = false
   }
@@ -140,12 +140,12 @@ onMounted(carregarDisciplinas)
     <header><h1>{{ termos.EventosEmLista }}</h1><p>{{ aplicacao.textos.eventosSubtitulo }}</p></header>
     <p v-if="sucesso" class="sucesso" role="status">{{ sucesso }}</p>
     <section class="painel">
-      <h2>Nova {{ termos.evento }}</h2>
+      <h2>{{ g.evento.Nova }} {{ termos.evento }}</h2>
       <p v-if="carregandoDisciplinas" role="status">Carregando {{ termos.grupos }}…</p>
       <div v-else-if="erroDisciplinas" class="erro" role="alert">
         <p>{{ erroDisciplinas }}</p><button @click="carregarDisciplinas">Tentar novamente</button>
       </div>
-      <p v-else-if="!disciplinas.length" class="muted">Você precisa <NuxtLink class="link" to="/disciplinas">criar uma {{ termos.grupo }}</NuxtLink> para cadastrar {{ termos.eventos }}.</p>
+      <p v-else-if="!disciplinas.length" class="muted">Você precisa <NuxtLink class="link" to="/disciplinas">criar {{ g.grupo.uma }} {{ termos.grupo }}</NuxtLink> para cadastrar {{ termos.eventos }}.</p>
       <template v-else>
         <label>{{ termos.Grupo }}
           <select :aria-label="termos.Grupo" v-model="disciplinaId" required :disabled="salvando">
@@ -153,7 +153,7 @@ onMounted(carregarDisciplinas)
           </select>
         </label>
         <p v-if="ehDono === null" class="muted" role="status">Verificando permissões…</p>
-        <p v-else-if="!ehDono" class="muted">Só o {{ termos.dono }} da {{ termos.grupo }} cadastra {{ termos.eventosEmLista }}. Você pode ver as {{ termos.eventos }} abaixo.</p>
+        <p v-else-if="!ehDono" class="muted">Só o {{ termos.dono }} {{ g.grupo.da }} {{ termos.grupo }} cadastra {{ termos.eventosEmLista }}. Você pode ver {{ g.evento.as }} {{ termos.eventos }} abaixo.</p>
       <form v-else @submit.prevent="cadastrar">
         <div class="campos">
           <label v-if="campoTipo">{{ campoTipo.rotulo }}<select :aria-label="campoTipo.rotulo" v-model="valores.tipo" required :disabled="salvando"><option v-for="opcao in campoTipo.opcoes" :key="opcao.valor" :value="opcao.valor">{{ opcao.rotulo }}</option></select></label>
@@ -167,11 +167,11 @@ onMounted(carregarDisciplinas)
       </template>
     </section>
     <section v-if="disciplinaId" class="painel" aria-live="polite">
-      <h2>Próximas {{ termos.eventos }}</h2>
+      <h2>{{ g.evento.Proximas }} {{ termos.eventos }}</h2>
       <p v-if="carregando" role="status">Carregando {{ termos.eventos }}…</p>
       <div v-else-if="erroLista" class="erro" role="alert"><p>{{ erroLista }}</p><button @click="carregarAvaliacoes">Tentar novamente</button></div>
       <template v-else>
-        <p v-if="!proximas.length" class="muted">Nenhuma {{ termos.evento }} futura nesta {{ termos.grupo }}.</p>
+        <p v-if="!proximas.length" class="muted">{{ g.evento.Nenhuma }} {{ termos.evento }} futur{{ g.evento.fim }} {{ g.grupo.nesta }} {{ termos.grupo }}.</p>
         <ul v-else class="lista">
           <li v-for="item in proximas" :key="item.id" class="item">
             <div><span class="tipo" :class="{ entrega: item.tipo === 'ENTREGA' }">{{ rotuloDoTipoDoEvento(campos, item) }}</span><p>{{ item.descricao }}<span v-for="extra in extrasDoEvento(campos, item)" :key="extra"> · {{ extra }}</span></p></div>

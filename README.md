@@ -5,6 +5,7 @@ tags, provas/entregas e colaboração entre colegas por disciplina.
 
 - `framework/`: o núcleo do back-end, uma biblioteca Maven (Spring Boot, Java 25)
 - `allgenda/`: a aplicação AllGenda, que usa o `framework` (Spring Boot, PostgreSQL)
+- `rpgenda/` e `tatamebook/`: a segunda e a terceira aplicações (mesa de RPG e turmas de artes marciais)
 - `pom.xml` e `mvnw`: o Maven pai e o wrapper, na raiz
 - `frontend/`: front-end (Nuxt 4, Vue 3, TypeScript)
 - `docs/api-contrato.md`: contrato da API (endpoints, erros e exemplos)
@@ -14,8 +15,8 @@ tags, provas/entregas e colaboração entre colegas por disciplina.
 ## Estrutura do back-end
 
 O back-end é um framework de **gestão colaborativa de encontros e conteúdo por grupos**, com o AllGenda
-instanciado nele, e o RPGenda (mesa de RPG) como segunda aplicação. O Maven tem três módulos: o núcleo (`framework/`) e as
-aplicações (`allgenda/` e `rpgenda/`), que dependem do primeiro:
+instanciado nele, o RPGenda (mesa de RPG) como segunda aplicação e o TatameBook (turmas de artes marciais) como terceira.
+O Maven tem quatro módulos: o núcleo (`framework/`) e as aplicações (`allgenda/`, `rpgenda/` e `tatamebook/`), que dependem do primeiro:
 
 - `com.allgenda.framework` (módulo `framework`): o núcleo. Grupo, Encontro, Evento, Anotação, participação, tags, recorrência,
   imagens, usuários e autenticação, o acesso (participante aceito e dono) e o fluxo do assistente de IA e das
@@ -27,10 +28,12 @@ aplicações (`allgenda/` e `rpgenda/`), que dependem do primeiro:
 
 - `com.allgenda.aplicacao.rpgenda` (módulo `rpgenda`): o RPGenda. Campanha, Sessão e Sessão especial são subclasses de Grupo, Encontro e Evento; `RecomendadorMesaRpg` e `AssistenteCronista` herdam do núcleo; rotas `/api/campanhas`, `/api/sessoes`, `/api/sessoes-especiais`.
 
+- `com.allgenda.aplicacao.tatamebook` (módulo `tatamebook`): o TatameBook. Turma, Treino e EventoTatame são subclasses de Grupo, Encontro e Evento; `RecomendadorTatameBook` e `AssistenteParceiroDeTreino` herdam do núcleo; rotas `/api/turmas`, `/api/treinos`, `/api/eventos`. Ele entrou sem nenhuma mudança no núcleo.
+
 O núcleo não depende das aplicações: as subclasses é que o estendem. Como são módulos separados,
 o Maven impede o núcleo de importar a aplicação. Uma nova aplicação é um novo módulo irmão de `allgenda/` (veja
 `docs/framework/README.md`, "Como criar uma aplicação"). O front-end é um só: cada aplicação tem um arquivo de
-configuração em `frontend/app/config/aplicacoes/` (termos, campos, rotas, cores), escolhido por `NUXT_PUBLIC_APLICACAO`.
+configuração em `frontend/app/config/aplicacoes/` (termos e o gênero deles, campos, rotas, cores), escolhido por `NUXT_PUBLIC_APLICACAO`.
 
 ## Como rodar
 
@@ -95,6 +98,16 @@ ou, em dois terminais, `mise run rpgenda:backend` e `mise run rpgenda:frontend`.
 `http://localhost:8080` / `http://localhost:3000` e os dois podem rodar ao mesmo tempo. Cada banco tem os próprios
 usuários: o usuário de teste (`DEV_USUARIO_*`) é criado nos dois.
 
+### Rodar o TatameBook
+
+O TatameBook segue o mesmo esquema, com o banco `tatamebook` (criado por `mise run db:tatamebook`) e as portas 8082 e 3002:
+
+```bash
+mise run tatamebook:dev     # banco + back-end (http://localhost:8082) + front-end (http://localhost:3002)
+```
+
+ou, em dois terminais, `mise run tatamebook:backend` e `mise run tatamebook:frontend`. As três aplicações podem rodar ao mesmo tempo.
+
 ## Tarefas (`mise tasks` lista todas)
 
 | Comando | O que faz |
@@ -107,6 +120,9 @@ usuários: o usuário de teste (`DEV_USUARIO_*`) é criado nos dois.
 | `mise run rpgenda:dev` | Inicia banco, back-end (8081) e front-end (3001) do RPGenda |
 | `mise run rpgenda:backend` / `rpgenda:frontend` | Inicia só um dos lados do RPGenda |
 | `mise run db:rpgenda` | Cria o banco `rpgenda` no PostgreSQL, se ainda não existir |
+| `mise run tatamebook:dev` | Inicia banco, back-end (8082) e front-end (3002) do TatameBook |
+| `mise run tatamebook:backend` / `tatamebook:frontend` | Inicia só um dos lados do TatameBook |
+| `mise run db:tatamebook` | Cria o banco `tatamebook` no PostgreSQL, se ainda não existir |
 | `mise run db:up` / `db:down` | Sobe / para o PostgreSQL |
 | `mise run db:psql` / `db:logs` | Abre o `psql` / acompanha os logs |
 | `mise run db:reset` | Para o PostgreSQL e **apaga os dados** (pede confirmação) |

@@ -2,7 +2,7 @@
 import type { Disciplina } from '~/types/disciplina'
 import { Palette } from '@lucide/vue'
 
-const { aplicacao, termos } = useAplicacao()
+const { aplicacao, termos, g } = useAplicacao()
 
 const props = defineProps<{
   disciplina: Disciplina
@@ -126,7 +126,7 @@ onBeforeUnmount(() => {
     ref="gatilho"
     type="button"
     class="botao-personalizacao"
-    :aria-label="`Editar cor da ${termos.grupo}`"
+    :aria-label="`Editar cor ${g.grupo.da} ${termos.grupo}`"
     title="Editar cor"
     :aria-expanded="aberta"
     @click="alternar"

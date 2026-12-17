@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { Disciplina, FrequenciaRecorrencia, HorarioRecorrente } from '~/types/disciplina'
 
-const { termos } = useAplicacao()
+const { termos, g } = useAplicacao()
 
 const props = defineProps<{
   disciplina: Disciplina
@@ -118,7 +118,7 @@ async function salvar() {
 }
 
 async function remover() {
-  if (!window.confirm(`Remover o horário recorrente? As ${termos.encontros} que já têm anotações continuam na ${termos.grupo}.`)) {
+  if (!window.confirm(`Remover o horário recorrente? ${g.encontro.As} ${termos.encontros} que já têm anotações continuam ${g.grupo.na} ${termos.grupo}.`)) {
     return
   }
   erro.value = ''
@@ -160,7 +160,7 @@ onMounted(() => carregar())
         <h3>Horários recorrentes</h3>
 
         <p>
-          Configure quando esta {{ termos.grupo }} acontece.
+          Configure quando {{ g.grupo.esta }} {{ termos.grupo }} acontece.
         </p>
       </div>
 

@@ -24,6 +24,7 @@
 		<module>framework</module>
 		<module>allgenda</module>
 		<module>rpgenda</module>
+		<module>tatamebook</module>
 	</modules>
 
 	<build>

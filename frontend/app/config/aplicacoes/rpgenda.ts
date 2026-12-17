@@ -19,6 +19,7 @@ export const rpgenda: AplicacaoConfig = {
     participantes: 'jogadores',
     eventosEmLista: 'sessões especiais'
   },
+  generos: { grupo: 'f', encontro: 'f', evento: 'f' },
 
   // 3001 para o RPGenda abrir ao lado do AllGenda (3000) sem disputar a porta
   portas: { api: 8081, front: 3001 },

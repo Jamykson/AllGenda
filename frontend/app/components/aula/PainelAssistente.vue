@@ -3,7 +3,7 @@ import MarkdownIt from 'markdown-it'
 import { ArrowUp, PanelRightClose, PanelRightOpen, RotateCcw, Sparkles, Square, SquarePen, X } from '@lucide/vue'
 import type { FocoAssistente, MensagemAssistente } from '~/types/assistente'
 
-const { aplicacao, termos } = useAplicacao()
+const { aplicacao, termos, g } = useAplicacao()
 const assistente = aplicacao.textos.assistente.toLowerCase()
 
 // Barra lateral direita da página da aula: um chat com o assistente de IA, que responde usando as
@@ -193,7 +193,7 @@ onBeforeUnmount(parar)
 </script>
 
 <template>
-  <aside v-if="recolhida" class="assistente recolhido" :aria-label="`${aplicacao.textos.assistente} da ${termos.encontro}`">
+  <aside v-if="recolhida" class="assistente recolhido" :aria-label="`${aplicacao.textos.assistente} ${g.encontro.da} ${termos.encontro}`">
     <button
       type="button"
       class="botao-icone"
@@ -208,7 +208,7 @@ onBeforeUnmount(parar)
     <Sparkles class="marca" :size="18" :stroke-width="1.8" aria-hidden="true" />
   </aside>
 
-  <aside v-else class="assistente" :aria-label="`${aplicacao.textos.assistente} da ${termos.encontro}`">
+  <aside v-else class="assistente" :aria-label="`${aplicacao.textos.assistente} ${g.encontro.da} ${termos.encontro}`">
     <header class="topo">
       <h2>
         <Sparkles :size="15" :stroke-width="2" aria-hidden="true" />
@@ -240,11 +240,11 @@ onBeforeUnmount(parar)
 
     <div ref="areaMensagens" class="mensagens" aria-live="polite">
       <div v-if="!aulaId" class="vazio">
-        <p>Quando a {{ termos.encontro }} tiver anotações ou imagens, você poderá perguntar sobre elas.</p>
+        <p>Quando {{ g.encontro.a }} {{ termos.encontro }} tiver anotações ou imagens, você poderá perguntar sobre elas.</p>
       </div>
 
       <div v-else-if="!mensagens.length && !falha" class="vazio">
-        <p>Pergunte sobre as anotações e as imagens desta {{ termos.encontro }}.</p>
+        <p>Pergunte sobre as anotações e as imagens {{ g.encontro.desta }} {{ termos.encontro }}.</p>
         <div class="sugestoes">
           <button
             v-for="sugestao in SUGESTOES"
@@ -294,7 +294,7 @@ onBeforeUnmount(parar)
           v-model="rascunho"
           rows="1"
           :aria-label="`Pergunta ao ${assistente}`"
-          :placeholder="aulaId ? `Pergunte sobre a ${termos.encontro}...` : 'Sem material para perguntar ainda'"
+          :placeholder="aulaId ? `Pergunte sobre ${g.encontro.a} ${termos.encontro}...` : 'Sem material para perguntar ainda'"
           :maxlength="TAMANHO_MAXIMO_PERGUNTA"
           :disabled="!aulaId"
           @keydown="aoPressionarTecla"
@@ -320,7 +320,7 @@ onBeforeUnmount(parar)
           <ArrowUp :size="17" :stroke-width="2.2" aria-hidden="true" />
         </button>
       </div>
-      <p class="aviso">As anotações do grupo e as imagens da {{ termos.grupo }} são enviadas à Anthropic para gerar as respostas. Anotações privadas não são enviadas.</p>
+      <p class="aviso">As anotações do grupo e as imagens {{ g.grupo.da }} {{ termos.grupo }} são enviadas à Anthropic para gerar as respostas. Anotações privadas não são enviadas.</p>
     </form>
   </aside>
 </template>

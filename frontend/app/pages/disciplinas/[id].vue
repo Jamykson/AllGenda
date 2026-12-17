@@ -9,8 +9,8 @@
         {{ disciplina ? aplicacao.rotuloDoGrupo(disciplina) : 'Carregando...' }}
       </h1>
 
-      <dl v-if="disciplina && aplicacao.camposDoGrupo.some(campo => disciplina?.[campo.chave])" class="dados-disciplina" :aria-label="`Dados da ${termos.grupo}`">
-        <div v-for="campo in aplicacao.camposDoGrupo" :key="campo.chave"><dt>{{ campo.rotulo }}</dt><dd>{{ disciplina[campo.chave] }}</dd></div>
+      <dl v-if="disciplina && aplicacao.camposDoGrupo.some(campo => disciplina?.[campo.chave])" class="dados-disciplina" :aria-label="`Dados ${g.grupo.da} ${termos.grupo}`">
+        <template v-for="campo in aplicacao.camposDoGrupo" :key="campo.chave"><div v-if="rotuloDoValor(campo, disciplina[campo.chave])"><dt>{{ campo.rotulo }}</dt><dd>{{ rotuloDoValor(campo, disciplina[campo.chave]) }}</dd></div></template>
       </dl>
 
       <p v-if="disciplina?.descricao" class="descricao-disciplina">
@@ -20,7 +20,7 @@
       <RecomendacoesCard :disciplina-id="disciplinaId" @perguntar="perguntarNoAssistente($event.pergunta, $event.encontroId)" />
       <p v-if="erroAssistente" class="erro-formulario" role="alert">{{ erroAssistente }}</p>
 
-      <nav class="links-anotacoes" :aria-label="`Anotações da ${termos.grupo}`">
+      <nav class="links-anotacoes" :aria-label="`Anotações ${g.grupo.da} ${termos.grupo}`">
         <NuxtLink :to="{ path: '/pesquisar', query: { disciplinaId } }" class="link-anotacoes">
           Ver anotações
         </NuxtLink>
@@ -75,10 +75,10 @@
       </form>
 
       <section class="lista-aulas">
-        <h2 class="titulo-aulas">{{ termos.Encontros }} cadastradas</h2>
+        <h2 class="titulo-aulas">{{ termos.Encontros }} cadastrad{{ g.encontro.fim }}s</h2>
         <p v-if="carregando" class="estado-lista">Carregando...</p>
         <p v-else-if="aulasOrdenadas.length === 0" class="estado-lista">
-          Nenhuma {{ termos.encontro }} cadastrada ainda.
+          {{ g.encontro.Nenhuma }} {{ termos.encontro }} cadastrad{{ g.encontro.fim }} ainda.
         </p>
         <ul v-else class="itens-aulas">
           <li v-for="a in aulasOrdenadas" :key="a.id" class="item-aula">
@@ -119,7 +119,7 @@ const route = useRoute()
 const disciplinaId = route.params.id as string
 
 const { $api } = useNuxtApp()
-const { aplicacao, termos } = useAplicacao()
+const { aplicacao, termos, g } = useAplicacao()
 const { listarParticipantes } = useDisciplinas()
 const { usuario } = useAuth()
 
@@ -169,7 +169,7 @@ async function cadastrar() {
     return
   }
   if (faltaCampoObrigatorio(aplicacao.camposDoEncontro, valoresDaAula.value)) {
-    erro.value = `Informe ${frasePedindoCampos(aplicacao.camposDoEncontro)} da ${termos.encontro}.`
+    erro.value = `Informe ${frasePedindoCampos(aplicacao.camposDoEncontro)} ${g.encontro.da} ${termos.encontro}.`
     return
   }
   erro.value = ''
@@ -204,7 +204,7 @@ async function perguntarNoAssistente(pergunta: string | null, encontroId: string
     ? { id: encontroId }
     : (passadas.at(-1) ?? aulasOrdenadas.value[0])
   if (!aula) {
-    erroAssistente.value = `Cadastre uma ${termos.encontro} para usar o ${aplicacao.textos.assistente.toLowerCase()}.`
+    erroAssistente.value = `Cadastre ${g.encontro.uma} ${termos.encontro} para usar o ${aplicacao.textos.assistente.toLowerCase()}.`
     return
   }
   await navigateTo({ path: `/aulas/${aula.id}`, query: { pergunta } })

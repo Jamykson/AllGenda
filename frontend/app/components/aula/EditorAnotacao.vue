@@ -2,7 +2,7 @@
 import { Image as ImageIcon, Lock, Sparkles, Trash2, Users, X } from '@lucide/vue'
 import type { Anotacao, ImagemAnotacao, Tag, VisibilidadeAnotacao } from '~/types/anotacao'
 
-const { aplicacao, termos } = useAplicacao()
+const { aplicacao, termos, g } = useAplicacao()
 const assistente = aplicacao.textos.assistente.toLowerCase()
 
 // Editor de uma anotação da página da aula. Título e texto são do autor e se salvam sozinhos pouco
@@ -318,7 +318,7 @@ onBeforeUnmount(() => {
           :aria-pressed="ehPrivada"
           :title="ehPrivada
             ? `Só você vê esta anotação, e o ${assistente} não a lê. Clique para compartilhar com o grupo.`
-            : `Todos os participantes da ${termos.grupo} veem esta anotação. Clique para torná-la privada.`"
+            : `Todos os participantes ${g.grupo.da} ${termos.grupo} veem esta anotação. Clique para torná-la privada.`"
           @click="alternarVisibilidade"
         >
           <Lock v-if="ehPrivada" :size="13" :stroke-width="2" aria-hidden="true" />

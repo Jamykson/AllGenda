@@ -65,7 +65,7 @@ export function rotaDaAula(aula: Pick<AulaDaAnotacao, 'id' | 'data' | 'horario' 
  */
 export function useAnotacoes() {
   const { $api } = useNuxtApp()
-  const { aplicacao, termos } = useAplicacao()
+  const { aplicacao, termos, g } = useAplicacao()
 
   async function listarPorAula(aulaId: string) {
     const { data } = await $api.get<Anotacao[]>('/api/anotacoes', { params: { encontroId: aulaId } })
@@ -216,7 +216,7 @@ export function useAnotacoes() {
   // que a aula já traz (o tópico, vindo pela URL).
   async function cadastrarAulaRecorrente(aula: AulaDaAnotacao, campos?: Record<string, string>) {
     if (!aula.disciplinaId) {
-      throw new Error(`A ${termos.encontro} recorrente não informa a ${termos.grupo}.`)
+      throw new Error(`${g.encontro.A} ${termos.encontro} recorrente não informa ${g.grupo.a} ${termos.grupo}.`)
     }
     const { data } = await $api.post<AulaDaPagina>('/api/aulas', {
       disciplinaId: aula.disciplinaId,

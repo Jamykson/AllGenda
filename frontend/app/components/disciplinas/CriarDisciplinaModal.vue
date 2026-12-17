@@ -24,7 +24,7 @@ const emit = defineEmits<{
   salvar: [disciplina: NovaDisciplina]
 }>()
 
-const { aplicacao, termos } = useAplicacao()
+const { aplicacao, termos, g } = useAplicacao()
 const cores = aplicacao.identidade.paletaDeCores
 const campos = aplicacao.camposDoGrupo
 const nome = ref('')
@@ -250,15 +250,23 @@ function salvar() {
   const nomeLimpo = nome.value.trim()
 
   if (!nomeLimpo) {
-    erroValidacao.value = `Informe o nome da ${termos.grupo}.`
+    erroValidacao.value = `Informe o nome ${g.grupo.da} ${termos.grupo}.`
     campoNome.value?.focus()
     return
   }
 
   if (faltaCampoObrigatorio(campos, valores.value)) {
-    erroValidacao.value = `Informe ${frasePedindoCampos(campos)} da ${termos.grupo}.`
+    erroValidacao.value = `Informe ${frasePedindoCampos(campos)} ${g.grupo.da} ${termos.grupo}.`
     return
   }
+
+  const erroNumero = campos.map(campo => campo.tipo === 'numero' ? erroDoCampoNumerico(campo, valores.value[campo.chave] ?? '') : '').find(Boolean)
+  if (erroNumero) {
+    erroValidacao.value = erroNumero
+    return
+  }
+  // os campos estão certos: um erro antigo deles não fica na tela enquanto o horário é corrigido
+  erroValidacao.value = ''
 
   if (!horarioValido.value) {
     if (horario.value.dias.length === 0) {
@@ -331,7 +339,7 @@ onBeforeUnmount(() => {
     >
       <header class="modal-header">
         <div>
-          <h2 id="titulo-criar-disciplina">Nova {{ termos.grupo }}</h2>
+          <h2 id="titulo-criar-disciplina">{{ g.grupo.Nova }} {{ termos.grupo }}</h2>
           <p>{{ aplicacao.textos.criarGrupoSubtitulo }}</p>
         </div>
         <button
@@ -364,11 +372,23 @@ onBeforeUnmount(() => {
           <label class="campo-label" :for="`${campo.chave}-disciplina`">
             {{ campo.rotulo }} <span v-if="campo.obrigatorio" aria-hidden="true">*</span>
           </label>
+          <select
+            v-if="campo.tipo === 'selecao'"
+            :id="`${campo.chave}-disciplina`"
+            v-model="valores[campo.chave]"
+            class="campo-texto"
+            :required="campo.obrigatorio"
+          >
+            <option value="" :disabled="campo.obrigatorio">{{ campo.obrigatorio ? 'Selecione' : 'Não informar' }}</option>
+            <option v-for="opcao in campo.opcoes" :key="opcao.valor" :value="opcao.valor">{{ opcao.rotulo }}</option>
+          </select>
           <input
+            v-else
             :id="`${campo.chave}-disciplina`"
             v-model="valores[campo.chave]"
             class="campo-texto"
             type="text"
+            :inputmode="campo.tipo === 'numero' ? 'numeric' : undefined"
             :maxlength="campo.maximo"
             :placeholder="campo.placeholder"
             autocomplete="off"
@@ -432,7 +452,7 @@ onBeforeUnmount(() => {
           <div class="cabecalho-horario">
             <div>
               <span class="campo-label">Horários recorrentes</span>
-              <p class="descricao-horario">Configure quando esta {{ termos.grupo }} acontece.</p>
+              <p class="descricao-horario">Configure quando {{ g.grupo.esta }} {{ termos.grupo }} acontece.</p>
             </div>
           </div>
 

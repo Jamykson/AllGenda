@@ -3,7 +3,7 @@ import type { Convite } from '~/types/convite'
 import type { Disciplina } from '~/types/disciplina'
 import { mensagemDeErro } from '~/composables/useAnotacoes'
 
-const { termos } = useAplicacao()
+const { termos, g } = useAplicacao()
 
 const api = useConvites()
 const disciplinasApi = useDisciplinas()
@@ -30,7 +30,7 @@ async function carregarDisciplinas() {
     disciplinas.value = await disciplinasApi.listar()
     if (!disciplinaId.value) disciplinaId.value = disciplinas.value[0]?.id ?? ''
   } catch (erro) {
-    erroDisciplinas.value = mensagemDeErro(erro, `Não foi possível carregar as ${termos.grupos}.`)
+    erroDisciplinas.value = mensagemDeErro(erro, `Não foi possível carregar ${g.grupo.as} ${termos.grupos}.`)
   } finally {
     carregandoDisciplinas.value = false
   }
@@ -53,7 +53,7 @@ async function enviar() {
   erroEnvio.value = ''
   sucessoEnvio.value = ''
   if (!disciplinaId.value || email.value.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.trim())) {
-    erroEnvio.value = `Selecione uma ${termos.grupo} e informe um e-mail válido.`
+    erroEnvio.value = `Selecione ${g.grupo.uma} ${termos.grupo} e informe um e-mail válido.`
     return
   }
   enviando.value = true
@@ -95,13 +95,13 @@ onMounted(async () => {
 
 <template>
   <div class="colaboracao">
-    <header><h1>Convites</h1><p>Compartilhe uma {{ termos.grupo }} com {{ termos.participantes }} e responda aos seus convites.</p></header>
+    <header><h1>Convites</h1><p>Compartilhe {{ g.grupo.uma }} {{ termos.grupo }} com {{ termos.participantes }} e responda aos seus convites.</p></header>
     <section class="painel">
       <h2>Convidar um {{ termos.participante }}</h2>
-      <p class="muted mb-4">Apenas o {{ termos.dono }} da {{ termos.grupo }} pode convidar. Seu {{ termos.participante }} precisa ter uma conta com o e-mail informado.</p>
+      <p class="muted mb-4">Apenas o {{ termos.dono }} {{ g.grupo.da }} {{ termos.grupo }} pode convidar. Seu {{ termos.participante }} precisa ter uma conta com o e-mail informado.</p>
       <p v-if="carregandoDisciplinas" role="status">Carregando {{ termos.grupos }}…</p>
       <div v-else-if="erroDisciplinas" class="erro" role="alert"><p>{{ erroDisciplinas }}</p><button @click="carregarDisciplinas">Tentar novamente</button></div>
-      <p v-else-if="!disciplinas.length" class="muted">Você precisa <NuxtLink class="link" to="/disciplinas">criar uma {{ termos.grupo }}</NuxtLink> para convidar {{ termos.participantes }}.</p>
+      <p v-else-if="!disciplinas.length" class="muted">Você precisa <NuxtLink class="link" to="/disciplinas">criar {{ g.grupo.uma }} {{ termos.grupo }}</NuxtLink> para convidar {{ termos.participantes }}.</p>
       <form v-else @submit.prevent="enviar">
         <label>{{ termos.Grupo }}<select :aria-label="termos.Grupo" v-model="disciplinaId" required :disabled="enviando"><option v-for="disciplina in disciplinas" :key="disciplina.id" :value="disciplina.id">{{ disciplina.nome }}</option></select></label>
         <label>E-mail do {{ termos.participante }}<input v-model="email" type="email" autocomplete="email" required maxlength="254" placeholder="colega@example.com" :disabled="enviando" /></label>
