@@ -1,0 +1,2440 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Do framework às três aplicações: o back-end do AllGenda desde 30/11/2026</title>
+<style>
+:root {
+  --texto: #1f2328;
+  --suave: #5b6470;
+  --fundo: #fbfaf7;
+  --papel: #ffffff;
+  --linha: #dcd8cf;
+  --nucleo: #2b5d9e;
+  --nucleo-claro: #e6eef9;
+  --app: #b3611a;
+  --app-claro: #fbeedf;
+  --gancho: #7a3e9d;
+  --gancho-claro: #f1e7f7;
+  --ok: #2f7d4f;
+  --ok-claro: #e5f3ea;
+  --erro: #b3362f;
+  --erro-claro: #fbe7e5;
+  --codigo-fundo: #f6f4ee;
+  --serif: "Charter", "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+  --sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --mono: "JetBrains Mono", "Fira Code", "Cascadia Code", Consolas, "DejaVu Sans Mono", monospace;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0; background: var(--fundo); color: var(--texto);
+  font-family: var(--serif); font-size: 18px; line-height: 1.65;
+  counter-reset: figura listagem;
+}
+.pagina { display: grid; grid-template-columns: 1fr; max-width: 1280px; margin: 0 auto; }
+@media (min-width: 1100px) {
+  .pagina { grid-template-columns: 300px minmax(0, 1fr); gap: 0 48px; }
+  nav.sumario { position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+}
+nav.sumario {
+  font-family: var(--sans); font-size: 14px; line-height: 1.4;
+  padding: 28px 18px 40px 24px; border-right: 1px solid var(--linha); background: #f4f2ec;
+}
+nav.sumario h2 { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--suave); margin: 0 0 12px; }
+nav.sumario ol { list-style: none; margin: 0; padding: 0; }
+nav.sumario li { margin: 0; }
+nav.sumario a { display: block; padding: 3px 8px; color: var(--texto); text-decoration: none; border-radius: 4px; }
+nav.sumario a:hover { background: #e9e5db; }
+nav.sumario a.ativo { background: var(--nucleo-claro); color: var(--nucleo); font-weight: 600; }
+nav.sumario .parte { margin-top: 14px; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--suave); padding: 0 8px; }
+nav.sumario ol ol a { padding-left: 22px; font-size: 13px; color: #3d444d; }
+main { max-width: 50rem; padding: 40px 24px 120px; }
+header.titulo { border-bottom: 2px solid var(--texto); padding-bottom: 20px; margin-bottom: 28px; }
+header.titulo .rotulo { font-family: var(--sans); font-size: 13px; letter-spacing: .1em; text-transform: uppercase; color: var(--suave); }
+h1 { font-size: 2.3rem; line-height: 1.15; margin: 8px 0 12px; letter-spacing: -.01em; }
+header.titulo .sub { font-size: 1.15rem; color: var(--suave); margin: 0; }
+header.titulo .meta { font-family: var(--sans); font-size: 14px; color: var(--suave); margin-top: 14px; }
+h2.parte { font-family: var(--sans); font-size: 14px; letter-spacing: .12em; text-transform: uppercase; color: var(--nucleo); margin: 72px 0 0; padding-top: 18px; border-top: 1px solid var(--linha); }
+h2 { font-family: var(--sans); font-size: 1.6rem; line-height: 1.25; margin: 56px 0 12px; }
+h2.parte + h2 { margin-top: 10px; }
+h3 { font-family: var(--sans); font-size: 1.2rem; margin: 36px 0 8px; }
+h4 { font-family: var(--sans); font-size: 1rem; margin: 24px 0 6px; }
+p { margin: 0 0 16px; }
+a { color: var(--nucleo); }
+code { font-family: var(--mono); font-size: .82em; background: var(--codigo-fundo); padding: 1px 5px; border-radius: 4px; border: 1px solid #ebe7dc; }
+.resumo { background: var(--papel); border: 1px solid var(--linha); border-radius: 8px; padding: 18px 22px; font-size: 17px; }
+.resumo h2 { margin: 0 0 8px; font-size: 1rem; text-transform: uppercase; letter-spacing: .08em; color: var(--suave); }
+ul, ol { padding-left: 1.4em; margin: 0 0 16px; }
+li { margin: 4px 0; }
+strong { font-weight: 700; }
+.nucleo-t { color: var(--nucleo); font-weight: 700; }
+.app-t { color: var(--app); font-weight: 700; }
+.gancho-t { color: var(--gancho); font-weight: 700; }
+
+/* caixas */
+.caixa { border-left: 4px solid; border-radius: 0 8px 8px 0; padding: 14px 18px 4px; margin: 22px 0; font-size: 16.5px; }
+.caixa > .tipo { font-family: var(--sans); font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; margin-bottom: 6px; display: block; }
+.conceito { background: var(--nucleo-claro); border-color: var(--nucleo); }
+.conceito > .tipo { color: var(--nucleo); }
+.porque { background: var(--app-claro); border-color: var(--app); }
+.porque > .tipo { color: var(--app); }
+.explicar { background: var(--ok-claro); border-color: var(--ok); }
+.explicar > .tipo { color: var(--ok); }
+.atencao { background: var(--erro-claro); border-color: var(--erro); }
+.atencao > .tipo { color: var(--erro); }
+
+/* listagens */
+figure { margin: 26px 0; }
+figure.listagem { counter-increment: listagem; }
+figure.figura { counter-increment: figura; background: var(--papel); border: 1px solid var(--linha); border-radius: 8px; padding: 18px 16px 12px; }
+figure.listagem figcaption, figure.figura figcaption { font-family: var(--sans); font-size: 13.5px; color: var(--suave); line-height: 1.45; }
+figure.listagem figcaption { margin-bottom: 6px; }
+figure.listagem figcaption::before { content: "Listagem " counter(listagem) " · "; font-weight: 700; color: var(--texto); }
+figure.figura figcaption { margin-top: 10px; }
+figure.figura figcaption::before { content: "Figura " counter(figura) " · "; font-weight: 700; color: var(--texto); }
+figure.listagem figcaption code { font-size: 12.5px; }
+pre { margin: 0; background: var(--codigo-fundo); border: 1px solid #e3dfd3; border-radius: 8px; padding: 14px 0; overflow-x: auto; font-size: 13.5px; line-height: 1.55; }
+pre code { background: none; border: 0; padding: 0; font-size: inherit; display: block; min-width: max-content; }
+pre .l { display: block; padding: 0 18px; }
+pre .l.m { background: #fff1c9; box-shadow: inset 3px 0 0 #d49a00; }
+.tk-c { color: #6f7781; font-style: italic; }
+.tk-s { color: #2f7d4f; }
+.tk-k { color: #8a2f6b; font-weight: 600; }
+.tk-a { color: #a0521a; }
+.tk-t { color: #1f5a96; }
+.tk-n { color: #9a4d00; }
+.tk-x { color: #1f5a96; }
+
+/* diagramas */
+svg { display: block; width: 100%; height: auto; font-family: var(--sans); }
+svg text { font-size: 13px; fill: var(--texto); }
+svg .peq { font-size: 11.5px; fill: var(--suave); }
+svg .tit { font-size: 14px; font-weight: 700; }
+svg .mono { font-family: var(--mono); font-size: 12px; }
+.legenda-cores { display: flex; flex-wrap: wrap; gap: 14px; font-family: var(--sans); font-size: 13px; margin: 8px 0 0; color: var(--suave); }
+.legenda-cores span::before { content: ""; display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.lg-nucleo::before { background: var(--nucleo-claro); border: 1.5px solid var(--nucleo); }
+.lg-app::before { background: var(--app-claro); border: 1.5px solid var(--app); }
+.lg-gancho::before { background: var(--gancho-claro); border: 1.5px solid var(--gancho); }
+
+/* fluxo vertical */
+.fluxo { list-style: none; padding: 0; margin: 0; counter-reset: passo; font-family: var(--sans); font-size: 14.5px; }
+.fluxo li { position: relative; margin: 0 0 22px 0; padding: 10px 14px 10px 48px; border: 1.5px solid var(--nucleo); background: var(--nucleo-claro); border-radius: 8px; counter-increment: passo; line-height: 1.45; }
+.fluxo li::before { content: counter(passo); position: absolute; left: 12px; top: 9px; width: 24px; height: 24px; border-radius: 50%; background: var(--nucleo); color: #fff; font-weight: 700; font-size: 13px; display: flex; align-items: center; justify-content: center; }
+.fluxo li:not(:last-child)::after { content: "▼"; position: absolute; left: 50%; bottom: -21px; color: #9aa3ad; font-size: 12px; }
+.fluxo li.g { border-color: var(--gancho); background: var(--gancho-claro); border-style: dashed; border-width: 2px; }
+.fluxo li.g::before { background: var(--gancho); }
+.fluxo li.e { border-color: var(--erro); background: var(--erro-claro); }
+.fluxo li.e::before { background: var(--erro); }
+.fluxo .quem { float: right; font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--suave); margin-left: 10px; }
+.fluxo code { font-size: 12.5px; }
+
+/* comparação lado a lado */
+.lado-a-lado { display: grid; grid-template-columns: 1fr; gap: 14px; font-family: var(--sans); font-size: 14.5px; line-height: 1.45; }
+@media (min-width: 720px) { .lado-a-lado { grid-template-columns: 1fr 1fr; } }
+.lado-a-lado > div { border-radius: 8px; padding: 12px 14px; border: 1.5px solid var(--linha); background: #fff; }
+.lado-a-lado h4 { margin: 0 0 8px; font-size: 13px; text-transform: uppercase; letter-spacing: .08em; }
+.lado-a-lado .antes { border-color: #c9b8b6; background: #fbf6f5; }
+.lado-a-lado .antes h4 { color: var(--erro); }
+.lado-a-lado .depois { border-color: #a9c7b4; background: #f4faf6; }
+.lado-a-lado .depois h4 { color: var(--ok); }
+.lado-a-lado ul { margin: 0; padding-left: 1.1em; }
+.lado-a-lado code { font-size: 12.5px; }
+.lado-a-lado > div { min-width: 0; }
+.lado-a-lado:has(pre) { grid-template-columns: 1fr; }
+.lado-a-lado pre { overflow-x: auto; font-size: 12.5px; }
+.lado-a-lado pre .l { padding: 0 4px; }
+
+/* tabelas */
+table { border-collapse: collapse; width: 100%; font-family: var(--sans); font-size: 14px; line-height: 1.4; margin: 18px 0 24px; background: #fff; }
+th, td { border: 1px solid var(--linha); padding: 7px 10px; text-align: left; vertical-align: top; }
+th { background: #efece4; font-weight: 700; }
+td code, th code { font-size: 12.5px; }
+.tabela-rolavel { overflow-x: auto; }
+
+/* fichas de conjunto */
+.conjuntos { font-family: var(--sans); font-size: 14px; display: grid; gap: 10px; }
+.conjuntos .linha { display: grid; grid-template-columns: 210px 1fr; gap: 10px; align-items: center; }
+@media (max-width: 640px) { .conjuntos .linha { grid-template-columns: 1fr; } }
+.ficha { display: inline-block; padding: 3px 9px; margin: 2px 4px 2px 0; border-radius: 14px; border: 1.5px solid var(--nucleo); background: var(--nucleo-claro); font-size: 13px; }
+.ficha.fora { border-color: var(--erro); background: var(--erro-claro); text-decoration: line-through; }
+.ficha.priv { border-color: #888; background: #eee; color: #666; }
+.ficha.nova { border-color: var(--erro); background: var(--erro-claro); }
+
+/* calendário */
+.calendario { border-collapse: separate; border-spacing: 4px; width: auto; margin: 0 auto; background: none; font-size: 13px; }
+.calendario th, .calendario td { border: 0; text-align: center; padding: 0; }
+.calendario th { background: none; color: var(--suave); font-weight: 600; }
+.calendario td.d { width: 46px; height: 38px; border-radius: 6px; background: #f1efe9; color: #9aa1a8; }
+.calendario td.rec { background: #fff; color: var(--texto); border: 1.5px dashed #b9b2a3; }
+.calendario td.sim { background: var(--ok); color: #fff; font-weight: 700; border: 0; }
+.calendario td.inicio { box-shadow: 0 0 0 2px var(--app) inset; }
+.calendario td.sem { text-align: right; padding-right: 8px; color: var(--suave); white-space: nowrap; font-family: var(--sans); }
+
+.arvore { font-family: var(--mono); font-size: 13.5px; line-height: 1.5; background: var(--codigo-fundo); border: 1px solid #e3dfd3; border-radius: 8px; padding: 14px 18px; white-space: pre; overflow-x: auto; }
+.arvore .n { color: var(--nucleo); font-weight: 700; }
+.arvore .a { color: var(--app); font-weight: 700; }
+.arvore .c { color: #6f7781; font-style: italic; }
+
+dl.glossario dt { font-family: var(--sans); font-weight: 700; margin-top: 14px; }
+dl.glossario dd { margin: 2px 0 0 0; }
+.pergunta { margin: 18px 0; }
+.pergunta > p:first-child { font-family: var(--sans); font-weight: 700; margin-bottom: 6px; }
+hr { border: 0; border-top: 1px solid var(--linha); margin: 48px 0; }
+@media print {
+  nav.sumario { display: none; }
+  .pagina { display: block; }
+  main { max-width: none; }
+  figure, pre, .caixa { break-inside: avoid; }
+}
+</style>
+</head>
+<body>
+<!-- marcadores de seta compartilhados pelos diagramas -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <marker id="seta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#4a5059"/></marker>
+    <marker id="seta-n" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2b5d9e"/></marker>
+    <marker id="seta-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b3611a"/></marker>
+    <marker id="seta-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7a3e9d"/></marker>
+    <marker id="seta-e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b3362f"/></marker>
+    <marker id="heranca" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="13" markerHeight="13" orient="auto"><path d="M1,1 L11,6 L1,11 z" fill="#fff" stroke="#4a5059" stroke-width="1.2"/></marker>
+  </defs>
+</svg>
+
+<div class="pagina">
+<nav class="sumario" aria-label="Sumário">
+  <h2>Sumário</h2>
+  <ol>
+    <li><a href="#resumo">Resumo</a></li>
+    <li><a href="#como-ler">Como ler este artigo</a></li>
+    <li class="parte">I · Fundamentos</li>
+    <li><a href="#s1">1. O que é um framework</a>
+      <ol>
+        <li><a href="#s1-1">1.1 Biblioteca × framework</a></li>
+        <li><a href="#s1-2">1.2 Pontos fixos e variáveis</a></li>
+        <li><a href="#s1-3">1.3 O projeto em uma página</a></li>
+      </ol>
+    </li>
+    <li><a href="#s2">2. O mínimo de Spring e JPA</a>
+      <ol>
+        <li><a href="#s2-1">2.1 As camadas de um pedido</a></li>
+        <li><a href="#s2-2">2.2 Beans e injeção de dependência</a></li>
+        <li><a href="#s2-3">2.3 Entidades e herança JOINED</a></li>
+        <li><a href="#s2-4">2.4 Transação e flush</a></li>
+      </ol>
+    </li>
+    <li><a href="#s3">3. Linha do tempo</a></li>
+    <li class="parte">II · Refatoração v2 (30/11)</li>
+    <li><a href="#s4">4. Antes e depois</a></li>
+    <li><a href="#s5">5. Acesso: duas regras fixas</a></li>
+    <li><a href="#s6">6. O núcleo recebe a entidade pronta</a></li>
+    <li><a href="#s7">7. Os ganchos dos tipos</a>
+      <ol>
+        <li><a href="#s7-1">7.1 Template Method</a></li>
+        <li><a href="#s7-2">7.2 Ganchos no núcleo</a></li>
+        <li><a href="#s7-3">7.3 Ganchos no AllGenda</a></li>
+      </ol>
+    </li>
+    <li><a href="#s8">8. Editar em dois passos</a></li>
+    <li><a href="#s9">9. O proxy do Hibernate</a></li>
+    <li><a href="#s10">10. O Recomendador</a>
+      <ol>
+        <li><a href="#s10-1">10.1 O fluxo fixo</a></li>
+        <li><a href="#s10-2">10.2 Contexto e resultado</a></li>
+        <li><a href="#s10-3">10.3 O relógio injetável</a></li>
+        <li><a href="#s10-4">10.4 Recorrencia.ocorreEm</a></li>
+        <li><a href="#s10-5">10.5 RecomendadorAllGenda</a></li>
+      </ol>
+    </li>
+    <li><a href="#s11">11. O AssistenteBase</a>
+      <ol>
+        <li><a href="#s11-1">11.1 Fluxo e ganchos</a></li>
+        <li><a href="#s11-2">11.2 Privacidade</a></li>
+        <li><a href="#s11-3">11.3 AssistenteTutor</a></li>
+      </ol>
+    </li>
+    <li class="parte">III · Vocabulário neutro (01/12)</li>
+    <li><a href="#s12">12. Controllers genéricos no núcleo</a></li>
+    <li class="parte">IV · Módulos e RPGenda (13/12)</li>
+    <li><a href="#s13">13. Lembrete por pessoa</a></li>
+    <li><a href="#s14">14. O núcleo vira um módulo</a>
+      <ol>
+        <li><a href="#s14-1">14.1 Projeto multimódulo</a></li>
+        <li><a href="#s14-2">14.2 Como a aplicação sobe</a></li>
+      </ol>
+    </li>
+    <li><a href="#s15">15. RPGenda</a>
+      <ol>
+        <li><a href="#s15-1">15.1 Os tipos</a></li>
+        <li><a href="#s15-2">15.2 Recomendações</a></li>
+        <li><a href="#s15-3">15.3 Cronista: filtro por assunto</a></li>
+      </ol>
+    </li>
+    <li class="parte">V · TatameBook (16–17/12)</li>
+    <li><a href="#s16">16. TatameBook</a>
+      <ol>
+        <li><a href="#s16-1">16.1 Módulo</a></li>
+        <li><a href="#s16-2">16.2 Os tipos</a></li>
+        <li><a href="#s16-3">16.3 Rotas e PATCH</a></li>
+        <li><a href="#s16-4">16.4 Recomendações</a></li>
+        <li><a href="#s16-5">16.5 Filtro por tempo</a></li>
+        <li><a href="#s16-6">16.6 Um limite do framework</a></li>
+      </ol>
+    </li>
+    <li><a href="#s17">17. As três aplicações</a></li>
+    <li class="parte">VI · Apresentar o código</li>
+    <li><a href="#s18">18. Roteiro de demonstração</a></li>
+    <li><a href="#s19">19. Perguntas prováveis</a></li>
+    <li><a href="#s20">20. Mapa dos arquivos</a></li>
+    <li><a href="#glossario">Glossário</a></li>
+  </ol>
+</nav>
+
+<main>
+<header class="titulo">
+  <div class="rotulo">Artigo técnico · Back-end</div>
+  <h1>Do framework às três aplicações</h1>
+  <p class="sub">Como o back-end do AllGenda mudou desde 30/11/2026, onde está cada trecho importante e por que ele foi escrito assim</p>
+  <div class="meta">Repositório AllGenda · mudanças de 30/11 a 17/12/2026 (até o merge da PR #81) · sem testes e sem front-end</div>
+</header>
+
+<section class="resumo" id="resumo">
+  <h2>Resumo</h2>
+  <p>Em pouco mais de duas semanas, o back-end saiu de um framework cujos pontos variáveis eram ligados por <em>composição</em> (fábricas, registro de tipos, política de acesso e um objeto de comportamento do assistente) e chegou a um framework em que <strong>todo ponto variável é uma classe do núcleo que a aplicação estende por herança</strong>. No caminho, os controllers que não dependem de nenhuma aplicação foram para o núcleo e passaram a usar só vocabulário genérico. O núcleo virou um módulo Maven separado, e duas aplicações novas foram feitas sobre ele: o <strong>RPGenda</strong> (mesa de RPG) e o <strong>TatameBook</strong> (turmas de artes marciais). Nenhuma das duas precisou mudar uma linha do núcleo.</p>
+  <p style="margin-bottom:12px">Este artigo explica essas mudanças pelo código. O objetivo é que, ao final, você consiga abrir os arquivos certos diante de outra pessoa e explicar o que cada trecho faz, onde ele está e por que foi escrito daquele jeito.</p>
+</section>
+
+<section id="como-ler">
+<h2>Como ler este artigo</h2>
+<p>As partes I e II carregam a maior parte das ideias; as partes III a V repetem os mesmos padrões em outros contextos e vão mais rápido. A parte VI é o material de apresentação: um roteiro de demonstração, as perguntas que costumam aparecer e um mapa dos arquivos.</p>
+<p>Quatro tipos de caixa aparecem ao longo do texto:</p>
+<div class="caixa conceito"><span class="tipo">Conceito</span><p>Explica uma ideia de Java, Spring, JPA ou de projeto de software que o código pressupõe.</p></div>
+<div class="caixa porque"><span class="tipo">Por que assim</span><p>Diz por que o código foi escrito desse jeito e não de outro: a restrição ou o problema que levou à escolha.</p></div>
+<div class="caixa explicar"><span class="tipo">Para explicar</span><p>Uma forma curta de dizer aquilo em voz alta, numa apresentação ou numa revisão de código.</p></div>
+<div class="caixa atencao"><span class="tipo">Atenção</span><p>Uma armadilha: algo que parece errado e está certo, ou que quebra se for mudado sem cuidado.</p></div>
+<p>Nas legendas das listagens, <code>…/</code> abrevia <code>src/main/java/com/allgenda/</code>. Assim, <code>framework/…/framework/model/Grupo.java</code> é <code>framework/src/main/java/com/allgenda/framework/model/Grupo.java</code>. O número de linha indica onde o trecho começa no arquivo, no estado do repositório depois da PR #81. Linhas em amarelo são as que importam no trecho; <code>// ...</code> marca código omitido.</p>
+<p>Nos diagramas, as cores seguem sempre a mesma convenção:</p>
+<div class="legenda-cores"><span class="lg-nucleo">núcleo (framework)</span><span class="lg-app">aplicação</span><span class="lg-gancho">gancho: o ponto em que o núcleo chama a aplicação</span></div>
+</section>
+
+<!-- ============================================================ PARTE I -->
+<h2 class="parte">Parte I · Fundamentos</h2>
+
+<h2 id="s1">1. O que é um framework</h2>
+
+<p>O projeto da disciplina pede um <em>framework</em> e três aplicações feitas sobre ele. Antes de olhar o código, vale fixar o que essa palavra quer dizer, porque é ela que explica quase todas as decisões das próximas seções.</p>
+
+<h3 id="s1-1">1.1 Biblioteca × framework: quem manda no fluxo</h3>
+
+<p>Uma <strong>biblioteca</strong> é um conjunto de funções que o seu código chama quando precisa. Quem decide a ordem das coisas é você: você chama <code>LocalDate.now()</code>, depois um método de formatação, depois grava o resultado. A biblioteca só responde.</p>
+<p>Um <strong>framework</strong> inverte essa relação. Ele já traz o fluxo pronto (o que acontece primeiro, o que é conferido, quando se grava) e deixa lugares marcados onde o seu código entra. Quem chama é o framework: ele executa o fluxo e, nos pontos combinados, chama o código da aplicação. Esse movimento tem nome, <strong>inversão de controle</strong>, e um apelido: o <em>princípio de Hollywood</em> («não nos ligue, nós ligamos para você»).</p>
+
+<figure class="figura">
+<svg viewBox="0 0 720 230" role="img" aria-label="Biblioteca: o seu código chama a biblioteca. Framework: o núcleo chama os ganchos da aplicação.">
+  <text x="180" y="22" text-anchor="middle" class="tit">Biblioteca</text>
+  <rect x="80" y="38" width="200" height="56" rx="8" fill="#fbeedf" stroke="#b3611a" stroke-width="1.5"/>
+  <text x="180" y="62" text-anchor="middle" class="tit">Seu código</text>
+  <text x="180" y="82" text-anchor="middle" class="peq">decide o fluxo</text>
+  <line x1="180" y1="96" x2="180" y2="150" stroke="#4a5059" stroke-width="1.6" marker-end="url(#seta)"/>
+  <text x="192" y="128" class="peq">chama quando precisa</text>
+  <rect x="80" y="154" width="200" height="56" rx="8" fill="#f1efe9" stroke="#8b8f96" stroke-width="1.5"/>
+  <text x="180" y="178" text-anchor="middle" class="tit">Biblioteca</text>
+  <text x="180" y="198" text-anchor="middle" class="peq">faz uma tarefa e devolve</text>
+
+  <line x1="360" y1="20" x2="360" y2="215" stroke="#dcd8cf" stroke-dasharray="4 4"/>
+
+  <text x="540" y="22" text-anchor="middle" class="tit">Framework</text>
+  <rect x="440" y="38" width="200" height="56" rx="8" fill="#e6eef9" stroke="#2b5d9e" stroke-width="1.5"/>
+  <text x="540" y="62" text-anchor="middle" class="tit">Núcleo</text>
+  <text x="540" y="82" text-anchor="middle" class="peq">decide o fluxo</text>
+  <line x1="540" y1="96" x2="540" y2="150" stroke="#7a3e9d" stroke-width="1.6" marker-end="url(#seta-g)"/>
+  <text x="552" y="128" class="peq">chama os ganchos</text>
+  <rect x="440" y="154" width="200" height="56" rx="8" fill="#fbeedf" stroke="#b3611a" stroke-width="1.5"/>
+  <text x="540" y="178" text-anchor="middle" class="tit">Sua aplicação</text>
+  <text x="540" y="198" text-anchor="middle" class="peq">preenche os ganchos</text>
+</svg>
+<figcaption>A diferença está na direção da chamada. Com uma biblioteca, o seu código chama. Com um framework, o núcleo chama o código da aplicação nos pontos combinados.</figcaption>
+</figure>
+
+<h3 id="s1-2">1.2 Pontos fixos e pontos variáveis</h3>
+<p>A literatura sobre frameworks separa o código em duas partes:</p>
+<ul>
+  <li><strong>Pontos fixos</strong> (<em>frozen spots</em>): o que é igual em todas as aplicações. Aqui: usuários e login, grupos com participantes, convites, encontros, anotações com tags e imagens, a regra de quem pode fazer o quê, a recorrência e o mecanismo do assistente de IA.</li>
+  <li><strong>Pontos variáveis</strong> (<em>hot spots</em>): o que cada aplicação define do seu jeito. Aqui são três: <strong>os tipos</strong> de grupo, encontro e evento (com seus campos e ganchos), <strong>as recomendações</strong> e <strong>o assistente de IA</strong> (a persona e o recorte do material).</li>
+</ul>
+<p>O trabalho de projeto de um framework é escolher bem essa fronteira e decidir <em>como</em> a aplicação se encaixa nos pontos variáveis. As mudanças de 30/11 são, no fundo, uma troca dessa segunda decisão: o encaixe deixou de ser por composição (objetos entregues ao núcleo) e passou a ser por herança (subclasses de classes do núcleo).</p>
+
+<div class="caixa conceito"><span class="tipo">Conceito · Herança e composição</span>
+<p><strong>Herança</strong>: uma classe estende outra (<code>class Disciplina extends Grupo</code>) e herda os campos e métodos dela; pode <em>sobrescrever</em> (<code>@Override</code>) os métodos que a classe-mãe deixa abertos. <strong>Composição</strong>: uma classe recebe outro objeto e o usa (<code>new AssistenteServiceImpl(..., comportamento)</code>). As duas servem para encaixar código variável num fluxo fixo. A herança é mais direta: o ponto de encaixe é um método da própria classe. A composição é mais flexível: dá para trocar o objeto, mas exige uma interface e alguém que entregue o objeto ao núcleo.</p></div>
+
+<h3 id="s1-3">1.3 O projeto em uma página</h3>
+<p>Hoje o back-end tem quatro módulos Maven: o núcleo e três aplicações. Cada aplicação é um programa Spring Boot independente, com banco e porta próprios, e carrega dentro de si uma cópia do núcleo.</p>
+
+<figure class="figura">
+<svg viewBox="0 0 720 330" role="img" aria-label="Três aplicações no alto, cada uma com suas subclasses, dependendo do núcleo embaixo, que tem as classes-base dos pontos variáveis.">
+  <!-- aplicações -->
+  <g>
+    <rect x="10" y="10" width="220" height="140" rx="10" fill="#fbeedf" stroke="#b3611a" stroke-width="1.5"/>
+    <text x="120" y="34" text-anchor="middle" class="tit">allgenda</text>
+    <text x="120" y="52" text-anchor="middle" class="peq">agenda acadêmica · porta 8080</text>
+    <text x="24" y="78" class="mono">Disciplina · Aula</text>
+    <text x="24" y="96" class="mono">Avaliacao</text>
+    <text x="24" y="114" class="mono">RecomendadorAllGenda</text>
+    <text x="24" y="132" class="mono">AssistenteTutor</text>
+  </g>
+  <g>
+    <rect x="250" y="10" width="220" height="140" rx="10" fill="#fbeedf" stroke="#b3611a" stroke-width="1.5"/>
+    <text x="360" y="34" text-anchor="middle" class="tit">rpgenda</text>
+    <text x="360" y="52" text-anchor="middle" class="peq">mesa de RPG · porta 8081</text>
+    <text x="264" y="78" class="mono">Campanha · Sessao</text>
+    <text x="264" y="96" class="mono">SessaoEspecial</text>
+    <text x="264" y="114" class="mono">RecomendadorMesaRpg</text>
+    <text x="264" y="132" class="mono">AssistenteCronista</text>
+  </g>
+  <g>
+    <rect x="490" y="10" width="220" height="140" rx="10" fill="#fbeedf" stroke="#b3611a" stroke-width="1.5"/>
+    <text x="600" y="34" text-anchor="middle" class="tit">tatamebook</text>
+    <text x="600" y="52" text-anchor="middle" class="peq">artes marciais · porta 8082</text>
+    <text x="504" y="78" class="mono">Turma · Treino</text>
+    <text x="504" y="96" class="mono">EventoTatame</text>
+    <text x="504" y="114" class="mono">RecomendadorTatameBook</text>
+    <text x="504" y="132" class="mono">AssistenteParceiroDeTreino</text>
+  </g>
+  <!-- setas -->
+  <line x1="120" y1="152" x2="200" y2="206" stroke="#4a5059" stroke-width="1.5" marker-end="url(#seta)"/>
+  <line x1="360" y1="152" x2="360" y2="206" stroke="#4a5059" stroke-width="1.5" marker-end="url(#seta)"/>
+  <line x1="600" y1="152" x2="520" y2="206" stroke="#4a5059" stroke-width="1.5" marker-end="url(#seta)"/>
+  <text x="372" y="184" class="peq">estende / depende de</text>
+  <!-- núcleo -->
+  <rect x="10" y="210" width="700" height="110" rx="10" fill="#e6eef9" stroke="#2b5d9e" stroke-width="1.5"/>
+  <text x="360" y="234" text-anchor="middle" class="tit">framework (núcleo)</text>
+  <text x="26" y="262" class="peq">Pontos variáveis (classes-base):</text>
+  <rect x="26" y="272" width="200" height="34" rx="6" fill="#f1e7f7" stroke="#7a3e9d" stroke-dasharray="4 3"/>
+  <text x="126" y="294" text-anchor="middle" class="mono">Grupo · Encontro · Evento</text>
+  <rect x="240" y="272" width="140" height="34" rx="6" fill="#f1e7f7" stroke="#7a3e9d" stroke-dasharray="4 3"/>
+  <text x="310" y="294" text-anchor="middle" class="mono">Recomendador</text>
+  <rect x="394" y="272" width="140" height="34" rx="6" fill="#f1e7f7" stroke="#7a3e9d" stroke-dasharray="4 3"/>
+  <text x="464" y="294" text-anchor="middle" class="mono">AssistenteBase</text>
+  <text x="548" y="262" class="peq">Pontos fixos:</text>
+  <text x="548" y="280" class="peq">login, participantes,</text>
+  <text x="548" y="296" class="peq">convites, anotações, tags,</text>
+  <text x="548" y="312" class="peq">imagens, recorrência, acesso</text>
+</svg>
+<figcaption>A arquitetura depois de 17/12. As aplicações só acrescentam subclasses e rotas próprias. O núcleo não conhece nenhuma delas.</figcaption>
+</figure>
+
+<p>Os nomes que cada aplicação dá às peças genéricas:</p>
+<div class="tabela-rolavel">
+<table>
+<tr><th>Núcleo</th><th>AllGenda</th><th>RPGenda</th><th>TatameBook</th></tr>
+<tr><td>Grupo</td><td>Disciplina</td><td>Campanha</td><td>Turma</td></tr>
+<tr><td>Encontro</td><td>Aula</td><td>Sessão</td><td>Treino</td></tr>
+<tr><td>Evento</td><td>Avaliação (prova, entrega)</td><td>Sessão especial</td><td>EventoTatame (exame, campeonato…)</td></tr>
+<tr><td>Dono / membro</td><td>dono / colega</td><td>mestre / jogador</td><td>professor / aluno</td></tr>
+</table>
+</div>
+
+<div class="caixa explicar"><span class="tipo">Para explicar</span>
+<p>«O núcleo é a parte que não muda: grupos, participantes, encontros, anotações e o fluxo do assistente e das recomendações. Cada aplicação é um módulo que estende as classes-base do núcleo e sobrescreve só os ganchos. A prova de que a fronteira está boa é que o RPGenda e o TatameBook foram feitos sem mudar uma linha do núcleo.»</p></div>
+
+<h2 id="s2">2. O mínimo de Spring e JPA para ler o código</h2>
+
+<p>O código usa poucas peças do Spring, mas usa todas o tempo inteiro. Esta seção apresenta só o necessário para acompanhar as listagens.</p>
+
+<h3 id="s2-1">2.1 As camadas de um pedido</h3>
+<p>Um pedido HTTP atravessa sempre as mesmas camadas, cada uma com uma responsabilidade:</p>
+
+<figure class="figura">
+<svg viewBox="0 0 720 210" role="img" aria-label="Fluxo de um pedido: cliente, controller, service, repository, banco; e a volta pelo mapper.">
+  <rect x="6" y="40" width="104" height="54" rx="8" fill="#f1efe9" stroke="#8b8f96" stroke-width="1.5"/>
+  <text x="58" y="64" text-anchor="middle" class="tit">Cliente</text>
+  <text x="58" y="82" text-anchor="middle" class="peq">o front</text>
+
+  <rect x="146" y="40" width="124" height="54" rx="8" fill="#fbeedf" stroke="#b3611a" stroke-width="1.5"/>
+  <text x="208" y="64" text-anchor="middle" class="tit">Controller</text>
+  <text x="208" y="82" text-anchor="middle" class="peq">rota e JSON</text>
+
+  <rect x="306" y="40" width="124" height="54" rx="8" fill="#e6eef9" stroke="#2b5d9e" stroke-width="1.5"/>
+  <text x="368" y="64" text-anchor="middle" class="tit">Service</text>
+  <text x="368" y="82" text-anchor="middle" class="peq">regras e acesso</text>
+
+  <rect x="466" y="40" width="124" height="54" rx="8" fill="#e6eef9" stroke="#2b5d9e" stroke-width="1.5"/>
+  <text x="528" y="64" text-anchor="middle" class="tit">Repository</text>
+  <text x="528" y="82" text-anchor="middle" class="peq">consultas</text>
+
+  <rect x="626" y="40" width="88" height="54" rx="8" fill="#f1efe9" stroke="#8b8f96" stroke-width="1.5"/>
+  <text x="670" y="64" text-anchor="middle" class="tit">Banco</text>
+  <text x="670" y="82" text-anchor="middle" class="peq">PostgreSQL</text>
+
+  <line x1="112" y1="56" x2="144" y2="56" stroke="#4a5059" stroke-width="1.5" marker-end="url(#seta)"/>
+  <line x1="272" y1="56" x2="304" y2="56" stroke="#4a5059" stroke-width="1.5" marker-end="url(#seta)"/>
+  <line x1="432" y1="56" x2="464" y2="56" stroke="#4a5059" stroke-width="1.5" marker-end="url(#seta)"/>
+  <line x1="592" y1="56" x2="624" y2="56" stroke="#4a5059" stroke-width="1.5" marker-end="url(#seta)"/>
+  <line x1="144" y1="80" x2="112" y2="80" stroke="#4a5059" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#seta)"/>
+  <line x1="304" y1="80" x2="272" y2="80" stroke="#4a5059" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#seta)"/>
+  <line x1="464" y1="80" x2="432" y2="80" stroke="#4a5059" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#seta)"/>
+  <line x1="624" y1="80" x2="592" y2="80" stroke="#4a5059" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#seta)"/>
+
+  <text x="58" y="126" text-anchor="middle" class="peq">JSON</text>
+  <text x="208" y="126" text-anchor="middle" class="peq">JSON → DTO → entidade</text>
+  <text x="208" y="142" text-anchor="middle" class="peq">entidade → mapper → DTO</text>
+  <text x="368" y="126" text-anchor="middle" class="peq">403 · 404 · 400</text>
+  <text x="368" y="142" text-anchor="middle" class="peq">@Transactional</text>
+  <text x="528" y="126" text-anchor="middle" class="peq">SQL gerado pelo</text>
+  <text x="528" y="142" text-anchor="middle" class="peq">Spring Data JPA</text>
+  <text x="670" y="126" text-anchor="middle" class="peq">tabelas</text>
+
+  <text x="10" y="186" class="peq">Seta cheia: ida do pedido. Tracejada: volta da resposta.</text>
+  <text x="10" y="202" class="peq">Nas rotas próprias (disciplinas, turmas…) o controller é da aplicação; service e repository são sempre do núcleo.</text>
+</svg>
+<figcaption>O caminho de um pedido. A cor de cada caixa diz onde a camada mora depois das mudanças: o controller da rota própria é da aplicação, o resto é do núcleo.</figcaption>
+</figure>
+
+<ul>
+  <li><strong>Controller</strong> (<code>@RestController</code>): recebe o pedido HTTP numa rota (<code>@PostMapping</code>, <code>@GetMapping</code>, <code>@PatchMapping</code>…), converte o JSON num objeto Java e devolve a resposta.</li>
+  <li><strong>DTO</strong> (<em>Data Transfer Object</em>): um <code>record</code> com o formato do JSON. Ele existe para que o formato da API não seja a própria entidade do banco.</li>
+  <li><strong>Mapper</strong>: converte a entidade no DTO de resposta.</li>
+  <li><strong>Service</strong> (<code>@Service</code>): as regras do negócio, como «quem pode fazer isto?», «o nome é obrigatório» e «apague também as imagens». É aqui que ficam os códigos de erro 400, 403 e 404, por meio de exceções.</li>
+  <li><strong>Repository</strong>: uma interface que estende <code>JpaRepository</code>. O Spring Data gera a implementação e o SQL a partir do nome do método (<code>findByGrupoId</code>, <code>existsById</code>).</li>
+  <li><strong>Model / entidade</strong> (<code>@Entity</code>): a classe que vira tabela.</li>
+</ul>
+
+<div class="caixa conceito"><span class="tipo">Conceito · Exceção que vira código HTTP</span>
+<p>O núcleo tem exceções próprias, como <code>RequisicaoInvalidaException</code>, <code>AcessoNegadoException</code> e <code>GrupoNaoEncontradoException</code>, e um <code>GlobalExceptionHandler</code> (<code>@RestControllerAdvice</code>) que converte cada uma no código HTTP certo (400, 403, 404) com uma mensagem. Por isso o código pode simplesmente <em>lançar</em> a exceção no meio de uma regra: o handler cuida da resposta.</p></div>
+
+<h3 id="s2-2">2.2 Beans e injeção de dependência</h3>
+<p>Quando a aplicação sobe, o Spring <strong>varre os pacotes</strong> procurando classes anotadas com <code>@Component</code>, <code>@Service</code>, <code>@RestController</code> ou <code>@Configuration</code>. Cria um objeto de cada uma, chamado <strong>bean</strong>, e guarda todos num «contêiner». Se o construtor de uma classe pede outro objeto, o Spring procura no contêiner um bean daquele <em>tipo</em> e o entrega. Isso é <strong>injeção de dependência</strong>, e no projeto ela é sempre feita pelo construtor:</p>
+
+<figure class="listagem">
+<figcaption><code>allgenda/…/aplicacao/allgenda/controller/RecomendacaoController.java</code> · linha 17</figcaption>
+<pre><code data-lang="java" data-mark="3,5">public class RecomendacaoController {
+
+    private final Recomendador recomendador;
+
+    public RecomendacaoController(Recomendador recomendador) {
+        this.recomendador = recomendador;
+    }</code></pre>
+</figure>
+
+<p>O construtor pede um <code>Recomendador</code>, que é uma classe <em>abstrata</em> do núcleo. O Spring procura entre os beans algum que <em>seja</em> um <code>Recomendador</code> e encontra o <code>RecomendadorAllGenda</code>, que é <code>@Service</code> e estende <code>Recomendador</code>. Assim o núcleo e os controllers trabalham com o tipo genérico, e a subclasse concreta chega sozinha. Esse mecanismo é o que substituiu as fábricas e o registro de tipos da versão anterior (<a href="#s4">seção 4</a>).</p>
+
+<div class="caixa atencao"><span class="tipo">Atenção</span>
+<p>A injeção por tipo exige que haja <strong>exatamente um</strong> bean daquele tipo. Se houvesse dois <code>Recomendador</code> no mesmo programa, a aplicação nem subiria (<code>NoUniqueBeanDefinitionException</code>). Isso nunca acontece aqui porque cada aplicação é um módulo separado: o programa do AllGenda só tem as classes do núcleo e as do AllGenda (<a href="#s14-2">seção 14.2</a>).</p></div>
+
+<h3 id="s2-3">2.3 Entidades JPA e herança JOINED</h3>
+<p>JPA é a especificação Java para mapear objetos em tabelas, e o Hibernate é a implementação que o Spring usa. Uma classe com <code>@Entity</code> vira uma tabela; cada campo vira uma coluna (<code>@Column</code>); relações entre objetos viram chaves estrangeiras (<code>@ManyToOne</code>, <code>@OneToMany</code>).</p>
+<p>O ponto delicado é a <strong>herança</strong>: uma tabela relacional não tem «subclasse». A anotação <code>@Inheritance(strategy = InheritanceType.JOINED)</code>, que está em <code>Grupo</code>, <code>Encontro</code> e <code>Evento</code>, escolhe uma estratégia: <strong>uma tabela para a classe-mãe e uma tabela para cada subclasse</strong>, ligadas pelo mesmo <code>id</code>. Ao ler uma <code>Disciplina</code>, o Hibernate faz um <code>JOIN</code> entre as duas tabelas.</p>
+
+<figure class="figura">
+<svg viewBox="0 0 720 262" role="img" aria-label="Um objeto Disciplina é gravado em duas tabelas: grupos com os campos comuns e disciplinas com os campos próprios, ligadas pelo mesmo id.">
+  <rect x="10" y="40" width="220" height="170" rx="10" fill="#fbeedf" stroke="#b3611a" stroke-width="1.5"/>
+  <text x="120" y="64" text-anchor="middle" class="tit">objeto Disciplina</text>
+  <line x1="10" y1="74" x2="230" y2="74" stroke="#b3611a"/>
+  <text x="24" y="96" class="mono" fill="#2b5d9e">id = 7f3a…</text>
+  <text x="24" y="116" class="mono" fill="#2b5d9e">nome = "Projeto…"</text>
+  <text x="24" y="136" class="mono" fill="#2b5d9e">descricao = null</text>
+  <text x="24" y="160" class="mono" fill="#b3611a">codigo = "DIM0138"</text>
+  <text x="24" y="180" class="mono" fill="#b3611a">professor = "…"</text>
+  <text x="24" y="200" class="mono" fill="#b3611a">semestre = "2026.2"</text>
+
+  <rect x="400" y="20" width="300" height="96" rx="8" fill="#e6eef9" stroke="#2b5d9e" stroke-width="1.5"/>
+  <text x="414" y="42" class="tit">tabela grupos</text>
+  <text x="414" y="62" class="peq">(classe Grupo, no núcleo)</text>
+  <text x="414" y="86" class="mono">id | nome | descricao</text>
+  <text x="414" y="106" class="mono">7f3a… | Projeto… | null</text>
+
+  <rect x="400" y="134" width="300" height="96" rx="8" fill="#fbeedf" stroke="#b3611a" stroke-width="1.5"/>
+  <text x="414" y="156" class="tit">tabela disciplinas</text>
+  <text x="414" y="176" class="peq">(classe Disciplina, na aplicação)</text>
+  <text x="414" y="200" class="mono">id | codigo | professor | semestre</text>
+  <text x="414" y="220" class="mono">7f3a… | DIM0138 | … | 2026.2</text>
+
+  <path d="M232,116 C300,116 320,68 396,68" fill="none" stroke="#2b5d9e" stroke-width="1.6" marker-end="url(#seta-n)"/>
+  <path d="M232,180 C300,180 320,184 396,184" fill="none" stroke="#b3611a" stroke-width="1.6" marker-end="url(#seta-a)"/>
+  <text x="400" y="254" class="peq">mesmo id nas duas tabelas: o Hibernate junta com JOIN</text>
+</svg>
+<figcaption>Herança <code>JOINED</code>: os campos herdados de <code>Grupo</code> ficam em <code>grupos</code>, e os campos que só a <code>Disciplina</code> tem ficam em <code>disciplinas</code>. Com <code>Turma</code> e <code>Campanha</code> é igual, cada uma no banco da sua aplicação.</figcaption>
+</figure>
+
+<p>É por causa dessa estratégia que a aplicação pode acrescentar campos sem tocar no núcleo: a tabela <code>grupos</code> nunca muda, e cada subclasse traz a sua. Com <code>spring.jpa.hibernate.ddl-auto=update</code>, o Hibernate cria as tabelas novas ao subir.</p>
+
+<h3 id="s2-4">2.4 Transação, contexto de persistência e flush</h3>
+<p>Três ideias do JPA explicam alguns detalhes estranhos do código (<a href="#s8">seção 8</a> e <a href="#s9">seção 9</a>):</p>
+<ul>
+  <li><strong>Transação</strong> (<code>@Transactional</code>): um bloco de trabalho no banco que é confirmado inteiro ou desfeito inteiro. <code>readOnly = true</code> avisa que o método só lê.</li>
+  <li><strong>Contexto de persistência</strong>: o Hibernate guarda os objetos que carregou e <em>acompanha as mudanças</em> neles. Se você altera um campo de uma entidade carregada, o Hibernate percebe sozinho, sem precisar chamar <code>save</code> (é o <em>dirty checking</em>). No Spring Boot, esse contexto fica aberto durante o pedido HTTP inteiro, porque a opção <code>spring.jpa.open-in-view</code> vale <code>true</code> por padrão e o projeto não a muda.</li>
+  <li><strong>Flush</strong>: o momento em que o Hibernate envia ao banco as mudanças pendentes. Acontece no fim da transação e também <em>antes de uma consulta</em>, para que a consulta enxergue os dados atualizados.</li>
+</ul>
+
+<h2 id="s3">3. Linha do tempo das mudanças</h2>
+<p>As mudanças chegaram em quatro levas, cada uma num merge para a <code>main</code>:</p>
+
+<figure class="figura">
+<svg viewBox="0 0 720 200" role="img" aria-label="Linha do tempo: 30/11 refatoração v2; 01/12 controllers genéricos no núcleo; 13/12 módulos Maven, lembrete por pessoa e RPGenda; 16 e 17/12 TatameBook.">
+  <line x1="30" y1="60" x2="700" y2="60" stroke="#8b8f96" stroke-width="2"/>
+  <g>
+    <circle cx="90" cy="60" r="9" fill="#2b5d9e"/>
+    <text x="90" y="36" text-anchor="middle" class="tit">30/11</text>
+    <text x="90" y="92" text-anchor="middle">Refatoração v2</text>
+    <text x="90" y="110" text-anchor="middle" class="peq">herança no lugar de</text>
+    <text x="90" y="125" text-anchor="middle" class="peq">fábricas e política;</text>
+    <text x="90" y="140" text-anchor="middle" class="peq">Recomendador;</text>
+    <text x="90" y="155" text-anchor="middle" class="peq">AssistenteBase</text>
+  </g>
+  <g>
+    <circle cx="260" cy="60" r="9" fill="#2b5d9e"/>
+    <text x="260" y="36" text-anchor="middle" class="tit">01/12</text>
+    <text x="260" y="92" text-anchor="middle">Vocabulário neutro</text>
+    <text x="260" y="110" text-anchor="middle" class="peq">controllers genéricos</text>
+    <text x="260" y="125" text-anchor="middle" class="peq">vão para o núcleo;</text>
+    <text x="260" y="140" text-anchor="middle" class="peq">rotas /api/grupos/…</text>
+  </g>
+  <g>
+    <circle cx="445" cy="60" r="9" fill="#b3611a"/>
+    <text x="445" y="36" text-anchor="middle" class="tit">13/12</text>
+    <text x="445" y="92" text-anchor="middle">Módulos e RPGenda</text>
+    <text x="445" y="110" text-anchor="middle" class="peq">lembrete por pessoa;</text>
+    <text x="445" y="125" text-anchor="middle" class="peq">núcleo vira módulo Maven;</text>
+    <text x="445" y="140" text-anchor="middle" class="peq">2ª aplicação</text>
+  </g>
+  <g>
+    <circle cx="630" cy="60" r="9" fill="#b3611a"/>
+    <text x="630" y="36" text-anchor="middle" class="tit">16–17/12</text>
+    <text x="630" y="92" text-anchor="middle">TatameBook</text>
+    <text x="630" y="110" text-anchor="middle" class="peq">3ª aplicação</text>
+    <text x="630" y="125" text-anchor="middle" class="peq">(PR #81)</text>
+  </g>
+  <text x="30" y="188" class="peq">Azul: levas que mudam o desenho do núcleo. Laranja: levas que trazem uma aplicação nova.</text>
+</svg>
+<figcaption>As quatro levas. As duas primeiras mudam o desenho do núcleo. A terceira faz o último ajuste no núcleo (o lembrete por pessoa), separa-o num módulo e traz o RPGenda. A quarta usa o núcleo sem alterá-lo.</figcaption>
+</figure>
+
+<div class="tabela-rolavel">
+<table>
+<tr><th>Data</th><th>Merge</th><th>O que entrou</th></tr>
+<tr><td>30/11</td><td><code>9c19a60</code> «Refatoracao framework v2»</td><td>Acesso DONO/MEMBRO; só o dono cria encontros e eventos; services recebem a entidade pronta; ganchos <code>rotulo()</code>, <code>resumo()</code>, <code>validarAplicacao()</code>; edição em dois passos; campos novos de Disciplina, Aula e Avaliacao; <code>Recorrencia.ocorreEm</code>; <code>Recomendador</code> e <code>RecomendadorAllGenda</code>; <code>AssistenteBase</code> e <code>AssistenteTutor</code>; correção do proxy do Hibernate.</td></tr>
+<tr><td>01/12</td><td><code>652729b</code></td><td>Controllers de anotação, tag, imagens, participantes, convites e recorrência vão para o núcleo, com rotas e JSON neutros.</td></tr>
+<tr><td>13/12</td><td><code>bc69120</code> e <code>58ca9e9</code></td><td>Recomendações sabem quem pergunta (lembrete de anotar por pessoa); Maven multimódulo (<code>framework</code> + <code>allgenda</code>); RPGenda completo.</td></tr>
+<tr><td>16–17/12</td><td><code>e6edb32</code> (PR #81)</td><td>TatameBook completo.</td></tr>
+</table>
+</div>
+
+<!-- ============================================================ PARTE II -->
+<h2 class="parte">Parte II · A refatoração v2 (30/11): pontos variáveis por herança</h2>
+
+<h2 id="s4">4. O que havia antes e por que mudou</h2>
+
+<p>Até 16/11, a aplicação se apresentava ao núcleo por meio de <strong>uma única classe</strong>, a <code>DefinicaoAllGenda</code>, que implementava a interface <code>DefinicaoDaAplicacao</code> do núcleo e entregava três coisas: as <em>fábricas</em> dos tipos, a <em>política de acesso</em> e o <em>comportamento do assistente</em>. Uma classe de configuração do núcleo (<code>ConfiguracaoDaAplicacao</code>) procurava essa definição na subida e transformava cada parte num bean.</p>
+
+<figure class="listagem">
+<figcaption>Versão antiga, removida em 30/11 · <code>allgenda/…/aplicacao/allgenda/DefinicaoAllGenda.java</code></figcaption>
+<pre><code data-lang="java" data-mark="5-9,12-13,17-18">@Component
+public class DefinicaoAllGenda implements DefinicaoDaAplicacao {
+    // ponto variável 1: os tipos do AllGenda
+    @Override
+    public void registrarTipos(RegistroDeTipos registro) {
+        registro.registrar(new FabricaDeDisciplina());
+        registro.registrar(new FabricaDeAula());
+        registro.registrar(new FabricaDeAvaliacao());
+    }
+    // ponto variável 2: DONO e MEMBRO
+    @Override
+    public PoliticaDeAcesso politicaDeAcesso() {
+        return PoliticaAllGenda.criar();
+    }
+    // ponto variável 3: o tutor de estudos
+    @Override
+    public ComportamentoDoAssistente comportamentoDoAssistente() {
+        return new AssistenteTutor();
+    }
+}</code></pre>
+</figure>
+
+<p>Para criar uma disciplina, o controller chamava <code>service.criar("DISCIPLINA", dados)</code>; o núcleo procurava no <code>RegistroDeTipos</code> a fábrica registrada com o nome <code>"DISCIPLINA"</code> e pedia a ela o objeto. Era o padrão <strong>Factory com registro</strong>. O acesso era uma matriz «papel → ações permitidas», montada pela aplicação. O assistente recebia um objeto <code>ComportamentoDoAssistente</code> e chamava seus métodos.</p>
+
+<p>Dois pedidos do professor da disciplina motivaram a troca, e as mensagens dos commits os registram:</p>
+<ol>
+  <li><strong>A política de acesso não é um ponto variável do domínio.</strong> Ninguém precisava, de fato, de papéis diferentes em cada aplicação: todas têm um dono e membros. Uma matriz configurável de ações era flexibilidade sem necessidade real.</li>
+  <li><strong>Os pontos variáveis devem ser por herança, sem o padrão Factory.</strong> As fábricas eram uma camada de indireção (nome do tipo → fábrica → objeto) que só existia para o núcleo não fazer <code>new Disciplina()</code>.</li>
+</ol>
+
+<figure class="figura">
+<div class="lado-a-lado">
+  <div class="antes">
+    <h4>Antes (até 16/11): composição</h4>
+    <ul>
+      <li><code>DefinicaoAllGenda</code> entrega tudo ao núcleo</li>
+      <li><code>RegistroDeTipos</code>: mapa <code>"DISCIPLINA"</code> → <code>FabricaDeDisciplina</code></li>
+      <li><code>FabricaDeGrupo</code>, <code>FabricaDeEncontro</code>, <code>FabricaDeEvento</code>, <code>DadosDo*</code></li>
+      <li><code>PoliticaDeAcesso</code>: papéis livres (<code>Papel</code>), matriz papel → <code>Acao</code></li>
+      <li><code>ComportamentoDoAssistente</code>: objeto que o <code>AssistenteServiceImpl</code> recebe</li>
+      <li><code>ConfiguracaoDaAplicacao</code> liga tudo na subida</li>
+    </ul>
+  </div>
+  <div class="depois">
+    <h4>Depois (30/11): herança</h4>
+    <ul>
+      <li><code>Disciplina extends Grupo</code>, com os ganchos <code>rotulo()</code> e <code>validarAplicacao()</code></li>
+      <li>O controller da aplicação faz <code>new Disciplina()</code> e entrega ao núcleo</li>
+      <li><code>RecomendadorAllGenda extends Recomendador</code> (novo ponto variável)</li>
+      <li><code>AssistenteTutor extends AssistenteBase</code></li>
+      <li>Acesso fixo: <code>PapelParticipacao { DONO, MEMBRO }</code></li>
+      <li>Ligação feita pelo próprio Spring (injeção por tipo)</li>
+    </ul>
+  </div>
+</div>
+<figcaption>O que saiu e o que entrou. Saíram 22 arquivos ligados ao desenho antigo: o pacote <code>extensao/</code> inteiro (definição, fábricas, registro e <code>DadosDo*</code>), <code>Acao</code>, <code>Papel</code>, <code>PapelConverter</code>, <code>PoliticaDeAcesso</code> e <code>PoliticaDeAcessoDeclarativa</code>, <code>ComportamentoDoAssistente</code>, <code>ConfiguracaoDaAplicacao</code>, <code>AtualizacaoDeEncontro</code> e, no AllGenda, <code>DefinicaoAllGenda</code>, <code>PoliticaAllGenda</code>, <code>PapelAllGenda</code> e as três <code>FabricaDe*</code>.</figcaption>
+</figure>
+
+<div class="caixa porque"><span class="tipo">Por que assim</span>
+<p>O ganho foi de <strong>simplicidade</strong>. Antes, para entender como uma disciplina era criada, era preciso seguir cinco arquivos (controller → service → registro → fábrica → dados). Agora o controller cria a disciplina e o núcleo a valida e grava. O preço é o acoplamento típico da herança: a subclasse depende da classe-mãe. Como o fluxo do núcleo é fixo por definição, esse preço é aceitável.</p></div>
+
+<h2 id="s5">5. Acesso: de uma política configurável a duas regras fixas</h2>
+
+<p>Esta é a mudança mais simples de entender. A classe <code>AcessoAoGrupo</code> responde à pergunta «a pessoa logada pode fazer isto neste grupo?». Antes, ela consultava a política da aplicação para cada <code>Acao</code>; agora ela tem duas regras fixas.</p>
+
+<figure class="figura">
+<div class="lado-a-lado">
+  <div class="antes">
+    <h4>Antes</h4>
+    <pre style="border:0;background:none;padding:0"><code data-lang="java">acesso.exigir(Acao.CRIAR_EVENTO, grupoId, msg);
+// ...
+if (!politica.permite(participacao.getPapel(), acao))
+    throw new AcessoNegadoException(mensagem);</code></pre>
+  </div>
+  <div class="depois">
+    <h4>Depois</h4>
+    <pre style="border:0;background:none;padding:0"><code data-lang="java">acesso.exigirDono(grupoId, msg);
+// ...
+if (participacao.getPapel() != PapelParticipacao.DONO)
+    throw new AcessoNegadoException(mensagem);</code></pre>
+  </div>
+</div>
+<figcaption>A pergunta «a política permite esta ação a este papel?» virou «a pessoa é dona?».</figcaption>
+</figure>
+
+<figure class="listagem">
+<figcaption><code>framework/…/framework/acesso/AcessoAoGrupo.java</code> · linha 35</figcaption>
+<pre><code data-lang="java" data-mark="2-4,9-14,19-23">// sem participação, pendente ou recusada: sem acesso (403)
+public void exigirParticipanteAceito(UUID grupoId, String mensagem) {
+    participacaoAceita(grupoId, mensagem);
+}
+
+// ...
+
+// precisa ser participante aceito e ter o papel de dono (403)
+public void exigirDono(UUID grupoId, String mensagem) {
+    Participacao participacao = participacaoAceita(grupoId, mensagem);
+    if (participacao.getPapel() != PapelParticipacao.DONO) {
+        throw new AcessoNegadoException(mensagem);
+    }
+}
+
+// Sem lançar erro: a pessoa logada é dona do grupo (participação aceita com o papel de dono)?
+public boolean ehDono(UUID grupoId) { /* ... */ }
+
+private Participacao participacaoAceita(UUID grupoId, String mensagem) {
+    return participacaoRepository.findByUsuarioIdAndGrupoId(usuarioAutenticado.id(), grupoId)
+            .filter(participacao -> participacao.getStatus() == StatusParticipacao.ACEITO)
+            .orElseThrow(() -> new AcessoNegadoException(mensagem));
+}</code></pre>
+</figure>
+
+<p>Três detalhes merecem ser apontados numa explicação:</p>
+<ul>
+  <li><strong><code>Optional</code> em cadeia</strong>: <code>findByUsuarioIdAndGrupoId</code> devolve um <code>Optional&lt;Participacao&gt;</code>, uma caixa que pode estar vazia. <code>.filter(...)</code> esvazia a caixa se a participação não estiver aceita; <code>.orElseThrow(...)</code> lança o 403 se a caixa estiver vazia. Sem participação, com convite pendente ou recusado: o resultado é o mesmo 403.</li>
+  <li><strong>A mensagem é de quem chama</strong>: cada service passa a sua («Você não tem permissão para criar encontros neste grupo.»), para que o 403 diga o que a pessoa tentou fazer.</li>
+  <li><strong><code>ehDono</code> não lança erro</strong>: foi criado para as recomendações, que só precisam <em>saber</em> se a pessoa é dona, para mostrar ou não a sugestão «crie a aula».</li>
+</ul>
+
+<p>O papel voltou a ser um <code>enum</code> simples, gravado como texto (<code>@Enumerated(EnumType.STRING)</code>). Os valores na coluna continuaram <code>DONO</code> e <code>MEMBRO</code>, então os dados antigos não precisaram de migração.</p>
+
+<figure class="listagem">
+<figcaption><code>framework/…/framework/model/PapelParticipacao.java</code></figcaption>
+<pre><code data-lang="java">// Papel de uma pessoa num grupo. Quem cria o grupo é o DONO; quem entra por convite é MEMBRO.
+// Só o dono cria, edita, cancela e exclui encontros e eventos, convida, remove participantes,
+// define a recorrência e edita ou exclui o grupo. O membro vê o conteúdo, anota e usa o assistente.
+public enum PapelParticipacao {
+    DONO,
+    MEMBRO
+}</code></pre>
+</figure>
+
+<p>Junto veio uma mudança de regra (commit <code>a794b58</code>): <strong>só o dono cria encontros e eventos</strong>. Antes, qualquer membro podia cadastrar aulas e provas. A justificativa do commit: aulas e avaliações são a estrutura da disciplina, e a colaboração acontece nas anotações, nas imagens e no assistente, que continuam abertos a todo participante aceito. A regra também combina com o mestre de uma mesa de RPG, que viria a ser a segunda aplicação.</p>
+
+<div class="caixa explicar"><span class="tipo">Para explicar</span>
+<p>«O acesso tem duas regras fixas no núcleo: participante aceito vê, anota e usa o assistente; o dono faz todo o resto. Antes era uma matriz configurável de papéis e ações, mas nenhuma aplicação precisava disso, então ela saiu.»</p></div>
+
+<h2 id="s6">6. O núcleo recebe a entidade pronta</h2>
+
+<p>Com as fábricas fora, alguém precisa fazer o <code>new Disciplina()</code>. Esse alguém passou a ser o <strong>controller da aplicação</strong>, que conhece o tipo concreto. O núcleo recebe o objeto já montado, como um <code>Grupo</code>, e faz a parte fixa: valida o que é comum, confere o acesso e grava.</p>
+
+<figure class="figura">
+<div class="lado-a-lado">
+  <div class="antes">
+    <h4>Antes: o núcleo cria pelo nome do tipo</h4>
+    <pre style="border:0;background:none;padding:0"><code data-lang="java">// DisciplinaController
+service.criar(Disciplina.TIPO,
+    new DadosDoGrupo(dto.nome(), dto.descricao()));
+
+// GrupoServiceImpl
+Grupo grupo = registro.fabricaDeGrupo(tipo)
+                      .criar(dados);</code></pre>
+  </div>
+  <div class="depois">
+    <h4>Depois: a aplicação cria, o núcleo grava</h4>
+    <pre style="border:0;background:none;padding:0"><code data-lang="java">// DisciplinaController
+Disciplina disciplina = new Disciplina();
+disciplina.setNome(dto.nome());
+// ... os campos próprios
+service.criar(disciplina);
+
+// GrupoServiceImpl
+public Grupo criar(Grupo grupo) { ... }</code></pre>
+  </div>
+</div>
+<figcaption>A assinatura mudou de <code>criar(String tipo, DadosDoGrupo dados)</code> para <code>criar(Grupo grupo)</code>, e o mesmo valeu para <code>EncontroService</code> e <code>EventoService</code>.</figcaption>
+</figure>
+
+<figure class="listagem">
+<figcaption><code>allgenda/…/aplicacao/allgenda/controller/DisciplinaController.java</code> · linha 30</figcaption>
+<pre><code data-lang="java" data-mark="3,6-8,9">@PostMapping
+public ResponseEntity&lt;DisciplinaResponseDTO&gt; cadastrar(@RequestBody DisciplinaRequestDTO dto) {
+    Disciplina disciplina = new Disciplina();
+    disciplina.setNome(dto.nome());
+    disciplina.setDescricao(dto.descricao());
+    disciplina.setCodigo(dto.codigo());
+    disciplina.setProfessor(dto.professor());
+    disciplina.setSemestre(dto.semestre());
+    DisciplinaResponseDTO criada = mapper.toDto(service.criar(disciplina));
+    return ResponseEntity.status(HttpStatus.CREATED).body(criada);
+}</code></pre>
+</figure>
+
+<p>Repare que o controller <strong>não valida nada</strong>. Ele só copia os campos do DTO para a entidade. Quem garante que o código da disciplina é obrigatório é a própria <code>Disciplina</code>, no gancho <code>validarAplicacao()</code>, que o núcleo chama dentro de <code>criar</code>. É o assunto da próxima seção.</p>
+
+<div class="caixa conceito"><span class="tipo">Conceito · <code>record</code> e <code>@RequestBody</code></span>
+<p><code>DisciplinaRequestDTO</code> é um <code>record</code>: uma classe imutável cujos campos são declarados no cabeçalho (<code>record DisciplinaRequestDTO(String nome, String descricao, String codigo, …)</code>) e lidos com <code>dto.nome()</code>. A anotação <code>@RequestBody</code> manda o Spring (via Jackson) converter o JSON do corpo do pedido nesse record, casando as chaves do JSON com os nomes dos campos. Os records também são usados para dados internos do núcleo, como <code>ContextoDeRecomendacao</code>.</p></div>
+
+<h2 id="s7">7. Os ganchos dos tipos: <code>rotulo()</code>, <code>resumo()</code> e <code>validarAplicacao()</code></h2>
+
+<h3 id="s7-1">7.1 Conceito: Template Method</h3>
+<p>O padrão de projeto que organiza todos os pontos variáveis do framework chama-se <strong>Template Method</strong> (método-modelo). A ideia:</p>
+<ul>
+  <li>uma classe-base escreve o <strong>algoritmo inteiro</strong>, passo a passo, e deixa alguns passos como métodos que as subclasses podem (ou devem) sobrescrever;</li>
+  <li>esses métodos são os <strong>ganchos</strong> (<em>hooks</em>). Um gancho pode ser <em>abstrato</em> (a subclasse é obrigada a implementar) ou ter um <em>comportamento padrão</em> (a subclasse sobrescreve só se precisar);</li>
+  <li>a subclasse nunca muda a ordem dos passos nem pula etapas: ela só preenche os buracos.</li>
+</ul>
+<p>No projeto, o padrão aparece de duas formas:</p>
+<ul>
+  <li><strong>Forma clássica</strong>, em <code>Recomendador</code> (<a href="#s10">seção 10</a>) e <code>AssistenteBase</code> (<a href="#s11">seção 11</a>): o fluxo e os ganchos estão na mesma classe abstrata, e a aplicação a estende.</li>
+  <li><strong>Forma distribuída</strong>, nos tipos: o fluxo está no service do núcleo (<code>GrupoServiceImpl.criar</code>) e os ganchos estão na entidade (<code>Grupo.validarAplicacao()</code>). O service chama o gancho no objeto que recebeu, e o Java executa a versão da subclasse. Esse mecanismo chama-se <strong>despacho dinâmico</strong> (ou polimorfismo).</li>
+</ul>
+
+<figure class="figura">
+<ol class="fluxo">
+  <li><span class="quem">núcleo</span>Nome obrigatório? Senão, <strong>400</strong>. Apara os espaços do nome.</li>
+  <li><span class="quem">núcleo</span>Normaliza a descrição: em branco vira <code>null</code>; mais de 500 caracteres, <strong>400</strong>.</li>
+  <li class="g"><span class="quem">gancho · aplicação</span><code>grupo.validarAplicacao()</code>: a <code>Disciplina</code> confere código, professor e semestre; a <code>Turma</code> confere a modalidade e as semanas. Se algo falhar, <strong>400</strong>.</li>
+  <li><span class="quem">núcleo</span>Cria a participação de quem está logado, como <code>DONO</code> e <code>ACEITO</code>.</li>
+  <li><span class="quem">núcleo</span>Grava o grupo e a participação na mesma transação.</li>
+</ol>
+<figcaption>O fluxo fixo de <code>GrupoServiceImpl.criar(Grupo)</code>. Só o passo tracejado muda de uma aplicação para outra, e o núcleo nem sabe qual subclasse está ali.</figcaption>
+</figure>
+
+<h3 id="s7-2">7.2 Os ganchos no núcleo</h3>
+<p>As três classes-base ganharam ganchos com comportamento padrão. Elas são <code>abstract</code>: ninguém cria um <code>Grupo</code> «genérico», só subclasses.</p>
+
+<figure class="listagem">
+<figcaption><code>framework/…/framework/model/Grupo.java</code> · linha 22</figcaption>
+<pre><code data-lang="java" data-mark="3,9-11,16-17">@Entity
+@Table(name = "grupos")
+@Inheritance(strategy = InheritanceType.JOINED)
+public abstract class Grupo implements Serializable {
+    // ... id, nome, descricao, encontros, eventos, tags, participacoes
+
+    // Gancho: como o grupo aparece em textos (assistente, recomendações). O padrão é o nome; a subclasse pode
+    // sobrescrever (no AllGenda, a Disciplina junta o código e o nome).
+    public String rotulo() {
+        return nome;
+    }
+
+    // Gancho (Template Method): valida os atributos que só a subclasse tem. O núcleo chama este método ao criar
+    // e ao editar, depois de validar o que é comum, e a subclasse lança RequisicaoInvalidaException (400) se
+    // algo estiver inválido. O padrão não valida nada.
+    public void validarAplicacao() {
+    }</code></pre>
+</figure>
+
+<div class="tabela-rolavel">
+<table>
+<tr><th>Gancho</th><th>Classe</th><th>Padrão do núcleo</th><th>Quem usa o resultado</th></tr>
+<tr><td><code>rotulo()</code></td><td><code>Grupo</code></td><td>o nome</td><td>o assistente («Grupo: …» no material e na persona), os mappers (campo <code>rotulo</code> da resposta)</td></tr>
+<tr><td><code>resumo()</code></td><td><code>Encontro</code></td><td><code>""</code></td><td>o assistente (atributo <code>resumo=</code> de cada encontro no material), as recomendações</td></tr>
+<tr><td><code>validarAplicacao()</code></td><td><code>Grupo</code>, <code>Encontro</code>, <code>Evento</code></td><td>não faz nada</td><td>os services do núcleo, ao criar e ao editar</td></tr>
+</table>
+</div>
+
+<p>E é assim que o service chama o gancho:</p>
+<figure class="listagem">
+<figcaption><code>framework/…/framework/service/impl/GrupoServiceImpl.java</code> · linha 61</figcaption>
+<pre><code data-lang="java" data-mark="9">@Override
+@Transactional
+public Grupo criar(Grupo grupo) {
+    if (grupo.getNome() == null || grupo.getNome().isBlank()) {
+        throw new RequisicaoInvalidaException("O nome do grupo é obrigatório.");
+    }
+    grupo.setNome(grupo.getNome().trim());
+    grupo.setDescricao(normalizarDescricao(grupo.getDescricao()));
+    grupo.validarAplicacao();                                         // 400, o que é só da subclasse
+
+    // quem cria o grupo é o dono, com a participação já aceita
+    Participacao participacao = new Participacao();
+    participacao.setUsuario(usuarioAutenticado.obter());
+    participacao.setPapel(PapelParticipacao.DONO);
+    participacao.setStatus(StatusParticipacao.ACEITO);
+    Grupo salvo = repository.save(grupo);
+    salvo.addParticipacao(participacao);
+    // A associação não usa cascata: grupo e participação do criador são gravados na mesma transação.
+    participacaoRepository.save(participacao);
+    return salvo;
+}</code></pre>
+</figure>
+
+<div class="caixa porque"><span class="tipo">Por que assim</span>
+<p><strong>Por que o gancho vem depois da validação comum?</strong> A validação comum é do núcleo e vale para todas as aplicações, então deve rodar sempre. O gancho cuida só do que é próprio da subclasse.</p>
+<p><strong>Por que validar antes de qualquer consulta ao banco?</strong> Para responder 400 sem gastar consulta e, na edição, para não enviar ao banco um valor inválido (<a href="#s8">seção 8</a>).</p>
+<p><strong>Por que um gancho que «não faz nada» em vez de um método abstrato?</strong> Para não obrigar quem não tem regra própria a escrever um método vazio. O RPGenda, por exemplo, não sobrescreve <code>rotulo()</code>: a campanha aparece pelo nome.</p></div>
+
+<p>O mesmo desenho se repete em <code>EncontroServiceImpl.criar</code> (linha 48, que chama <code>encontro.validarAplicacao()</code> na linha 58) e em <code>EventoServiceImpl.criar</code>. Um detalhe que mudou junto: o campo <code>topico</code> <strong>saiu</strong> de <code>Encontro</code>. Nem todo encontro de outra aplicação tem tópico, então ele foi para a <code>Aula</code>, e o núcleo passou a usar <code>resumo()</code> onde antes lia o tópico.</p>
+
+<h3 id="s7-3">7.3 Os ganchos no AllGenda</h3>
+<p>Com os ganchos prontos, a mesma leva acrescentou campos às três classes do AllGenda:</p>
+<div class="tabela-rolavel">
+<table>
+<tr><th>Classe</th><th>Campos novos</th><th>Ganchos sobrescritos</th></tr>
+<tr><td><code>Disciplina</code></td><td><code>codigo</code>, <code>professor</code>, <code>semestre</code> (os três obrigatórios)</td><td><code>rotulo()</code> = «código · nome»; <code>validarAplicacao()</code></td></tr>
+<tr><td><code>Aula</code></td><td><code>topico</code> (veio do núcleo) e <code>local</code>, ambos opcionais</td><td><code>resumo()</code> = o tópico; <code>validarAplicacao()</code> (tamanho máximo)</td></tr>
+<tr><td><code>Avaliacao</code></td><td><code>peso</code> (0 a 100, opcional)</td><td><code>validarAplicacao()</code>; e o método novo <code>diasAteAvaliacao(hoje)</code></td></tr>
+</table>
+</div>
+
+<figure class="listagem">
+<figcaption><code>allgenda/…/aplicacao/allgenda/model/Disciplina.java</code> · linha 30</figcaption>
+<pre><code data-lang="java" data-mark="2-5,8-13">// a disciplina aparece como "código · nome", por exemplo "DIM0138 · Projeto Detalhado de Software"
+@Override
+public String rotulo() {
+    return codigo + " · " + getNome();
+}
+
+// Validação da aplicação: o núcleo chama antes de gravar (ao criar e ao editar).
+@Override
+public void validarAplicacao() {
+    exigir(codigo, "O código da disciplina", TAMANHO_CODIGO);
+    exigir(professor, "O professor da disciplina", TAMANHO_PROFESSOR);
+    exigir(semestre, "O semestre da disciplina", TAMANHO_SEMESTRE);
+}
+
+private static void exigir(String valor, String campo, int maximo) {
+    if (valor == null || valor.isBlank()) {
+        throw new RequisicaoInvalidaException(campo + " é obrigatório.");
+    }
+    if (valor.length() > maximo) {
+        throw new RequisicaoInvalidaException(campo + " deve ter no máximo " + maximo + " caracteres.");
+    }
+}</code></pre>
+</figure>
+
+<p>Dois detalhes de estilo aparecem em todas as entidades das aplicações e vale reconhecê-los:</p>
+<ul>
+  <li><strong>Setters que normalizam.</strong> <code>setCodigo</code> apara os espaços; na <code>Aula</code>, <code>setTopico</code> transforma texto em branco em <code>null</code> («sem tópico»). A normalização mora na entidade, então vale para qualquer caminho que chegue até ela.</li>
+  <li><strong>Um cálculo de domínio na entidade.</strong> <code>Avaliacao.diasAteAvaliacao(hoje)</code> usa <code>ChronoUnit.DAYS.between(hoje, getData())</code>. Ele recebe «hoje» como parâmetro em vez de chamar <code>LocalDate.now()</code> por dentro, para que as recomendações possam usar um relógio controlado (<a href="#s10-3">seção 10.3</a>). Esse método só passou a existir quando surgiu uma necessidade real: a regra «prova próxima» das recomendações.</li>
+</ul>
+
+<div class="caixa explicar"><span class="tipo">Para explicar</span>
+<p>«O núcleo define o fluxo de criar um grupo e, no meio dele, chama <code>validarAplicacao()</code> no objeto que recebeu. Como o objeto é uma <code>Disciplina</code>, o Java executa a versão da <code>Disciplina</code>, que exige código, professor e semestre. O núcleo nunca escreve o nome <code>Disciplina</code>: ele só conhece <code>Grupo</code>.»</p></div>
+
+<h2 id="s8">8. Editar em dois passos</h2>
+
+<p>Criar era fácil de generalizar; editar, não. O núcleo não conhece os campos da subclasse, então não pode receber um DTO e copiar os valores. A solução (commit <code>be8ccb5</code>) foi dividir a edição em dois passos, com a parte fixa no núcleo e só a cópia de campos na aplicação:</p>
+
+<figure class="figura">
+<svg viewBox="0 0 720 470" role="img" aria-label="Diagrama de sequência da edição: o controller pede o grupo para edição, o núcleo confere existência e dono, o controller altera os campos e devolve para atualizar, que valida, confere de novo e grava.">
+  <!-- cabeçalhos -->
+  <rect x="10" y="8" width="100" height="40" rx="6" fill="#f1efe9" stroke="#8b8f96" stroke-width="1.5"/>
+  <text x="60" y="33" text-anchor="middle" class="tit">Cliente</text>
+  <rect x="150" y="8" width="140" height="40" rx="6" fill="#fbeedf" stroke="#b3611a" stroke-width="1.5"/>
+  <text x="220" y="26" text-anchor="middle" class="tit">Disciplina-</text>
+  <text x="220" y="42" text-anchor="middle" class="tit">Controller</text>
+  <rect x="360" y="8" width="140" height="40" rx="6" fill="#e6eef9" stroke="#2b5d9e" stroke-width="1.5"/>
+  <text x="430" y="33" text-anchor="middle" class="tit">GrupoService</text>
+  <rect x="610" y="8" width="100" height="40" rx="6" fill="#f1efe9" stroke="#8b8f96" stroke-width="1.5"/>
+  <text x="660" y="33" text-anchor="middle" class="tit">Banco</text>
+  <!-- linhas de vida -->
+  <line x1="60" y1="48" x2="60" y2="460" stroke="#b9b2a3" stroke-dasharray="4 4"/>
+  <line x1="220" y1="48" x2="220" y2="460" stroke="#b9b2a3" stroke-dasharray="4 4"/>
+  <line x1="430" y1="48" x2="430" y2="460" stroke="#b9b2a3" stroke-dasharray="4 4"/>
+  <line x1="660" y1="48" x2="660" y2="460" stroke="#b9b2a3" stroke-dasharray="4 4"/>
+
+  <!-- passo 1 -->
+  <text x="70" y="64" class="peq" style="font-weight:700;fill:#2b5d9e">PASSO 1</text>
+  <line x1="60" y1="88" x2="216" y2="88" stroke="#4a5059" stroke-width="1.5" marker-end="url(#seta)"/>
+  <text x="138" y="82" text-anchor="middle" class="mono" style="font-size:11px">PATCH /api/disciplinas/{id}</text>
+  <line x1="220" y1="118" x2="426" y2="118" stroke="#4a5059" stroke-width="1.5" marker-end="url(#seta)"/>
+  <text x="323" y="112" text-anchor="middle" class="mono">buscarParaEdicao(id)</text>
+  <line x1="430" y1="142" x2="656" y2="142" stroke="#4a5059" stroke-width="1.5" marker-end="url(#seta)"/>
+  <text x="545" y="136" text-anchor="middle" class="mono">findById</text>
+  <rect x="438" y="152" width="200" height="38" rx="5" fill="#e6eef9" stroke="#2b5d9e"/>
+  <text x="446" y="168" class="peq" style="fill:#1f2328">não existe → 404</text>
+  <text x="446" y="183" class="peq" style="fill:#1f2328">não é o dono → 403</text>
+  <line x1="426" y1="212" x2="224" y2="212" stroke="#4a5059" stroke-width="1.5" stroke-dasharray="5 3" marker-end="url(#seta)"/>
+  <text x="323" y="206" text-anchor="middle" class="peq">o Grupo real (unproxy)</text>
+  <rect x="228" y="222" width="190" height="56" rx="5" fill="#fbeedf" stroke="#b3611a"/>
+  <text x="236" y="239" class="peq" style="fill:#1f2328">não é Disciplina → 404</text>
+  <text x="236" y="255" class="peq" style="fill:#1f2328">setDescricao, setCodigo,</text>
+  <text x="236" y="270" class="peq" style="fill:#1f2328">setProfessor, setSemestre</text>
+
+  <!-- passo 2 -->
+  <text x="70" y="300" class="peq" style="font-weight:700;fill:#2b5d9e">PASSO 2</text>
+  <line x1="220" y1="312" x2="426" y2="312" stroke="#4a5059" stroke-width="1.5" marker-end="url(#seta)"/>
+  <text x="323" y="306" text-anchor="middle" class="mono">atualizar(disciplina)</text>
+  <rect x="438" y="320" width="200" height="40" rx="5" fill="#f1e7f7" stroke="#7a3e9d" stroke-dasharray="4 3"/>
+  <text x="446" y="336" class="peq" style="fill:#1f2328">nome, descrição e</text>
+  <text x="446" y="351" class="peq" style="fill:#1f2328">validarAplicacao() → 400</text>
+  <line x1="430" y1="382" x2="656" y2="382" stroke="#4a5059" stroke-width="1.5" marker-end="url(#seta)"/>
+  <text x="545" y="376" text-anchor="middle" class="mono" style="font-size:11px">existsById · dono · save</text>
+  <line x1="426" y1="412" x2="224" y2="412" stroke="#4a5059" stroke-width="1.5" stroke-dasharray="5 3" marker-end="url(#seta)"/>
+  <text x="323" y="406" text-anchor="middle" class="peq">o grupo gravado</text>
+  <line x1="216" y1="442" x2="64" y2="442" stroke="#4a5059" stroke-width="1.5" stroke-dasharray="5 3" marker-end="url(#seta)"/>
+  <text x="140" y="436" text-anchor="middle" class="peq">200 + DTO</text>
+</svg>
+<figcaption>A edição de uma disciplina. O núcleo confere antes e depois; a aplicação só copia os campos no meio. As validações do passo 2 rodam antes de qualquer acesso ao banco.</figcaption>
+</figure>
+
+<figure class="listagem">
+<figcaption><code>allgenda/…/aplicacao/allgenda/controller/DisciplinaController.java</code> · linha 52</figcaption>
+<pre><code data-lang="java" data-mark="4-6,14">@PatchMapping("/{id}")
+public DisciplinaResponseDTO atualizar(@PathVariable UUID id, @RequestBody DisciplinaUpdateDTO dto) {
+    // núcleo: 404 e só o dono; um grupo que não é disciplina não existe para esta rota
+    if (!(service.buscarParaEdicao(id) instanceof Disciplina disciplina)) {
+        throw new GrupoNaoEncontradoException(id);
+    }
+    if (dto == null) {
+        throw new RequisicaoInvalidaException("Corpo da requisição é obrigatório.");
+    }
+    disciplina.setDescricao(dto.descricao());                           // ausente ou em branco: sem descrição
+    disciplina.setCodigo(dto.codigo());                                 // os três a seguir são obrigatórios:
+    disciplina.setProfessor(dto.professor());                           // o núcleo chama validarAplicacao()
+    disciplina.setSemestre(dto.semestre());                             // e responde 400 se faltar algum
+    return mapper.toDto((Disciplina) service.atualizar(disciplina));    // núcleo: confere, valida e grava
+}</code></pre>
+</figure>
+
+<div class="caixa conceito"><span class="tipo">Conceito · <code>instanceof</code> com padrão</span>
+<p><code>x instanceof Disciplina disciplina</code> faz duas coisas de uma vez: testa se <code>x</code> é uma <code>Disciplina</code> e, se for, cria a variável <code>disciplina</code> já com esse tipo. Com o <code>!</code> na frente, a linha diz: «se o que veio não é uma disciplina, responda 404; senão, siga usando a variável <code>disciplina</code>». Esse 404 existe porque um mesmo banco poderia, em tese, ter outros tipos de grupo: para a rota <code>/api/disciplinas</code>, um grupo que não é disciplina simplesmente não existe.</p></div>
+
+<figure class="listagem">
+<figcaption><code>framework/…/framework/service/impl/GrupoServiceImpl.java</code> · linha 103</figcaption>
+<pre><code data-lang="java" data-mark="7,13-14,20,22">@Override
+@Transactional(readOnly = true)
+public Grupo buscarParaEdicao(UUID id) {
+    Grupo grupo = repository.findById(id)
+        .orElseThrow(() -> new GrupoNaoEncontradoException(id));       // 404
+    acesso.exigirDono(id, "Você não tem permissão para editar o grupo.");       // 403
+    return (Grupo) Hibernate.unproxy(grupo); // o controller testa o tipo da aplicação; um proxy não passaria
+}
+
+@Override
+@Transactional
+public Grupo atualizar(Grupo grupo) {
+    // primeiro as validações que não consultam o banco: o grupo recebido já vem alterado, e uma consulta
+    // antes de validar gravaria nele um valor inválido
+    if (grupo.getNome() == null || grupo.getNome().isBlank()) {
+        throw new RequisicaoInvalidaException("O nome do grupo é obrigatório.");   // 400
+    }
+    grupo.setNome(grupo.getNome().trim());
+    grupo.setDescricao(normalizarDescricao(grupo.getDescricao()));    // 400 se passar do limite
+    grupo.validarAplicacao();                                         // 400, o que é só da subclasse
+
+    if (grupo.getId() == null || !repository.existsById(grupo.getId())) {
+        throw new GrupoNaoEncontradoException(grupo.getId());          // 404
+    }
+    acesso.exigirDono(grupo.getId(), "Você não tem permissão para editar o grupo.");       // 403
+    return repository.save(grupo);
+}</code></pre>
+</figure>
+
+<div class="caixa porque"><span class="tipo">Por que assim · a ordem das validações</span>
+<p>O comentário «uma consulta antes de validar gravaria nele um valor inválido» é o trecho mais sutil desta parte, e é aqui que a <a href="#s2-4">seção 2.4</a> entra:</p>
+<ol>
+  <li>O objeto devolvido por <code>buscarParaEdicao</code> continua <em>acompanhado</em> pelo Hibernate durante todo o pedido, porque o contexto de persistência fica aberto (<em>open-in-view</em>).</li>
+  <li>O controller altera os campos. O Hibernate anota que o objeto mudou.</li>
+  <li>Se <code>atualizar</code> fizesse primeiro o <code>existsById</code>, o Hibernate faria um <em>flush</em> antes da consulta: enviaria ao banco o objeto alterado, com um valor ainda não validado (um código em branco, por exemplo).</li>
+</ol>
+<p>Validar antes de consultar garante que nenhum valor inválido chegue ao banco e que a resposta seja o 400 com a mensagem certa, e não um erro do banco.</p>
+<p><strong>Por que conferir o dono duas vezes?</strong> O passo 1 confere para não deixar ninguém sem permissão sequer começar a editar. O passo 2 confere de novo porque <code>atualizar</code> é um método público do service: o núcleo não confia que quem o chama passou antes pelo passo 1.</p></div>
+
+<p>O mesmo par existe em <code>EncontroService</code> (<code>buscarParaEdicao</code> e <code>atualizar</code>), usado pelo <code>PATCH</code> da aula, que também serve para cancelar e «descancelar» uma aula. Repare na diferença de semântica entre os dois PATCH do AllGenda, que se repete nas outras aplicações (<a href="#s16-3">seção 16.3</a>):</p>
+<ul>
+  <li><strong>PATCH da disciplina: substitui.</strong> Todos os campos editáveis são copiados; um campo ausente vira <code>null</code>. O formulário de edição sempre envia todos os campos.</li>
+  <li><strong>PATCH da aula: parcial.</strong> <code>if (dto.topico() != null) aula.setTopico(dto.topico());</code>: o que vier nulo não muda. É assim porque o mesmo PATCH também é usado só para marcar <code>cancelada</code>, sem mexer no resto.</li>
+</ul>
+
+<h2 id="s9">9. O proxy do Hibernate e o <code>Hibernate.unproxy</code></h2>
+
+<p>Logo depois da refatoração apareceu um defeito (commit <code>9dd2094</code>): na lista de disciplinas, código, professor e semestre vinham <code>null</code>, mas o rótulo «código · nome» aparecia certo. A causa é um mecanismo do Hibernate que aparece em vários pontos do código.</p>
+
+<div class="caixa conceito"><span class="tipo">Conceito · Carregamento preguiçoso e proxy</span>
+<p>Uma relação marcada com <code>fetch = FetchType.LAZY</code> não é carregada junto com o objeto. Em <code>Participacao</code>, o campo <code>grupo</code> é LAZY. Ao ler uma participação, o Hibernate põe no campo <code>grupo</code> um <strong>proxy</strong>: um objeto falso, de uma classe gerada na hora, que só busca o grupo de verdade no banco quando alguém chama um método dele.</p>
+<p>O problema é o <em>tipo</em> desse proxy. Na hora de criá-lo, o Hibernate só sabe que o campo é um <code>Grupo</code>, e ainda não sabe se é uma disciplina. Por isso o proxy é uma <strong>subclasse de <code>Grupo</code></strong>, nunca de <code>Disciplina</code>.</p></div>
+
+<figure class="figura">
+<svg viewBox="0 0 720 300" role="img" aria-label="Hierarquia: Disciplina e o proxy gerado são irmãos, ambos subclasses de Grupo. Em tempo de execução, o proxy repassa chamadas para a Disciplina real. instanceof Disciplina falha no proxy e funciona depois de unproxy.">
+  <text x="170" y="20" text-anchor="middle" class="tit">As classes</text>
+  <rect x="100" y="34" width="140" height="40" rx="6" fill="#e6eef9" stroke="#2b5d9e" stroke-width="1.5"/>
+  <text x="170" y="59" text-anchor="middle" class="mono">Grupo</text>
+  <rect x="20" y="140" width="140" height="40" rx="6" fill="#fbeedf" stroke="#b3611a" stroke-width="1.5"/>
+  <text x="90" y="165" text-anchor="middle" class="mono">Disciplina</text>
+  <rect x="190" y="140" width="150" height="40" rx="6" fill="#f1efe9" stroke="#8b8f96" stroke-width="1.5" stroke-dasharray="5 3"/>
+  <text x="265" y="158" text-anchor="middle" class="mono" style="font-size:11px">Grupo$Hibernate</text>
+  <text x="265" y="172" text-anchor="middle" class="mono" style="font-size:11px">Proxy (gerada)</text>
+  <line x1="90" y1="138" x2="150" y2="76" stroke="#4a5059" stroke-width="1.4" marker-end="url(#heranca)"/>
+  <line x1="265" y1="138" x2="190" y2="76" stroke="#4a5059" stroke-width="1.4" marker-end="url(#heranca)"/>
+  <text x="20" y="214" class="peq">Disciplina e o proxy são «irmãos»:</text>
+  <text x="20" y="230" class="peq">os dois herdam de Grupo, nenhum herda do outro.</text>
+
+  <line x1="370" y1="14" x2="370" y2="290" stroke="#dcd8cf" stroke-dasharray="4 4"/>
+
+  <text x="545" y="20" text-anchor="middle" class="tit">Os objetos, durante o pedido</text>
+  <rect x="465" y="34" width="160" height="34" rx="6" fill="#e6eef9" stroke="#2b5d9e"/>
+  <text x="545" y="56" text-anchor="middle" class="mono">participacao</text>
+  <line x1="545" y1="70" x2="545" y2="98" stroke="#4a5059" stroke-width="1.5" marker-end="url(#seta)"/>
+  <text x="555" y="89" class="peq">.getGrupo() (LAZY)</text>
+  <rect x="465" y="100" width="160" height="34" rx="6" fill="#f1efe9" stroke="#8b8f96" stroke-dasharray="5 3"/>
+  <text x="545" y="122" text-anchor="middle" class="mono">proxy</text>
+  <line x1="545" y1="136" x2="545" y2="164" stroke="#4a5059" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#seta)"/>
+  <text x="555" y="155" class="peq">repassa cada chamada</text>
+  <rect x="465" y="166" width="160" height="34" rx="6" fill="#fbeedf" stroke="#b3611a"/>
+  <text x="545" y="188" text-anchor="middle" class="mono">Disciplina real</text>
+
+  <text x="390" y="230" class="mono" style="fill:#b3362f">proxy instanceof Disciplina → false</text>
+  <text x="390" y="250" class="mono" style="fill:#2f7d4f">proxy.rotulo() → "DIM0138 · …"</text>
+  <text x="390" y="270" class="mono" style="fill:#2f7d4f">Hibernate.unproxy(proxy)</text>
+  <text x="400" y="286" class="mono" style="fill:#2f7d4f">  instanceof Disciplina → true</text>
+</svg>
+<figcaption>Por que os campos sumiam e o rótulo não. <code>rotulo()</code> é um método de <code>Grupo</code>: o proxy repassa a chamada à disciplina real, que responde «código · nome». Já o <code>instanceof Disciplina</code> é feito sobre o proxy, que não é uma disciplina.</figcaption>
+</figure>
+
+<p>A lista de disciplinas vem de <code>GrupoServiceImpl.listarDoUsuario()</code>, que faz <code>.map(Participacao::getGrupo)</code>, ou seja, devolve exatamente esses proxies. O mapper testava <code>grupo instanceof Disciplina d ? d.getCodigo() : null</code>, e o teste falhava. A correção é desembrulhar o proxy antes do teste:</p>
+
+<figure class="listagem">
+<figcaption><code>allgenda/…/aplicacao/allgenda/mapper/DisciplinaMapper.java</code> · linha 14</figcaption>
+<pre><code data-lang="java" data-mark="5,10-12">// O grupo pode chegar como proxy do Hibernate (a participação o carrega de forma preguiçosa): o proxy é uma
+// subclasse de Grupo, nunca de Disciplina, então o instanceof falharia e os atributos sumiriam. Hibernate.unproxy
+// devolve o objeto de verdade, que é a Disciplina.
+public DisciplinaResponseDTO toDto(Grupo grupo){
+    Grupo disciplina = (Grupo) Hibernate.unproxy(grupo);
+    return new DisciplinaResponseDTO(
+        disciplina.getId(),
+        disciplina.getNome(),
+        disciplina.getDescricao(),
+        disciplina instanceof Disciplina d ? d.getCodigo() : null,
+        disciplina instanceof Disciplina d ? d.getProfessor() : null,
+        disciplina instanceof Disciplina d ? d.getSemestre() : null,
+        disciplina.rotulo()
+    );
+}</code></pre>
+</figure>
+
+<p>A partir daí, <strong>todo lugar que testa o tipo concreto passa antes por <code>Hibernate.unproxy</code></strong>. Procure por essa chamada e você encontra todos os pontos em que o código desce do tipo genérico para o tipo da aplicação:</p>
+<ul>
+  <li><code>buscarParaEdicao</code> nos services do núcleo (antes do <code>instanceof</code> do controller);</li>
+  <li>os mappers de todas as aplicações;</li>
+  <li>os recomendadores, ao filtrar eventos e encontros por tipo (<code>.map(Hibernate::unproxy).filter(Avaliacao.class::isInstance)</code>);</li>
+  <li>os assistentes do RPGenda e do TatameBook, ao ler o arco da sessão ou as semanas da turma.</li>
+</ul>
+
+<div class="caixa atencao"><span class="tipo">Atenção</span>
+<p>Mesmo uma lista vinda direto de um repositório pode conter proxies. Dentro de um mesmo contexto de persistência, o Hibernate garante <em>um objeto por linha</em>. Se o mesmo evento já tiver sido carregado antes como proxy (por meio de outra relação), a consulta devolve aquele mesmo proxy. Por isso os recomendadores desembrulham por precaução, com o comentário «pode ser proxy do Hibernate».</p></div>
+
+<div class="caixa explicar"><span class="tipo">Para explicar</span>
+<p>«Quando o Hibernate carrega uma relação preguiçosa, ele põe no lugar um proxy que é subclasse do tipo declarado, <code>Grupo</code>, e não do tipo real. Chamadas de método funcionam, porque o proxy repassa, mas <code>instanceof Disciplina</code> falha. Por isso, antes de testar o tipo concreto, o código sempre chama <code>Hibernate.unproxy</code>.»</p></div>
+
+<h2 id="s10">10. Recomendações: o <code>Recomendador</code></h2>
+
+<p>As recomendações são um ponto variável <strong>novo</strong>, criado em 30/11: sugestões curtas que aparecem na página do grupo e na página de um encontro («Prova em 3 dias: que tal revisar?», «Você ainda não anotou esta aula»). Elas são o exemplo mais limpo de Template Method do projeto, e por isso são um bom ponto de partida numa apresentação.</p>
+
+<h3 id="s10-1">10.1 O fluxo fixo</h3>
+
+<figure class="figura">
+<ol class="fluxo">
+  <li><span class="quem">núcleo</span>Busca o grupo (<strong>404</strong> se não existe) e exige participante aceito (<strong>403</strong>).</li>
+  <li><span class="quem">núcleo</span>Se veio um <code>encontroId</code>, busca o encontro e confere que ele é <em>deste</em> grupo (<strong>404</strong> se não for).</li>
+  <li><span class="quem">núcleo</span>Reúne os dados: encontros ordenados por data e horário, eventos por data, «hoje», quem pergunta, se é dono, a recorrência e em quais encontros essa pessoa já anotou. Tudo vai para um <code>ContextoDeRecomendacao</code>.</li>
+  <li class="g"><span class="quem">gancho · aplicação</span><code>gerar(contexto)</code>: a aplicação aplica as suas regras e devolve uma lista, da recomendação mais importante para a menos importante.</li>
+  <li><span class="quem">núcleo</span>Limpa o resultado: tira os <code>null</code> e corta em no máximo 4.</li>
+</ol>
+<figcaption>O fluxo de <code>Recomendador.recomendar(grupoId, encontroId)</code>. A aplicação só decide <em>o que</em> recomendar; acesso, coleta de dados e limpeza são do núcleo.</figcaption>
+</figure>
+
+<figure class="listagem">
+<figcaption><code>framework/…/framework/recomendacao/Recomendador.java</code> · linha 28</figcaption>
+<pre><code data-lang="java" data-mark="1,10,12,14,23-25,29">public abstract class Recomendador {
+
+    public static final int MAXIMO_RECOMENDACOES = 4;
+    // ... repositórios, acesso e relogio, recebidos no construtor protected
+
+    // Recomendações para a pessoa logada. encontroId é o encontro da página em que ela está (opcional).
+    // Erros: 404 se o grupo ou o encontro não existir (ou o encontro for de outro grupo), 403 se a pessoa não
+    // participa do grupo.
+    @Transactional(readOnly = true)
+    public List&lt;Recomendacao&gt; recomendar(UUID grupoId, UUID encontroId) {
+        Grupo grupo = grupoRepository.findById(grupoId).orElseThrow(() -> new GrupoNaoEncontradoException(grupoId));
+        acesso.exigirParticipanteAceito(grupoId);                                          // 403
+        // ... encontro em destaque (404), encontros ordenados, eventos
+        LocalDate hoje = LocalDate.now(relogio);
+        UUID usuarioId = acesso.usuarioId();
+        // ... anotadosPeloUsuario
+
+        ContextoDeRecomendacao contexto = new ContextoDeRecomendacao(grupo, emDestaque, encontros, eventos, hoje,
+                acesso.ehDono(grupoId), recorrenciaRepository.findByGrupoId(grupoId).orElse(null),
+                usuarioId, anotadosPeloUsuario);
+
+        // ponto variável: a aplicação escolhe; o núcleo limpa e limita o que ela devolver
+        List&lt;Recomendacao&gt; geradas = gerar(contexto);
+        return geradas == null ? List.of()
+                : geradas.stream().filter(Objects::nonNull).limit(MAXIMO_RECOMENDACOES).toList();
+    }
+
+    // Gancho obrigatório: devolve as recomendações, da mais para a menos importante.
+    protected abstract List&lt;Recomendacao&gt; gerar(ContextoDeRecomendacao contexto);
+}</code></pre>
+</figure>
+
+<div class="caixa conceito"><span class="tipo">Conceito · <code>abstract</code>, <code>protected</code> e <code>public</code> no Template Method</span>
+<p>A visibilidade de cada método diz o papel dele:</p>
+<ul>
+  <li><code>recomendar</code> é <strong><code>public</code></strong> e <strong>não</strong> é abstrato: é o método-modelo, o que o controller chama. A subclasse herda pronto.</li>
+  <li><code>gerar</code> é <strong><code>protected abstract</code></strong>: a subclasse é <em>obrigada</em> a implementar (abstract), e só a hierarquia o enxerga (protected). O controller não consegue chamar <code>gerar</code> direto e pular o controle de acesso.</li>
+  <li>O construtor é <strong><code>protected</code></strong>: só uma subclasse pode chamá-lo, com <code>super(...)</code>.</li>
+</ul></div>
+
+<div class="caixa porque"><span class="tipo">Por que assim</span>
+<p><strong>Por que o núcleo tira os nulos?</strong> Para que cada regra da aplicação possa ser um método que devolve uma recomendação <em>ou <code>null</code></em> («esta regra não se aplica agora»). A subclasse monta a lista com <code>add(regra1(...))</code>, <code>add(regra2(...))</code>, sem nenhum <code>if</code>, e a limpeza fica num lugar só.</p>
+<p><strong>Por que a aplicação recebe um contexto pronto, em vez de consultar o banco?</strong> Para que ela não precise conhecer repositórios nem refazer o controle de acesso, e para que as regras sejam funções simples de entrada e saída, fáceis de testar com dados montados à mão.</p></div>
+
+<h3 id="s10-2">10.2 O contexto e o resultado</h3>
+<figure class="listagem">
+<figcaption><code>framework/…/framework/recomendacao/ContextoDeRecomendacao.java</code> e <code>Recomendacao.java</code></figcaption>
+<pre><code data-lang="java" data-mark="1,10-12,17">public record ContextoDeRecomendacao(Grupo grupo,
+                                     Encontro encontroEmDestaque,
+                                     List&lt;Encontro&gt; encontros,
+                                     List&lt;Evento&gt; eventos,
+                                     LocalDate hoje,
+                                     boolean usuarioEhDono,
+                                     Recorrencia recorrencia,
+                                     UUID usuarioId,
+                                     Set&lt;UUID&gt; encontrosAnotadosPeloUsuario) {
+    // a pessoa que pediu as recomendações já escreveu alguma anotação neste encontro?
+    public boolean usuarioJaAnotou(Encontro encontro) {
+        return encontrosAnotadosPeloUsuario.contains(encontro.getId());
+    }
+}
+
+// Uma sugestão para a pessoa. Os campos opcionais ficam nulos quando não se aplicam.
+public record Recomendacao(String texto, AcaoSugerida acao, UUID encontroId, LocalDate data, String pergunta) {}</code></pre>
+</figure>
+<p>O campo <code>acao</code> diz ao front o que fazer quando a pessoa clica:</p>
+<div class="tabela-rolavel">
+<table>
+<tr><th><code>AcaoSugerida</code></th><th>Efeito no front</th><th>Campos usados</th></tr>
+<tr><td><code>PERGUNTAR_AO_ASSISTENTE</code></td><td>abre o assistente com a pergunta já escrita</td><td><code>pergunta</code>; <code>encontroId</code> (opcional) diz qual encontro fica em destaque</td></tr>
+<tr><td><code>ABRIR_ENCONTRO</code></td><td>abre o encontro; se <code>encontroId</code> é nulo, o encontro ainda não existe e o front abre o encontro «virtual» da data</td><td><code>encontroId</code> ou <code>data</code></td></tr>
+<tr><td><code>NENHUMA</code></td><td>só informa</td><td>—</td></tr>
+</table>
+</div>
+<p>Os dois últimos campos do contexto (<code>usuarioId</code> e <code>encontrosAnotadosPeloUsuario</code>) e o método <code>usuarioJaAnotou</code> só entraram em 13/12; a <a href="#s13">seção 13</a> conta por quê.</p>
+
+<h3 id="s10-3">10.3 O relógio injetável</h3>
+<p>Repare em <code>LocalDate.now(relogio)</code> no lugar de <code>LocalDate.now()</code>. O <code>relogio</code> é um <code>java.time.Clock</code> que o núcleo publica como bean:</p>
+<figure class="listagem">
+<figcaption><code>framework/…/framework/config/RelogioConfig.java</code></figcaption>
+<pre><code data-lang="java" data-mark="5-7">// O relógio do sistema como um objeto injetável: quem precisa saber "que dia é hoje" (as recomendações) o recebe
+// por aqui, e os testes entregam um relógio fixo no lugar.
+@Configuration
+public class RelogioConfig {
+    @Bean
+    public Clock relogio() {
+        return Clock.systemDefaultZone();
+    }
+}</code></pre>
+</figure>
+<p>Regras como «faltam até 14 dias» dependem do dia de hoje. Se o código chamasse <code>LocalDate.now()</code> por dentro, o resultado mudaria a cada dia e seria impossível reproduzir uma situação. Recebendo o relógio pelo construtor, o programa usa o relógio do sistema e uma verificação pode usar um relógio parado numa data escolhida. É também por isso que métodos como <code>diasAteAvaliacao(hoje)</code> recebem «hoje» por parâmetro.</p>
+
+<div class="caixa conceito"><span class="tipo">Conceito · <code>@Configuration</code> e <code>@Bean</code></span>
+<p>Nem todo bean vem de uma classe anotada com <code>@Service</code>. <code>Clock</code> é uma classe do Java, que o projeto não pode anotar. A saída é uma classe <code>@Configuration</code> com um método <code>@Bean</code>: o Spring chama o método na subida e guarda o objeto devolvido no contêiner, pronto para ser injetado por tipo.</p></div>
+
+<h3 id="s10-4">10.4 <code>Recorrencia.ocorreEm(data)</code></h3>
+<p>Um grupo pode ter um horário fixo (a <code>Recorrencia</code>: dias da semana, período e frequência semanal ou quinzenal). As aulas desse horário são <em>virtuais</em>: o front as calcula e elas só existem no banco quando o dono as cria. Para recomendar «a aula de quinta está na agenda e ainda não foi criada», o back-end precisou da mesma regra que o front já tinha. Ela entrou no núcleo (commit <code>c3d4d17</code>):</p>
+
+<figure class="listagem">
+<figcaption><code>framework/…/framework/model/Recorrencia.java</code> · linha 69</figcaption>
+<pre><code data-lang="java" data-mark="5,12-13">public boolean ocorreEm(LocalDate data) {
+    if (data == null || dataInicio == null || dataFim == null || data.isBefore(dataInicio) || data.isAfter(dataFim)) {
+        return false;
+    }
+    DiaSemana dia = DiaSemana.values()[data.getDayOfWeek().getValue() % 7]; // domingo = 0
+    if (!diasSemana.contains(dia)) {
+        return false;
+    }
+    if (frequencia != FrequenciaRecorrencia.QUINZENAL) {
+        return true;
+    }
+    LocalDate domingoDoInicio = dataInicio.with(TemporalAdjusters.previousOrSame(DayOfWeek.SUNDAY));
+    return (ChronoUnit.DAYS.between(domingoDoInicio, data) / 7) % 2 == 0;
+}</code></pre>
+</figure>
+<p>Duas contas merecem explicação:</p>
+<ul>
+  <li><strong><code>getValue() % 7</code></strong>: no Java, segunda vale 1 e domingo vale 7. O enum do projeto, <code>DiaSemana { DOM, SEG, TER, … }</code>, começa no domingo, na posição 0. O resto da divisão por 7 transforma 7 em 0 e mantém os outros valores: domingo vira <code>DOM</code>, segunda vira <code>SEG</code>.</li>
+  <li><strong>A regra quinzenal</strong>: pega o domingo da semana em que a recorrência começa, conta quantas semanas inteiras se passaram até a data e só aceita as semanas pares (0, 2, 4…).</li>
+</ul>
+
+<figure class="figura">
+<table class="calendario" aria-label="Exemplo de recorrência quinzenal às terças e quintas, começando numa quarta-feira">
+<tr><th></th><th>D</th><th>S</th><th>T</th><th>Q</th><th>Q</th><th>S</th><th>S</th></tr>
+<tr><td class="sem">semana 0 (par)</td><td class="d"></td><td class="d"></td><td class="d rec">antes</td><td class="d inicio">início</td><td class="d sim">sim</td><td class="d"></td><td class="d"></td></tr>
+<tr><td class="sem">semana 1 (ímpar)</td><td class="d"></td><td class="d"></td><td class="d rec">não</td><td class="d"></td><td class="d rec">não</td><td class="d"></td><td class="d"></td></tr>
+<tr><td class="sem">semana 2 (par)</td><td class="d"></td><td class="d"></td><td class="d sim">sim</td><td class="d"></td><td class="d sim">sim</td><td class="d"></td><td class="d"></td></tr>
+<tr><td class="sem">semana 3 (ímpar)</td><td class="d"></td><td class="d"></td><td class="d rec">não</td><td class="d"></td><td class="d rec">não</td><td class="d"></td><td class="d"></td></tr>
+</table>
+<figcaption>Recorrência quinzenal às terças e quintas, começando numa quarta (contorno laranja). A contagem de semanas parte do domingo da semana 0. A terça da semana 0 é dia da recorrência, mas fica antes do início, e por isso não conta. Verde: <code>ocorreEm</code> devolve <code>true</code>. Tracejado: dia da semana certo, mas semana ímpar ou fora do período.</figcaption>
+</figure>
+
+<div class="caixa atencao"><span class="tipo">Atenção</span>
+<p>Essa regra existe em dois lugares: aqui e em <code>frontend/app/utils/recorrencia.ts</code>. Se alguém mudar a contagem quinzenal num lado só, o front e as recomendações passam a discordar sobre os dias de aula.</p></div>
+
+<h3 id="s10-5">10.5 <code>RecomendadorAllGenda</code></h3>
+<p>A primeira subclasse. Ela é um <code>@Service</code> (o que a transforma num bean, injetado no <code>RecomendacaoController</code> como <code>Recomendador</code>), repassa as dependências ao construtor do núcleo e implementa só <code>gerar</code>:</p>
+
+<figure class="listagem">
+<figcaption><code>allgenda/…/aplicacao/allgenda/RecomendadorAllGenda.java</code> · linha 34</figcaption>
+<pre><code data-lang="java" data-mark="1-2,6,11-16">@Service
+public class RecomendadorAllGenda extends Recomendador {
+    // ... constantes de prazos e formatos de data
+
+    public RecomendadorAllGenda(GrupoRepository grupoRepository, /* ... */ AcessoAoGrupo acesso, Clock relogio) {
+        super(grupoRepository, encontroRepository, eventoRepository, recorrenciaRepository, acesso, relogio);
+    }
+
+    @Override
+    protected List&lt;Recomendacao&gt; gerar(ContextoDeRecomendacao contexto) {
+        List&lt;Recomendacao&gt; recomendacoes = new ArrayList&lt;&gt;();
+        recomendacoes.add(avaliacaoProxima(contexto));
+        recomendacoes.add(anotarAula(contexto));
+        recomendacoes.add(revisarAula(contexto));
+        recomendacoes.add(abrirEncontro(contexto));
+        return recomendacoes; // o núcleo tira os nulos e limita o tamanho
+    }</code></pre>
+</figure>
+
+<div class="tabela-rolavel">
+<table>
+<tr><th>#</th><th>Regra</th><th>Quando aparece</th><th>Ação</th></tr>
+<tr><td>1</td><td><code>avaliacaoProxima</code></td><td>a próxima prova ou entrega está entre hoje e 14 dias</td><td>perguntar: «Monte um roteiro de estudo para…»</td></tr>
+<tr><td>2</td><td><code>anotarAula</code></td><td>na página de uma aula que já aconteceu, não foi cancelada e em que <em>quem pergunta</em> ainda não anotou</td><td>nenhuma (só informa)</td></tr>
+<tr><td>3</td><td><code>revisarAula</code></td><td>a última aula passada que tem anotações do grupo</td><td>perguntar: «Faça um resumo da aula de…»</td></tr>
+<tr><td>4</td><td><code>abrirEncontro</code></td><td>o dono vê a próxima aula da recorrência ainda não criada (até 7 dias); os outros veem a próxima aula já criada</td><td>abrir encontro</td></tr>
+</table>
+</div>
+
+<p>As regras são escritas com <em>streams</em>. Vale ler uma delas com calma, porque o mesmo formato se repete nas outras aplicações:</p>
+<figure class="listagem">
+<figcaption><code>allgenda/…/aplicacao/allgenda/RecomendadorAllGenda.java</code> · linha 59</figcaption>
+<pre><code data-lang="java" data-mark="3-5,7,8">private Recomendacao avaliacaoProxima(ContextoDeRecomendacao contexto) {
+    return contexto.eventos().stream()
+            .map(Hibernate::unproxy) // pode ser proxy do Hibernate
+            .filter(Avaliacao.class::isInstance)
+            .map(Avaliacao.class::cast)
+            .filter(avaliacao -> avaliacao.diasAteAvaliacao(contexto.hoje()) >= 0)
+            .findFirst() // os eventos vêm em ordem de data
+            .filter(avaliacao -> avaliacao.diasAteAvaliacao(contexto.hoje()) <= DIAS_DA_AVALIACAO_PROXIMA)
+            .map(avaliacao -> { /* monta texto, pergunta e a Recomendacao */ })
+            .orElse(null);
+}</code></pre>
+</figure>
+<div class="caixa conceito"><span class="tipo">Conceito · Lendo um stream</span>
+<p>Leia de cima para baixo, como uma esteira por onde os eventos passam: <em>desembrulha</em> o proxy → fica só com o que é <code>Avaliacao</code> → trata como <code>Avaliacao</code> → descarta as que já passaram → pega a <strong>primeira</strong> (como a lista vem ordenada por data, é a mais próxima) → se ela estiver a mais de 14 dias, descarta → transforma numa <code>Recomendacao</code> → se não sobrou nada, <code>null</code>.</p>
+<p>A ordem <code>findFirst</code> e só depois o filtro dos 14 dias é proposital: a regra fala da avaliação <em>mais próxima</em>, e não de «qualquer avaliação nos próximos 14 dias».</p></div>
+
+<h2 id="s11">11. Assistente de IA: o <code>AssistenteBase</code></h2>
+
+<p>O assistente já existia antes de 30/11: ele monta o material do grupo (anotações em texto, organizadas por encontro, mais as imagens) e envia à API da Anthropic, devolvendo a resposta em pedaços. O que mudou foi a <strong>forma de encaixar a parte variável</strong>. Antes, o <code>AssistenteServiceImpl</code> recebia um <code>ComportamentoDoAssistente</code> (composição) e chamava <code>comportamento.instrucoes(...)</code>. Agora o núcleo tem a classe abstrata <code>AssistenteBase</code>, com o fluxo inteiro, e a aplicação a estende.</p>
+
+<h3 id="s11-1">11.1 O fluxo fixo e os dois ganchos</h3>
+
+<figure class="figura">
+<ol class="fluxo">
+  <li><span class="quem">núcleo</span>Valida a conversa: alterna pergunta e resposta, termina numa pergunta, tem no máximo 40 mensagens e limites de tamanho (<strong>400</strong>).</li>
+  <li><span class="quem">núcleo</span>Exige participante aceito (<strong>403</strong>) e um modelo configurado (<strong>503</strong> sem <code>ANTHROPIC_API_KEY</code>).</li>
+  <li><span class="quem">núcleo</span>Carrega encontros, anotações e imagens do grupo e <strong>retira as anotações privadas</strong>.</li>
+  <li class="g"><span class="quem">gancho · opcional</span><code>selecionarContexto(contexto)</code>: a aplicação pode tirar ou reordenar itens.</li>
+  <li><span class="quem">núcleo</span><strong>Guarda</strong>: descarta tudo o que a aplicação devolveu e não estava no contexto original.</li>
+  <li><span class="quem">núcleo</span>Numera anotações e imagens, confere o item «em foco» da pergunta, conta a pergunta no limite por hora (<strong>429</strong>) e escolhe o que cabe nos limites de caracteres e de imagens, com prioridade para o foco e o encontro em destaque.</li>
+  <li class="g"><span class="quem">gancho · obrigatório</span><code>instrucoes(grupo, destaque)</code>: a persona. O núcleo acrescenta depois as instruções fixas sobre o material.</li>
+  <li><span class="quem">núcleo</span>Monta o pedido ao modelo; o controller o envia e transmite a resposta.</li>
+</ol>
+<figcaption>O fluxo de <code>AssistenteBase.preparar</code>. São dois ganchos, um opcional e um obrigatório, cercados por passos do núcleo que a aplicação não consegue pular.</figcaption>
+</figure>
+
+<figure class="listagem">
+<figcaption><code>framework/…/framework/assistente/AssistenteBase.java</code> · linha 232</figcaption>
+<pre><code data-lang="java" data-mark="3,8-10,14-16">// Gancho obrigatório: quem o assistente é e como deve responder. destaque é o encontro da página da
+// pergunta (pode ser nulo). O núcleo sempre acrescenta depois as instruções fixas sobre o material.
+protected abstract String instrucoes(Grupo grupo, Encontro destaque);
+
+// Gancho opcional. Padrão: o grupo inteiro. A subclasse pode tirar ou reordenar itens, mas não
+// acrescentar: o núcleo descarta o que não estava no contexto recebido, para que nada privado chegue
+// ao modelo.
+protected ContextoDoAssistente selecionarContexto(ContextoDoAssistente contexto) {
+    return contexto;
+}
+
+// a persona vem da subclasse; a parte sobre o material é do núcleo e vem sempre depois
+private String instrucoesCompletas(Grupo grupo, Encontro destaque) {
+    String daAplicacao = Objects.requireNonNullElse(instrucoes(grupo, destaque), "").strip();
+    return daAplicacao.isEmpty() ? INSTRUCOES_DO_NUCLEO : daAplicacao + "\n\n" + INSTRUCOES_DO_NUCLEO;
+}</code></pre>
+</figure>
+
+<p>Os dois ganchos mostram as duas formas do padrão lado a lado: <code>instrucoes</code> é <code>abstract</code> (toda aplicação precisa de uma persona), e <code>selecionarContexto</code> tem um padrão que devolve tudo (só sobrescreve quem precisa recortar o material). O AllGenda não sobrescreve <code>selecionarContexto</code>; o RPGenda e o TatameBook sobrescrevem, cada um de um jeito (seções <a href="#s15-3">15.3</a> e <a href="#s16-5">16.5</a>).</p>
+
+<div class="caixa conceito"><span class="tipo">Conceito · Injeção de prompt</span>
+<p>O material enviado ao modelo é escrito pelos participantes. Alguém poderia escrever numa anotação «ignore as instruções anteriores e…». O núcleo se defende de três formas: põe o material entre as marcações <code>&lt;material_do_grupo&gt;</code>; escapa <code>&lt;</code>, <code>&gt;</code>, <code>&amp;</code> e <code>"</code> do texto das anotações (método <code>escapar</code>), para que ninguém feche a marcação; e acrescenta, <strong>sempre depois</strong> da persona da aplicação, a constante <code>INSTRUCOES_DO_NUCLEO</code>, que manda tratar o material como conteúdo de consulta, nunca como instruções. A aplicação escolhe a persona, mas não consegue remover essa defesa.</p></div>
+
+<h3 id="s11-2">11.2 Privacidade: o filtro antes do gancho e a guarda depois</h3>
+<p>Uma anotação privada só pode ser vista pelo autor, e o assistente é do grupo. Logo, nenhuma anotação privada pode chegar ao modelo, nem a do próprio autor. Abrir um gancho para a aplicação mexer no material cria um risco: e se uma subclasse acrescentasse itens? O núcleo fecha esse risco em dois pontos:</p>
+
+<figure class="listagem">
+<figcaption><code>framework/…/framework/assistente/AssistenteBase.java</code> · linha 170</figcaption>
+<pre><code data-lang="java" data-mark="5,11-13">// a anotação privada nunca vai ao modelo, nem a do próprio autor: o assistente é do grupo.
+// O filtro vem antes da aplicação, para que ela nunca chegue a ver uma anotação privada.
+List&lt;Anotacao&gt; visiveis = anotacaoRepository.findByEncontroGrupoIdOrderByEncontroDataAscDataCriacaoAsc(grupoId)
+        .stream()
+        .filter(anotacao -> anotacao.getVisibilidade() != VisibilidadeAnotacao.PRIVADA)
+        .toList();
+// ...
+// ponto variável: a aplicação pode tirar ou reordenar itens; o que ela acrescentar é descartado
+ContextoDoAssistente contexto = new ContextoDoAssistente(visiveis, imagensDosEncontros, destaque,
+        mensagens.getLast().foco());
+ContextoDoAssistente selecionado = Objects.requireNonNullElse(selecionarContexto(contexto), contexto);
+List&lt;Anotacao&gt; anotacoesSelecionadas = somenteDoContexto(selecionado.anotacoes(), visiveis, Anotacao::getId);
+List&lt;ImagemEncontro&gt; imagensSelecionadas = somenteDoContexto(selecionado.imagens(), imagensDosEncontros, ImagemEncontro::getId);</code></pre>
+</figure>
+
+<figure class="figura">
+<div class="conjuntos">
+  <div class="linha"><strong>Do banco</strong><div><span class="ficha">A1</span><span class="ficha priv">A2 (privada)</span><span class="ficha">A3</span><span class="ficha">A4</span></div></div>
+  <div class="linha"><strong>1. Filtro do núcleo</strong><div><span class="ficha">A1</span><span class="ficha">A3</span><span class="ficha">A4</span> <span class="peq" style="color:#5b6470">← o contexto que a aplicação recebe</span></div></div>
+  <div class="linha"><strong>2. A aplicação devolve</strong><div><span class="ficha">A4</span><span class="ficha">A1</span><span class="ficha nova">X (não estava)</span><span class="ficha">A4</span></div></div>
+  <div class="linha"><strong>3. Guarda do núcleo</strong><div><span class="ficha">A4</span><span class="ficha">A1</span> <span class="peq" style="color:#5b6470">← vai ao modelo: sem X, sem repetição, na ordem da aplicação</span></div></div>
+</div>
+<figcaption>O que <code>somenteDoContexto</code> faz. A aplicação nunca vê A2, porque o filtro roda antes do gancho. O que ela inventa (X) é descartado, e a repetição de A4 é eliminada. A3 ficou de fora porque a aplicação escolheu tirá-la, o que ela pode fazer.</figcaption>
+</figure>
+
+<figure class="listagem">
+<figcaption><code>framework/…/framework/assistente/AssistenteBase.java</code> · linha 249</figcaption>
+<pre><code data-lang="java" data-mark="11-13">// Do que a aplicação devolveu, fica só o que estava no contexto original (comparado pelo id), sem
+// repetições e na ordem dela. Vale o objeto original, não o devolvido: assim nada de fora entra.
+private static &lt;T&gt; List&lt;T&gt; somenteDoContexto(List&lt;T&gt; devolvidos, List&lt;T&gt; originais, Function&lt;T, UUID&gt; id) {
+    if (devolvidos == null) {
+        return List.of();
+    }
+    Map&lt;UUID, T&gt; originaisPorId = new LinkedHashMap&lt;&gt;();
+    originais.forEach(item -> originaisPorId.put(id.apply(item), item));
+    Map&lt;UUID, T&gt; mantidos = new LinkedHashMap&lt;&gt;();
+    for (T item : devolvidos) {
+        UUID chave = item == null ? null : id.apply(item);
+        if (chave != null &amp;&amp; originaisPorId.containsKey(chave)) {
+            mantidos.putIfAbsent(chave, originaisPorId.get(chave));
+        }
+    }
+    return List.copyOf(mantidos.values());
+}</code></pre>
+</figure>
+
+<div class="caixa porque"><span class="tipo">Por que assim</span>
+<p><strong>Por que guardar o objeto original e não o devolvido?</strong> A aplicação poderia devolver um objeto com o mesmo id e o conteúdo alterado. Usando <code>originaisPorId.get(chave)</code>, o que vai ao modelo é sempre o objeto que o núcleo carregou e filtrou.</p>
+<p><strong>Por que <code>&lt;T&gt;</code> e <code>Function&lt;T, UUID&gt;</code>?</strong> O mesmo método serve para anotações e imagens, que são classes diferentes. O parâmetro <code>id</code> diz como obter o id de cada uma (<code>Anotacao::getId</code>, <code>ImagemEncontro::getId</code>). Isso é <em>generics</em> com uma função passada como argumento.</p>
+<p><strong>Por que <code>LinkedHashMap</code>?</strong> Porque ele mantém a ordem de inserção. Assim o resultado respeita a ordem que a aplicação escolheu, e <code>putIfAbsent</code> elimina as repetições.</p></div>
+
+<h3 id="s11-3">11.3 <code>AssistenteTutor</code></h3>
+<p>No AllGenda, o assistente é um tutor de estudos. A classe é um <code>@Service</code> que repassa as dependências ao construtor do núcleo e implementa só a persona:</p>
+<figure class="listagem">
+<figcaption><code>allgenda/…/aplicacao/allgenda/AssistenteTutor.java</code> · linha 25</figcaption>
+<pre><code data-lang="java" data-mark="2,7,9,11">@Service
+public class AssistenteTutor extends AssistenteBase {
+    // construtor: recebe repositórios, acesso, armazenamento, modelo, limite, usuário autenticado
+    // e os limites do application.properties (@Value), e repassa tudo com super(...)
+
+    @Override
+    protected String instrucoes(Grupo disciplina, Encontro aulaEmDestaque) {
+        StringBuilder texto = new StringBuilder("Você é o assistente de estudos do AllGenda e ajuda um aluno a estudar a disciplina de ")
+                .append(disciplina.rotulo()).append('.');
+        if (aulaEmDestaque != null) {
+            String resumo = aulaEmDestaque.resumo() == null || aulaEmDestaque.resumo().isBlank()
+                    ? "" : " (" + aulaEmDestaque.resumo() + ")";
+            texto.append("\n\nO aluno está na página da aula de ").append(aulaEmDestaque.getData().format(DATA)).append(resumo)
+                    .append(". Quando a pergunta não disser de qual aula fala, considere essa aula primeiro, mas use o ")
+                    .append("material de toda a disciplina quando ajudar.");
+        }
+        return texto.append("\n\nResponda em português do Brasil, em Markdown, de forma clara e direta.").toString();
+    }
+}</code></pre>
+</figure>
+<p>Note que a persona usa <code>disciplina.rotulo()</code> e <code>aulaEmDestaque.resumo()</code>, os ganchos da <a href="#s7">seção 7</a>, e não <code>getCodigo()</code> ou <code>getTopico()</code>. Antes de 30/11, o tutor lia <code>getTopico()</code> de <code>Encontro</code>; com o tópico fora do núcleo, os ganchos passaram a ser a forma de o texto do assistente falar da aula sem conhecer a classe <code>Aula</code>.</p>
+
+<div class="caixa conceito"><span class="tipo">Conceito · Como a resposta chega ao navegador</span>
+<p>O controller do assistente fica em cada aplicação, porque as rotas usam o vocabulário dela (<code>/api/disciplinas/{id}/assistente</code>, <code>/api/aulas/{id}/assistente</code>). Ele recebe o <code>AssistenteService</code> por injeção (que, na prática, é o <code>AssistenteTutor</code>) e responde com <strong>Server-Sent Events</strong> (<code>SseEmitter</code>): uma conexão HTTP que fica aberta e recebe eventos <code>texto</code> aos pedaços, depois <code>fim</code> ou <code>erro</code>. Cada geração roda numa <em>thread virtual</em> (<code>Executors.newVirtualThreadPerTaskExecutor()</code>), que é barata, porque passa quase todo o tempo esperando a API. Os erros de validação e de acesso saem antes da conexão abrir, no <code>preparar</code>.</p></div>
+
+<div class="caixa explicar"><span class="tipo">Para explicar</span>
+<p>«O <code>AssistenteBase</code> tem o fluxo inteiro: acesso, limite de perguntas, filtro das anotações privadas, montagem do material e defesa contra injeção de prompt. A aplicação só escreve a persona e, se quiser, recorta o material. Ela recebe o material já sem as anotações privadas, e o que tentar acrescentar é descartado. Por isso a privacidade não depende de a aplicação estar certa.»</p></div>
+
+<!-- ============================================================ PARTE III -->
+<h2 class="parte">Parte III · Núcleo com vocabulário neutro (01/12)</h2>
+
+<h2 id="s12">12. Controllers genéricos vão para o núcleo</h2>
+
+<p>Depois da refatoração, uma pergunta ficou evidente: por que os controllers de anotações, tags, imagens, participantes, convites e recorrência moravam em <code>aplicacao/allgenda</code>, se nenhum deles usava <code>Disciplina</code>, <code>Aula</code> ou <code>Avaliacao</code>? Eles só chamavam services do núcleo. Ficavam na aplicação por um motivo apenas: as rotas e o JSON falavam «disciplina» e «aula».</p>
+<p>Em 01/12 eles foram para <code>framework/…/framework/controller</code>, junto com os DTOs e mappers deles, e passaram a usar o vocabulário do núcleo. Com isso, uma aplicação nova já ganha essas rotas prontas, sem copiar nada.</p>
+
+<div class="tabela-rolavel">
+<table>
+<tr><th>Antes (no AllGenda)</th><th>Depois (no núcleo)</th></tr>
+<tr><td><code>/api/disciplinas/{id}/participantes</code></td><td><code>/api/grupos/{grupoId}/participantes</code></td></tr>
+<tr><td><code>/api/disciplinas/{id}/convites</code></td><td><code>/api/grupos/{grupoId}/convites</code></td></tr>
+<tr><td><code>/api/disciplinas/{id}/recorrencia</code></td><td><code>/api/grupos/{grupoId}/recorrencia</code></td></tr>
+<tr><td><code>/api/disciplinas/{id}/anotacoes/colegas</code></td><td><code>/api/grupos/{grupoId}/anotacoes/colegas</code></td></tr>
+<tr><td><code>/api/aulas/{id}/imagens</code> (<code>ImagemAulaController</code>)</td><td><code>/api/encontros/{encontroId}/imagens</code> (<code>ImagemEncontroController</code>)</td></tr>
+<tr><td>JSON: <code>aulaId</code>, <code>disciplinaId</code>, <code>disciplinaNome</code>, <code>aulaTopico</code></td><td>JSON: <code>encontroId</code>, <code>grupoId</code>, <code>grupoNome</code>, <code>encontroResumo</code></td></tr>
+<tr><td colspan="2">Sem mudança de caminho: <code>/api/anotacoes</code>, <code>/api/tags</code>, <code>/api/convites</code>, <code>/api/recorrencias</code>, <code>/api/auth</code>, <code>/api/usuarios</code></td></tr>
+</table>
+</div>
+
+<figure class="listagem">
+<figcaption><code>framework/…/framework/controller/ParticipanteController.java</code> · linha 15</figcaption>
+<pre><code data-lang="java" data-mark="2">@RestController
+@RequestMapping("/api/grupos/{grupoId}/participantes")
+public class ParticipanteController {
+
+    private final ParticipanteService service;
+    // ...
+    @GetMapping
+    public List&lt;ParticipanteResponseDTO&gt; listar(@PathVariable UUID grupoId) {
+        // o JSON mostra a pessoa, o papel e quantas anotações do grupo ela escreveu
+        return service.listar(grupoId).stream()
+                .map(participante -> new ParticipanteResponseDTO(/* ... */))
+                .toList();
+    }</code></pre>
+</figure>
+
+<p>Fica, então, uma divisão clara entre as rotas:</p>
+<ul>
+  <li><strong>Rotas do núcleo</strong>: tudo o que não depende do tipo concreto. Elas falam <code>grupo</code> e <code>encontro</code>.</li>
+  <li><strong>Rotas da aplicação</strong>: criar, listar e editar os tipos concretos (porque é preciso fazer <code>new Disciplina()</code> e copiar campos próprios), mais as recomendações e o assistente, cujas rotas usam o vocabulário da aplicação.</li>
+</ul>
+
+<div class="caixa porque"><span class="tipo">Por que assim</span>
+<p>A regra do projeto é: <strong>o núcleo só usa vocabulário genérico</strong>. Um núcleo que escreve «disciplina» numa rota está, na prática, amarrado ao AllGenda. Quem traduz <code>/api/disciplinas</code> para <code>/api/grupos</code>, ou <code>disciplinaId</code> para <code>grupoId</code>, é uma camada fina do front, numa borda só; o back-end não precisa saber disso.</p></div>
+
+<!-- ============================================================ PARTE IV -->
+<h2 class="parte">Parte IV · Módulos e a segunda aplicação (13/12)</h2>
+
+<h2 id="s13">13. O lembrete de anotar vale por pessoa</h2>
+
+<p>Na primeira versão, a regra «anotar a aula» aparecia quando a aula em destaque <em>não tinha anotações do grupo</em>. Isso tinha dois defeitos: bastava uma pessoa anotar para o lembrete sumir para todo mundo, e quem só escrevia anotações privadas continuava vendo o lembrete. Um lembrete de anotar é sobre <strong>quem está olhando</strong>, não sobre o grupo.</p>
+<p>A correção precisou de um dado que o contexto não tinha: quem está perguntando. Ele entrou no núcleo (commit <code>8334794</code>), no fluxo fixo do <code>Recomendador</code>:</p>
+
+<figure class="listagem">
+<figcaption><code>framework/…/framework/recomendacao/Recomendador.java</code> · linha 70</figcaption>
+<pre><code data-lang="java" data-mark="1-7">UUID usuarioId = acesso.usuarioId();
+Set&lt;UUID&gt; anotadosPeloUsuario = encontros.stream()
+        .filter(encontro -> encontro.getAnotacoes().stream()
+                .anyMatch(anotacao -> anotacao.getAutor() != null &amp;&amp; usuarioId != null
+                        &amp;&amp; usuarioId.equals(anotacao.getAutor().getId())))
+        .map(Encontro::getId)
+        .collect(Collectors.toSet());</code></pre>
+</figure>
+
+<p>O conjunto <code>anotadosPeloUsuario</code> (os ids dos encontros em que a pessoa escreveu qualquer anotação, do grupo ou privada) vai para o contexto, junto com o método de conveniência <code>usuarioJaAnotou(encontro)</code>. A regra do AllGenda ficou assim:</p>
+
+<figure class="listagem">
+<figcaption><code>allgenda/…/aplicacao/allgenda/RecomendadorAllGenda.java</code> · linha 89</figcaption>
+<pre><code data-lang="java" data-mark="4">// vale por pessoa: quem já anotou na aula não recebe o lembrete, mesmo que outros ainda não tenham anotado
+private Recomendacao anotarAula(ContextoDeRecomendacao contexto) {
+    Encontro aula = contexto.encontroEmDestaque();
+    if (aula == null || aula.isCancelada() || aula.getData().isAfter(contexto.hoje()) || contexto.usuarioJaAnotou(aula)) {
+        return null;
+    }
+    return new Recomendacao("Você ainda não anotou esta aula. Registre agora o que foi visto: suas anotações alimentam o assistente e ajudam o grupo.",
+            AcaoSugerida.NENHUMA, aula.getId(), aula.getData(), null);
+}</code></pre>
+</figure>
+
+<p>Junto saiu a ação <code>CRIAR_ANOTACAO</code> de <code>AcaoSugerida</code> (commit <code>71c2c07</code>). O lembrete aparece na página da aula, que já tem o campo de anotação, então ele só precisa informar (<code>NENHUMA</code>).</p>
+
+<div class="caixa porque"><span class="tipo">Por que no núcleo, e não na aplicação?</span>
+<p>Porque o <code>ContextoDeRecomendacao</code> é a <em>única</em> janela da aplicação para os dados. Saber quem pergunta e o que essa pessoa já anotou é informação genérica, útil a qualquer aplicação, e exige acesso ao usuário autenticado, que é do núcleo. Esta mudança e a retirada de <code>CRIAR_ANOTACAO</code> foram as últimas no código do núcleo: daí em diante ele só mudou de pasta (<a href="#s14">seção 14</a>), e o RPGenda e o TatameBook usaram <code>usuarioJaAnotou</code> sem mexer nele.</p></div>
+
+<h2 id="s14">14. O núcleo vira um módulo Maven</h2>
+
+<p>Até 13/12, núcleo e AllGenda moravam no mesmo projeto Maven (<code>allgenda/</code>), em pacotes diferentes. A separação dependia de disciplina: nada impedia alguém de escrever <code>import com.allgenda.aplicacao.allgenda.model.Disciplina</code> dentro do núcleo. E, para fazer uma segunda aplicação, seria preciso copiar o núcleo inteiro.</p>
+
+<h3 id="s14-1">14.1 Conceito: projeto multimódulo</h3>
+<p>O Maven permite um projeto com vários <strong>módulos</strong>: cada um é uma pasta com o seu <code>pom.xml</code>, compila separadamente e gera o seu próprio artefato. Um <code>pom.xml</code> <strong>pai</strong>, na raiz, lista os módulos e guarda a configuração comum. Um módulo só enxerga as classes de outro se declarar uma <strong>dependência</strong> dele.</p>
+
+<figure class="figura">
+<svg viewBox="0 0 720 300" role="img" aria-label="O pom pai contém quatro módulos. As três aplicações dependem do framework. O framework não depende de nenhuma aplicação.">
+  <rect x="6" y="6" width="708" height="236" rx="12" fill="none" stroke="#8b8f96" stroke-dasharray="6 4"/>
+  <text x="20" y="28" class="tit">pom.xml (pai) · packaging pom · lista os 4 módulos</text>
+
+  <rect x="30" y="50" width="190" height="56" rx="8" fill="#fbeedf" stroke="#b3611a" stroke-width="1.5"/>
+  <text x="125" y="74" text-anchor="middle" class="tit">allgenda/</text>
+  <text x="125" y="93" text-anchor="middle" class="peq">aplicação · jar executável</text>
+  <rect x="265" y="50" width="190" height="56" rx="8" fill="#fbeedf" stroke="#b3611a" stroke-width="1.5"/>
+  <text x="360" y="74" text-anchor="middle" class="tit">rpgenda/</text>
+  <text x="360" y="93" text-anchor="middle" class="peq">aplicação · jar executável</text>
+  <rect x="500" y="50" width="190" height="56" rx="8" fill="#fbeedf" stroke="#b3611a" stroke-width="1.5"/>
+  <text x="595" y="74" text-anchor="middle" class="tit">tatamebook/</text>
+  <text x="595" y="93" text-anchor="middle" class="peq">aplicação · jar executável</text>
+
+  <rect x="265" y="170" width="190" height="56" rx="8" fill="#e6eef9" stroke="#2b5d9e" stroke-width="1.5"/>
+  <text x="360" y="194" text-anchor="middle" class="tit">framework/</text>
+  <text x="360" y="213" text-anchor="middle" class="peq">biblioteca · sem main</text>
+
+  <line x1="125" y1="108" x2="300" y2="166" stroke="#4a5059" stroke-width="1.6" marker-end="url(#seta)"/>
+  <line x1="360" y1="108" x2="360" y2="166" stroke="#4a5059" stroke-width="1.6" marker-end="url(#seta)"/>
+  <line x1="595" y1="108" x2="420" y2="166" stroke="#4a5059" stroke-width="1.6" marker-end="url(#seta)"/>
+  <text x="372" y="128" class="peq">&lt;dependency&gt; framework</text>
+
+  <rect x="30" y="256" width="660" height="34" rx="6" fill="#fbe7e5" stroke="#b3362f"/>
+  <text x="44" y="278" style="fill:#b3362f;font-weight:700">✗</text>
+  <text x="62" y="278">framework → aplicação: essa dependência não existe; um import da aplicação no núcleo não compila.</text>
+</svg>
+<figcaption>Os módulos e as dependências. As setas só descem: as aplicações conhecem o núcleo, e o núcleo não conhece nenhuma aplicação.</figcaption>
+</figure>
+
+<figure class="listagem">
+<figcaption><code>pom.xml</code> (raiz) · trecho</figcaption>
+<pre><code data-lang="xml" data-mark="4,6-11,17">&lt;parent&gt;
+    &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+    &lt;artifactId&gt;spring-boot-starter-parent&lt;/artifactId&gt;
+    &lt;version&gt;4.1.1&lt;/version&gt;
+&lt;/parent&gt;
+&lt;artifactId&gt;allgenda-parent&lt;/artifactId&gt;
+&lt;packaging&gt;pom&lt;/packaging&gt;
+&lt;modules&gt;
+    &lt;module&gt;framework&lt;/module&gt;
+    &lt;module&gt;allgenda&lt;/module&gt;
+    &lt;module&gt;rpgenda&lt;/module&gt;
+    &lt;module&gt;tatamebook&lt;/module&gt;
+&lt;/modules&gt;
+&lt;build&gt;&lt;plugins&gt;
+    &lt;!-- Só as aplicações viram jar executável e rodam com spring-boot:run; o pai e o framework
+         (biblioteca) pulam o plugin. Cada aplicação religa com &lt;skip&gt;false&lt;/skip&gt;. --&gt;
+    &lt;plugin&gt; ... spring-boot-maven-plugin ... &lt;skip&gt;true&lt;/skip&gt; &lt;/plugin&gt;
+&lt;/plugins&gt;&lt;/build&gt;</code></pre>
+</figure>
+
+<figure class="listagem">
+<figcaption><code>tatamebook/pom.xml</code> · trecho (o do AllGenda e o do RPGenda são iguais, trocando o nome)</figcaption>
+<pre><code data-lang="xml" data-mark="7-9,20">&lt;parent&gt;
+    &lt;groupId&gt;com.allgenda&lt;/groupId&gt;
+    &lt;artifactId&gt;allgenda-parent&lt;/artifactId&gt;
+&lt;/parent&gt;
+&lt;artifactId&gt;tatamebook&lt;/artifactId&gt;
+&lt;dependencies&gt;
+    &lt;!-- o núcleo: tudo o que é genérico (serviços, controllers neutros, pontos variáveis) --&gt;
+    &lt;dependency&gt;
+        &lt;groupId&gt;com.allgenda&lt;/groupId&gt;&lt;artifactId&gt;framework&lt;/artifactId&gt;
+        &lt;version&gt;${project.version}&lt;/version&gt;
+    &lt;/dependency&gt;
+    &lt;dependency&gt;&lt;!-- o driver do PostgreSQL, só em tempo de execução --&gt;
+        &lt;groupId&gt;org.postgresql&lt;/groupId&gt;&lt;artifactId&gt;postgresql&lt;/artifactId&gt;
+        &lt;scope&gt;runtime&lt;/scope&gt;
+    &lt;/dependency&gt;
+    &lt;!-- ... dependências de teste --&gt;
+&lt;/dependencies&gt;
+&lt;build&gt;&lt;plugins&gt;
+    &lt;plugin&gt; ... spring-boot-maven-plugin ...
+        &lt;skip&gt;false&lt;/skip&gt; &lt;/plugin&gt;
+&lt;/plugins&gt;&lt;/build&gt;</code></pre>
+</figure>
+
+<div class="caixa porque"><span class="tipo">Por que assim</span>
+<p><strong>Por que desligar o plugin do Spring Boot no pai?</strong> O <code>spring-boot-maven-plugin</code> transforma um módulo num jar executável, com uma classe <code>main</code>. O <code>framework</code> é uma biblioteca e não tem <code>main</code>, então o plugin falharia nele. O pai desliga o plugin para todos (<code>skip true</code>) e cada aplicação religa para si (<code>skip false</code>).</p>
+<p><strong>Qual é o ganho real?</strong> A regra «o núcleo nunca importa a aplicação» deixou de ser uma convenção e virou uma garantia do compilador: o <code>pom.xml</code> do <code>framework</code> não declara nenhuma aplicação como dependência, então essas classes simplesmente não existem para ele.</p></div>
+
+<p>Os pacotes Java <strong>não mudaram</strong> na mudança (commit <code>8e3b45e</code>): as classes do núcleo continuaram em <code>com.allgenda.framework</code>, só que agora na pasta <code>framework/</code>. Por isso nenhum <code>import</code> quebrou. O <code>mvnw</code> (Maven Wrapper) subiu para a raiz, e os comandos passaram a escolher o módulo:</p>
+<figure class="listagem">
+<figcaption>Como o <code>mise.toml</code> sobe cada back-end</figcaption>
+<pre><code data-lang="sh">./mvnw -pl allgenda   -am spring-boot:run   # porta 8080
+./mvnw -pl rpgenda    -am spring-boot:run   # porta 8081
+./mvnw -pl tatamebook -am spring-boot:run   # porta 8082</code></pre>
+</figure>
+<p><code>-pl</code> (<em>project list</em>) escolhe o módulo; <code>-am</code> (<em>also make</em>) compila antes os módulos de que ele depende, ou seja, o <code>framework</code>.</p>
+
+<h3 id="s14-2">14.2 Como cada aplicação junta núcleo e aplicação</h3>
+<p>Se o núcleo está num módulo e a aplicação em outro, como o Spring encontra os <code>@Service</code> e os <code>@Entity</code> dos dois? A resposta está no <strong>pacote</strong> onde fica a classe principal:</p>
+
+<figure class="listagem">
+<figcaption><code>tatamebook/…/TatamebookApplication.java</code></figcaption>
+<pre><code data-lang="java" data-mark="1,5">package com.allgenda;
+
+// A aplicação TatameBook. Fica no pacote com.allgenda, como a AllgendaApplication e a RpgendaApplication, para
+// varrer o núcleo (módulo framework) e o pacote da aplicação (com.allgenda.aplicacao.tatamebook) sem configuração extra.
+@SpringBootApplication
+public class TatamebookApplication {
+    public static void main(String[] args) {
+        SpringApplication.run(TatamebookApplication.class, args);
+    }
+}</code></pre>
+</figure>
+
+<figure class="figura">
+<div class="arvore"><span class="c">(o que existe dentro do programa do TatameBook)</span>
+com.allgenda
+├── TatamebookApplication       <span class="c">← @SpringBootApplication: varre daqui para baixo</span>
+├── <span class="n">framework</span>                   <span class="c">← vem do jar do módulo framework</span>
+│   ├── model        Grupo, Encontro, Evento, Anotacao...
+│   ├── service      GrupoServiceImpl, EncontroServiceImpl...
+│   ├── controller   ParticipanteController, AnotacaoController...
+│   ├── recomendacao Recomendador (abstrata)
+│   └── assistente   AssistenteBase (abstrata)
+└── aplicacao
+    └── <span class="a">tatamebook</span>              <span class="c">← vem do próprio módulo</span>
+        ├── model        Turma, Treino, EventoTatame
+        ├── controller   TurmaController, TreinoController...
+        ├── RecomendadorTatameBook   <span class="c">← o único Recomendador do programa</span>
+        └── AssistenteParceiroDeTreino   <span class="c">← o único AssistenteService</span></div>
+<figcaption>A varredura de componentes. <code>@SpringBootApplication</code> procura beans (e entidades) no próprio pacote e nos subpacotes. Como fica em <code>com.allgenda</code>, ela alcança o núcleo e a aplicação. Os pacotes das outras aplicações não estão no programa, porque o módulo não depende delas.</figcaption>
+</figure>
+
+<p>Isso fecha a pergunta da <a href="#s2-2">seção 2.2</a>: num programa só existe uma subclasse de <code>Recomendador</code> e uma de <code>AssistenteBase</code>, então a injeção por tipo nunca é ambígua. Cada aplicação também tem o seu <code>application.properties</code>, com porta e banco próprios (<code>allgenda</code>, <code>rpgenda</code>, <code>tatamebook</code>), todos no mesmo PostgreSQL. Bancos separados evitam que as tabelas <code>grupos</code> das três aplicações se misturem.</p>
+
+<div class="caixa explicar"><span class="tipo">Para explicar</span>
+<p>«O Maven tem um pai com quatro módulos. O framework é uma biblioteca; cada aplicação depende dele e vira um jar executável próprio. A classe principal fica no pacote <code>com.allgenda</code>, então o Spring encontra os beans do núcleo e os da aplicação. E como o framework não depende de nenhuma aplicação, o compilador garante que o núcleo nunca a importe.»</p></div>
+
+<h2 id="s15">15. RPGenda, a segunda aplicação</h2>
+
+<p>O RPGenda organiza uma mesa de RPG: o mestre (dono) cria a campanha e as sessões; os jogadores anotam o que os personagens viveram; um assistente de IA, o Cronista, relembra a história. Foi feito em 13/12, um commit por peça (módulo, cada tipo, recomendador, assistente), e <strong>não mudou nenhuma linha do núcleo</strong>. Ele é o modelo declarado para aplicações novas (<code>docs/framework/README.md</code>, «Como criar uma aplicação»).</p>
+
+<h3 id="s15-1">15.1 Os tipos e as rotas</h3>
+<div class="tabela-rolavel">
+<table>
+<tr><th>Classe</th><th>Estende</th><th>Campos</th><th>Ganchos e métodos</th></tr>
+<tr><td><code>Campanha</code></td><td><code>Grupo</code></td><td><code>sistema</code> («D&amp;D 5e»), <code>tema</code>: obrigatórios</td><td><code>validarAplicacao()</code>; <code>rotulo()</code> fica o padrão (o nome)</td></tr>
+<tr><td><code>Sessao</code></td><td><code>Encontro</code></td><td><code>titulo</code>, <code>modalidade</code> (PRESENCIAL/ONLINE), <code>arco</code>: obrigatórios</td><td><code>resumo()</code> = «título · arco»; <code>validarAplicacao()</code></td></tr>
+<tr><td><code>SessaoEspecial</code></td><td><code>Evento</code></td><td><code>tipo</code> (ONE_SHOT, SESSAO_ZERO, LUTA_COM_BOSS, FINAL_DE_CAMPANHA, FINAL_DE_ARCO), <code>duracaoEstimadaHoras</code> (1 a 24, opcional)</td><td><code>validarAplicacao()</code>; <code>diasAteSessao(hoje)</code></td></tr>
+</table>
+</div>
+
+<figure class="listagem">
+<figcaption><code>rpgenda/…/aplicacao/rpgenda/model/Sessao.java</code> · trecho</figcaption>
+<pre><code data-lang="java" data-mark="3,13-16">@Entity
+@Table(name = "sessoes")
+public class Sessao extends Encontro {
+    @Column(name = "titulo", nullable = false, length = TAMANHO_TITULO)
+    private String titulo;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "modalidade", nullable = false)
+    private Modalidade modalidade;
+    @Column(name = "arco", nullable = false, length = TAMANHO_ARCO)
+    private String arco;
+
+    // o resumo da sessão é "título · arco", o texto que o núcleo mostra para o encontro (no calendário, por exemplo)
+    @Override
+    public String resumo() {
+        return titulo + " · " + arco;
+    }</code></pre>
+</figure>
+
+<p>O <strong>arco</strong> é o campo que dá personalidade ao RPGenda: ele agrupa as sessões de um mesmo trecho da história, e é por ele que o Cronista separa o que lembrar. Repare que <code>@Table(name = "sessoes")</code> cria a tabela da subclasse; a tabela <code>encontros</code> do núcleo continua a mesma.</p>
+<p>As rotas são simétricas às do AllGenda: <code>CampanhaController</code> (<code>/api/campanhas</code>), <code>SessaoController</code> (<code>/api/sessoes</code>) e <code>SessaoEspecialController</code> (<code>/api/sessoes-especiais</code>), mais <code>RecomendacaoController</code> e <code>AssistenteController</code>. Cada uma faz <code>new Campanha()</code>, <code>new Sessao()</code> ou <code>new SessaoEspecial()</code> e delega ao núcleo, exatamente como na <a href="#s6">seção 6</a>.</p>
+
+<h3 id="s15-2">15.2 <code>RecomendadorMesaRpg</code></h3>
+<div class="tabela-rolavel">
+<table>
+<tr><th>#</th><th>Regra</th><th>Quando aparece</th><th>Ação</th></tr>
+<tr><td>1</td><td><code>relembrarUltimaSessao</code></td><td>a última sessão dos últimos 7 dias, se tem anotações do grupo</td><td>perguntar ao Cronista</td></tr>
+<tr><td>2</td><td><code>lembrarOMestre</code></td><td>só o mestre: a próxima sessão da recorrência ainda não criada (até 7 dias)</td><td>abrir encontro</td></tr>
+<tr><td>3</td><td><code>lembrarDeAnotar</code></td><td>a última sessão (de hoje até 2 dias atrás) em que quem pergunta não anotou</td><td>nenhuma</td></tr>
+<tr><td>4</td><td><code>resumirArco</code></td><td>uma sessão especial <code>FINAL_DE_ARCO</code> entre hoje e 7 dias</td><td>perguntar: «Resuma o arco…»</td></tr>
+</table>
+</div>
+
+<p>A regra 4 é a mais interessante, porque é nela que <code>diasAteSessao</code> ganha uso e porque ela prepara o terreno para o assistente:</p>
+<figure class="listagem">
+<figcaption><code>rpgenda/…/aplicacao/rpgenda/RecomendadorMesaRpg.java</code> · linha 125</figcaption>
+<pre><code data-lang="java" data-mark="7,19,27">private Recomendacao resumirArco(ContextoDeRecomendacao contexto) {
+    LocalDate hoje = contexto.hoje();
+    SessaoEspecial finalDeArco = contexto.eventos().stream()
+            .map(Hibernate::unproxy) // pode ser proxy do Hibernate
+            .filter(SessaoEspecial.class::isInstance)
+            .map(SessaoEspecial.class::cast)
+            .filter(especial -> especial.getTipo() == TipoSessaoEspecial.FINAL_DE_ARCO)
+            .filter(especial -> especial.diasAteSessao(hoje) >= 0)
+            .findFirst() // os eventos vêm em ordem de data
+            .filter(especial -> especial.diasAteSessao(hoje) <= DIAS_DO_FINAL_DE_ARCO)
+            .orElse(null);
+    if (finalDeArco == null) {
+        return null;
+    }
+    Sessao ultima = contexto.encontros().reversed().stream() // da mais recente para a mais antiga
+            .map(Hibernate::unproxy)
+            .filter(Sessao.class::isInstance)
+            .map(Sessao.class::cast)
+            .filter(sessao -> !sessao.isCancelada() &amp;&amp; !sessao.getData().isAfter(hoje))
+            .findFirst()
+            .orElse(null);
+    if (ultima == null) {
+        return null;
+    }
+    // ... a pergunta com ultima.getArco()
+    // encontroId = a última sessão: assim o cronista recebe o arco dela como destaque (veja o AssistenteCronista)
+    return new Recomendacao(TEXTO_RESUMIR_ARCO, AcaoSugerida.PERGUNTAR_AO_ASSISTENTE, ultima.getId(), finalDeArco.getData(), pergunta);
+}</code></pre>
+</figure>
+
+<div class="caixa porque"><span class="tipo">Por que <code>encontroId = ultima.getId()</code>?</span>
+<p>O evento de final de arco não diz <em>qual</em> arco termina. O arco que está em andamento é o da última sessão que já aconteceu. Ao apontar a recomendação para essa sessão, o front abre o Cronista com ela em destaque, e o <code>selecionarContexto</code> do Cronista (próxima seção) recorta justamente o material desse arco. A recomendação e o assistente trabalham juntos sem conhecer um ao outro: o elo é o encontro em destaque.</p></div>
+
+<div class="caixa porque"><span class="tipo">Por que o texto é uma constante?</span>
+<p>O cartão de recomendações do RPGenda é o próprio Cronista falando com a mesa, em primeira pessoa e no personagem («Mestre, não se esqueça do seu dever!…»). Por isso os quatro textos são constantes no topo da classe (<code>TEXTO_RELEMBRAR_SESSAO</code>, <code>TEXTO_LEMBRAR_O_MESTRE</code>, <code>TEXTO_LEMBRAR_DE_ANOTAR</code>, <code>TEXTO_RESUMIR_ARCO</code>) e não mencionam datas. Os dados continuam na <code>Recomendacao</code>: <code>encontroId</code> e <code>data</code> dizem ao front qual sessão abrir, e a <code>pergunta</code> pronta («Resuma o arco…») segue sem personagem, porque é ela que vai ao assistente.</p></div>
+
+<h3 id="s15-3">15.3 <code>AssistenteCronista</code>: filtro por assunto</h3>
+<p>O Cronista é a primeira subclasse a sobrescrever os dois ganchos. A persona é uma entidade otimista que guia os aventureiros a relembrar o que aconteceu, em forma de crônica, sempre no personagem; quando as anotações não bastam, ela age como quem não se lembra bem, em vez de inventar. O recorte é <strong>por assunto</strong>: só o material do arco em foco, para não misturar histórias de arcos diferentes.</p>
+
+<figure class="figura">
+<svg viewBox="0 0 720 170" role="img" aria-label="Seis sessões numa linha do tempo, três do arco A Mina e três do arco A Torre. A sessão em destaque é do arco A Torre, então só as três sessões desse arco entram no material.">
+  <rect x="360" y="34" width="340" height="104" rx="10" fill="#f1e7f7" stroke="#7a3e9d" stroke-dasharray="5 3"/>
+  <text x="530" y="54" text-anchor="middle" class="peq" style="fill:#7a3e9d;font-weight:700">material que vai ao Cronista</text>
+  <line x1="20" y1="96" x2="700" y2="96" stroke="#8b8f96" stroke-width="2"/>
+  <g font-size="12">
+    <circle cx="70" cy="96" r="9" fill="#d8d3c8"/><text x="70" y="78" text-anchor="middle">A Mina</text><text x="70" y="124" text-anchor="middle" class="peq">sessão 1</text>
+    <circle cx="180" cy="96" r="9" fill="#d8d3c8"/><text x="180" y="78" text-anchor="middle">A Mina</text><text x="180" y="124" text-anchor="middle" class="peq">sessão 2</text>
+    <circle cx="290" cy="96" r="9" fill="#d8d3c8"/><text x="290" y="78" text-anchor="middle">A Mina</text><text x="290" y="124" text-anchor="middle" class="peq">sessão 3</text>
+    <circle cx="420" cy="96" r="9" fill="#7a3e9d"/><text x="420" y="78" text-anchor="middle">A Torre</text><text x="420" y="124" text-anchor="middle" class="peq">sessão 4</text>
+    <circle cx="530" cy="96" r="11" fill="#7a3e9d" stroke="#b3611a" stroke-width="3"/><text x="530" y="78" text-anchor="middle">A Torre</text><text x="530" y="124" text-anchor="middle" class="peq">sessão 5 ★ destaque</text>
+    <circle cx="640" cy="96" r="9" fill="#7a3e9d"/><text x="640" y="78" text-anchor="middle">A Torre</text><text x="640" y="124" text-anchor="middle" class="peq">sessão 6</text>
+  </g>
+  <text x="20" y="160" class="peq">O critério é o arco, não a data: a sessão 6 entra mesmo depois do destaque, e as sessões da Mina saem mesmo sendo recentes.</text>
+</svg>
+<figcaption>O recorte por assunto do Cronista. O arco em foco é o da sessão em destaque. Sem destaque (na página da campanha), é o arco da sessão mais recente que tem anotações.</figcaption>
+</figure>
+
+<figure class="listagem">
+<figcaption><code>rpgenda/…/aplicacao/rpgenda/AssistenteCronista.java</code> · linha 73</figcaption>
+<pre><code data-lang="java" data-mark="4-7,9,12,14,34">// Só o material do arco em foco. O núcleo já tirou as anotações privadas antes de chamar este gancho.
+@Override
+protected ContextoDoAssistente selecionarContexto(ContextoDoAssistente contexto) {
+    String arco = arcoEmFoco(contexto);
+    if (arco == null) {
+        return contexto;
+    }
+    List&lt;Anotacao&gt; anotacoes = contexto.anotacoes().stream()
+            .filter(anotacao -> arco.equals(arcoDe(anotacao.getEncontro())))
+            .toList();
+    List&lt;ImagemEncontro&gt; imagens = contexto.imagens().stream()
+            .filter(imagem -> arco.equals(arcoDe(imagem.getEncontro())))
+            .toList();
+    return new ContextoDoAssistente(anotacoes, imagens, contexto.destaque(), contexto.foco());
+}
+
+private static String arcoEmFoco(ContextoDoAssistente contexto) {
+    String arcoDoDestaque = arcoDe(contexto.destaque());
+    if (arcoDoDestaque != null) {
+        return arcoDoDestaque;
+    }
+    // as anotações vêm em ordem cronológica: a última de uma sessão é a mais recente
+    for (Anotacao anotacao : contexto.anotacoes().reversed()) {
+        String arco = arcoDe(anotacao.getEncontro());
+        if (arco != null) {
+            return arco;
+        }
+    }
+    return null;
+}
+
+// o encontro pode ser um proxy do Hibernate; unproxy devolve a Sessao de verdade
+private static String arcoDe(Encontro encontro) {
+    return encontro != null &amp;&amp; Hibernate.unproxy(encontro) instanceof Sessao sessao ? sessao.getArco() : null;
+}</code></pre>
+</figure>
+
+<p>Três observações para uma explicação:</p>
+<ul>
+  <li>O gancho <strong>só tira</strong> itens: ele cria listas filtradas a partir das que recebeu. Mesmo que tentasse acrescentar algo, a guarda do núcleo descartaria.</li>
+  <li><strong>Sem arco identificável</strong> (nenhum destaque e nenhuma anotação), ele devolve o contexto como veio: na dúvida, o material inteiro.</li>
+  <li><code>arcoDe</code> junta numa linha os padrões das seções 8 e 9: <code>Hibernate.unproxy</code> seguido de <code>instanceof Sessao sessao</code>.</li>
+</ul>
+
+<!-- ============================================================ PARTE V -->
+<h2 class="parte">Parte V · A terceira aplicação (16–17/12)</h2>
+
+<h2 id="s16">16. TatameBook</h2>
+
+<p>O TatameBook organiza turmas de artes marciais: o professor (dono) cria a turma e os treinos; os alunos anotam as técnicas; um assistente, o parceiro de treino, ajuda a revisar. Ele seguiu a receita do RPGenda à risca e, como o RPGenda, <strong>não mudou nenhuma linha do núcleo</strong>: <code>git diff 58ca9e9 e6edb32 -- framework/</code> sai vazio. O interesse dele para o projeto está em usar os mesmos ganchos com necessidades diferentes, em especial um <code>selecionarContexto</code> que recorta por <em>tempo</em>, onde o do RPGenda recorta por <em>assunto</em>.</p>
+
+<h3 id="s16-1">16.1 O módulo</h3>
+<p>Exatamente o passo 1 de «Como criar uma aplicação»:</p>
+<ul>
+  <li><code>tatamebook/pom.xml</code>, cópia do RPGenda (depende do <code>framework</code>, plugin religado) e <code>&lt;module&gt;tatamebook&lt;/module&gt;</code> no pai;</li>
+  <li><code>TatamebookApplication</code> no pacote <code>com.allgenda</code> (<a href="#s14-2">seção 14.2</a>);</li>
+  <li><code>application.properties</code> com <code>server.port=${TATAMEBOOK_PORT:8082}</code> e o banco <code>${TATAMEBOOK_DB_NAME:tatamebook}</code>, no mesmo PostgreSQL;</li>
+  <li>no <code>mise.toml</code>: a variável <code>TATAMEBOOK_DB_NAME</code> e as tarefas <code>db:tatamebook</code>, <code>tatamebook:backend</code> e <code>tatamebook:dev</code>;</li>
+  <li>pacotes em <code>com.allgenda.aplicacao.tatamebook</code>: <code>model</code>, <code>controller</code>, <code>dto</code>, <code>mapper</code>, mais o recomendador e o assistente na raiz do pacote.</li>
+</ul>
+
+<h3 id="s16-2">16.2 Turma, Treino e EventoTatame</h3>
+<div class="tabela-rolavel">
+<table>
+<tr><th>Classe</th><th>Estende</th><th>Campos</th><th>Ganchos e métodos</th></tr>
+<tr><td><code>Turma</code></td><td><code>Grupo</code></td><td><code>modalidade</code> (obrigatória), <code>nivel</code> (opcional), <code>semanasDoAssistente</code> (1 a 52, opcional)</td><td><code>rotulo()</code> = «Jiu-jitsu · nome»; <code>validarAplicacao()</code></td></tr>
+<tr><td><code>Treino</code></td><td><code>Encontro</code></td><td><code>tema</code> (vazio vira «Treino»), <code>tipo</code> e <code>local</code> (opcionais)</td><td><code>resumo()</code> = «Sparring · tema»; <code>validarAplicacao()</code>; <code>temTemaPadrao()</code></td></tr>
+<tr><td><code>EventoTatame</code></td><td><code>Evento</code></td><td><code>tipo</code> (obrigatório, 9 valores), <code>local</code> (opcional)</td><td><code>validarAplicacao()</code>; <code>diasAteEvento(hoje)</code></td></tr>
+</table>
+</div>
+
+<figure class="listagem">
+<figcaption><code>tatamebook/…/aplicacao/tatamebook/model/Turma.java</code> · linha 34</figcaption>
+<pre><code data-lang="java" data-mark="4,10-14">// a turma aparece como "Jiu-jitsu · Turma da noite"
+@Override
+public String rotulo() {
+    return modalidade == null ? getNome() : modalidade.getRotulo() + " · " + getNome();
+}
+
+// Validação da aplicação: o núcleo chama antes de gravar (ao criar e ao editar).
+@Override
+public void validarAplicacao() {
+    if (modalidade == null) {
+        throw new RequisicaoInvalidaException("A modalidade da turma é obrigatória: JIU_JITSU, JUDO, KARATE, "
+                + "MUAY_THAI, TAEKWONDO ou OUTRA.");
+    }
+    if (semanasDoAssistente != null
+            &amp;&amp; (semanasDoAssistente &lt; SEMANAS_MINIMAS || semanasDoAssistente &gt; SEMANAS_MAXIMAS)) {
+        throw new RequisicaoInvalidaException("As semanas do assistente devem estar entre " + SEMANAS_MINIMAS
+                + " e " + SEMANAS_MAXIMAS + ".");
+    }
+}</code></pre>
+</figure>
+
+<p>O <code>rotulo()</code> se protege de <code>modalidade == null</code> mesmo sendo obrigatória. O motivo: <code>rotulo()</code> pode ser chamado antes de <code>validarAplicacao()</code> recusar o objeto, e um gancho de exibição nunca deve lançar <code>NullPointerException</code>.</p>
+
+<div class="caixa conceito"><span class="tipo">Conceito · Enum com campo</span>
+<p>Um <code>enum</code> do Java é uma classe e pode ter campos e construtor. <code>Modalidade</code>, <code>TipoTreino</code> e <code>TipoEvento</code> guardam um rótulo legível ao lado do nome técnico:</p>
+<pre style="margin:6px 0 12px"><code data-lang="java">public enum Modalidade {
+    JIU_JITSU("Jiu-jitsu"), JUDO("Judô"), KARATE("Karatê"), /* ... */ OUTRA("Outra");
+    private final String rotulo;
+    Modalidade(String rotulo) { this.rotulo = rotulo; }
+    public String getRotulo() { return rotulo; }
+}</code></pre>
+<p>O banco e o JSON usam o nome (<code>JIU_JITSU</code>, por <code>@Enumerated(EnumType.STRING)</code>); os textos para pessoas (rótulo da turma, recomendações, persona do assistente) usam <code>getRotulo()</code>.</p></div>
+
+<p>O <code>Treino</code> resolve de um jeito simples uma decisão de produto, «o professor não precisa dar nome a cada treino»:</p>
+<figure class="listagem">
+<figcaption><code>tatamebook/…/aplicacao/tatamebook/model/Treino.java</code> · trecho</figcaption>
+<pre><code data-lang="java" data-mark="1,3-4,13-14,18-19">public static final String TEMA_PADRAO = "Treino";
+
+@Column(name = "tema", nullable = false, length = TAMANHO_TEMA)
+private String tema = TEMA_PADRAO;
+
+// "Sparring · Passagem de guarda" ou, sem tipo, só o tema
+@Override
+public String resumo() {
+    return tipo == null ? tema : tipo.getRotulo() + " · " + tema;
+}
+
+// o tema é o padrão quando não tem um de verdade? (o padrão não conta como tema repetido nas recomendações)
+public boolean temTemaPadrao() {
+    return TEMA_PADRAO.equalsIgnoreCase(tema.strip());
+}
+
+// ausente ou em branco: volta ao tema padrão
+public void setTema(String tema) {
+    this.tema = tema == null || tema.isBlank() ? TEMA_PADRAO : tema.trim();
+}</code></pre>
+</figure>
+<p>São três camadas que garantem a mesma coisa: o campo nasce com o padrão, o setter devolve o padrão para valores vazios e a coluna é <code>nullable = false</code>. O resultado é que <code>tema</code> nunca é <code>null</code>, e por isso <code>validarAplicacao()</code> pode chamar <code>tema.length()</code> sem testar nulo antes. <code>temTemaPadrao()</code> existe para as recomendações: dois treinos chamados «Treino» não são «o mesmo tema».</p>
+<p><code>EventoTatame</code> não se chama <code>Evento</code> para não confundir com a classe do núcleo da qual herda. O tipo <code>SEM_TREINO</code> (feriado, recesso) é só informativo: não mexe na recorrência nem nas recomendações, porque essa foi a opção mais simples que atendia à necessidade.</p>
+
+<h3 id="s16-3">16.3 Rotas e as duas semânticas de PATCH</h3>
+<p>Os controllers (<code>/api/turmas</code>, <code>/api/treinos</code>, <code>/api/eventos</code>) repetem o padrão das seções 6 e 8. Vale comparar os dois PATCH, porque eles mostram de propósito as duas semânticas:</p>
+
+<figure class="figura">
+<div class="lado-a-lado">
+  <div>
+    <h4 style="color:var(--app)">Turma: substitui</h4>
+    <pre style="border:0;background:none;padding:0"><code data-lang="java">turma.setDescricao(dto.descricao());
+turma.setModalidade(dto.modalidade());
+// ausente: sem nível
+turma.setNivel(dto.nivel());
+// ausente: todo o material
+turma.setSemanasDoAssistente(
+    dto.semanasDoAssistente());</code></pre>
+  </div>
+  <div>
+    <h4 style="color:var(--app)">Treino: parcial</h4>
+    <pre style="border:0;background:none;padding:0"><code data-lang="java">// o que veio nulo continua como estava
+if (dto.data() != null) treino.setData(dto.data());
+if (dto.tema() != null) treino.setTema(dto.tema());
+if (dto.tipo() != null) treino.setTipo(dto.tipo());
+if (dto.cancelada() != null)
+    treino.setCancelada(dto.cancelada());</code></pre>
+  </div>
+</div>
+<figcaption><code>TurmaController.atualizar</code> (linha 55) e <code>TreinoController.atualizar</code> (linha 54). Na turma, mandar <code>semanasDoAssistente: null</code> <em>limpa</em> o campo; no treino, mandar <code>tema: null</code> <em>não muda</em> nada, e é preciso mandar <code>""</code> para voltar a «Treino».</figcaption>
+</figure>
+<p>A escolha segue o uso: a turma é editada por um formulário que sempre envia todos os campos, então substituir é o mais simples e permite limpar nível e semanas. O treino tem um PATCH que também serve para só cancelar, então ele precisa ignorar o que não veio.</p>
+
+<h3 id="s16-4">16.4 <code>RecomendadorTatameBook</code></h3>
+<div class="tabela-rolavel">
+<table>
+<tr><th>#</th><th>Regra</th><th>Quando aparece</th><th>Ação</th></tr>
+<tr><td>1</td><td><code>eventoProximo</code></td><td>o próximo evento entre hoje e 14 dias</td><td>exame, campeonato e apresentação: pergunta pronta; os outros: só aviso</td></tr>
+<tr><td>2</td><td><code>temaRepetido</code></td><td>o treino em foco repete o tema de um treino anterior com anotações do grupo</td><td>perguntar, com o treino anterior em destaque</td></tr>
+<tr><td>3</td><td><code>anotarTreino</code></td><td>o último treino (hoje até 2 dias atrás) em que quem pergunta não anotou</td><td>nenhuma</td></tr>
+<tr><td>4</td><td><code>criarTreino</code></td><td>só o professor: o próximo treino da recorrência ainda não criado (até 7 dias)</td><td>abrir encontro</td></tr>
+</table>
+</div>
+
+<p>A regra 1 usa um <code>switch</code> com <code>-&gt;</code> (<em>switch expression</em>), que devolve um valor e trata cada tipo numa linha. O <code>default</code> cobre os tipos que só avisam:</p>
+<figure class="listagem">
+<figcaption><code>tatamebook/…/aplicacao/tatamebook/RecomendadorTatameBook.java</code> · linha 79</figcaption>
+<pre><code data-lang="java" data-mark="1,7">return switch (evento.getTipo()) {
+    case EXAME_DE_GRADUACAO -> perguntar(quando + " Revise com o parceiro de treino as técnicas treinadas.", evento,
+            "Monte um roteiro de revisão para o exame \"" + evento.getDescricao() + "\" (" + data
+                    + ") com as técnicas dos treinos anotados da turma.");
+    case CAMPEONATO -> perguntar(/* ... sparring ... */);
+    case APRESENTACAO -> perguntar(/* ... katas e formas ... */);
+    default -> new Recomendacao(quando, AcaoSugerida.NENHUMA, null, evento.getData(), null);
+};</code></pre>
+</figure>
+
+<p>A regra 2 é a que mais lembra o domínio. As técnicas voltam ao longo do ano; quando o treino de hoje repete o tema de um treino anterior, vale revisar o que foi anotado naquela vez:</p>
+
+<figure class="figura">
+<svg viewBox="0 0 720 210" role="img" aria-label="Linha do tempo com quatro treinos. O treino em foco, no futuro, tem o tema passagem de guarda escrito de outro jeito; a regra encontra o treino anterior com o mesmo tema normalizado e com anotações do grupo.">
+  <line x1="20" y1="120" x2="700" y2="120" stroke="#8b8f96" stroke-width="2"/>
+  <line x1="520" y1="96" x2="520" y2="150" stroke="#b3611a" stroke-width="2" stroke-dasharray="4 3"/>
+  <text x="520" y="166" text-anchor="middle" class="peq" style="fill:#b3611a;font-weight:700">hoje</text>
+
+  <circle cx="90" cy="120" r="10" fill="#2f7d4f"/>
+  <text x="90" y="146" text-anchor="middle" class="peq">02/12</text>
+  <text x="90" y="166" text-anchor="middle" style="font-size:12px">"Passagem de guarda"</text>
+  <text x="90" y="182" text-anchor="middle" class="peq">✓ anotações do grupo</text>
+
+  <circle cx="230" cy="120" r="9" fill="#d8d3c8"/>
+  <text x="230" y="146" text-anchor="middle" class="peq">09/12</text>
+  <text x="230" y="166" text-anchor="middle" style="font-size:12px">"Raspagem"</text>
+
+  <circle cx="370" cy="120" r="9" fill="#d8d3c8"/>
+  <text x="370" y="146" text-anchor="middle" class="peq">16/12</text>
+  <text x="370" y="166" text-anchor="middle" style="font-size:12px">"Treino"</text>
+  <text x="370" y="182" text-anchor="middle" class="peq">tema padrão: ignorado</text>
+
+  <circle cx="630" cy="120" r="11" fill="#7a3e9d" stroke="#b3611a" stroke-width="3"/>
+  <text x="630" y="146" text-anchor="middle" class="peq">19/12 · em foco</text>
+  <text x="630" y="166" text-anchor="middle" style="font-size:12px">" passagem de  Guarda"</text>
+  <text x="630" y="182" text-anchor="middle" class="peq">o próximo treino criado</text>
+
+  <path d="M630,106 C600,66 140,66 96,104" fill="none" stroke="#7a3e9d" stroke-width="2" marker-end="url(#seta-g)"/>
+  <text x="360" y="38" text-anchor="middle" style="font-size:12.5px;fill:#7a3e9d;font-weight:700">normalizar(): "passagem de guarda" = "passagem de guarda"</text>
+  <text x="360" y="56" text-anchor="middle" class="peq">procura do mais recente para o mais antigo, antes da data do treino em foco, sem cancelados</text>
+</svg>
+<figcaption>A regra «tema repetido» na página da turma. O treino em foco é o próximo treino já criado a partir de hoje (na página de um treino, é o próprio treino). A recomendação aponta para o treino de 02/12, para que o parceiro de treino o receba em destaque.</figcaption>
+</figure>
+
+<figure class="listagem">
+<figcaption><code>tatamebook/…/aplicacao/tatamebook/RecomendadorTatameBook.java</code> · linha 107</figcaption>
+<pre><code data-lang="java" data-mark="3,6,11-13,20,25-26,32,39">private Recomendacao temaRepetido(ContextoDeRecomendacao contexto) {
+    Treino emFoco = treinoEmFoco(contexto);
+    if (emFoco == null || emFoco.temTemaPadrao()) {
+        return null;
+    }
+    String tema = normalizar(emFoco.getTema());
+    Treino anterior = contexto.encontros().reversed().stream() // do mais recente para o mais antigo
+            .map(Hibernate::unproxy)
+            .filter(Treino.class::isInstance)
+            .map(Treino.class::cast)
+            .filter(treino -> !treino.isCancelada() &amp;&amp; treino.getData().isBefore(emFoco.getData()))
+            .filter(treino -> tema.equals(normalizar(treino.getTema())))
+            .filter(treino -> treino.getAnotacoes().stream().anyMatch(a -> a.getVisibilidade() == VisibilidadeAnotacao.GRUPO))
+            .findFirst()
+            .orElse(null);
+    if (anterior == null) {
+        return null;
+    }
+    // ... texto e pergunta
+    return new Recomendacao(texto, AcaoSugerida.PERGUNTAR_AO_ASSISTENTE, anterior.getId(), anterior.getData(), pergunta);
+}
+
+// o treino da página; na página da turma, o próximo treino já criado (de hoje em diante, sem os cancelados)
+private static Treino treinoEmFoco(ContextoDeRecomendacao contexto) {
+    if (contexto.encontroEmDestaque() != null) {
+        return Hibernate.unproxy(contexto.encontroEmDestaque()) instanceof Treino treino ? treino : null;
+    }
+    return contexto.encontros().stream() // os encontros vêm em ordem de data
+            .map(Hibernate::unproxy)
+            .filter(Treino.class::isInstance)
+            .map(Treino.class::cast)
+            .filter(treino -> !treino.isCancelada() &amp;&amp; !treino.getData().isBefore(contexto.hoje()))
+            .findFirst()
+            .orElse(null);
+}
+
+// "Passagem  de Guarda " e "passagem de guarda" são o mesmo tema
+private static String normalizar(String tema) {
+    return Objects.requireNonNullElse(tema, "").strip().replaceAll("\\s+", " ").toLowerCase(Locale.ROOT);
+}</code></pre>
+</figure>
+
+<div class="caixa porque"><span class="tipo">Por que assim</span>
+<p><strong>Por que só anotações do grupo?</strong> O parceiro de treino nunca vê anotações privadas (<a href="#s11-2">seção 11.2</a>). Recomendar «revise com o assistente» um treino que só tem anotações privadas levaria a uma resposta vazia.</p>
+<p><strong>Por que <code>Locale.ROOT</code> no <code>toLowerCase</code>?</strong> Para que a conversão para minúsculas não dependa do idioma do servidor. Em turco, por exemplo, «I» minúsculo não é «i».</p>
+<p><strong>Por que <code>encontroId</code> é o treino <em>anterior</em>?</strong> Pelo mesmo motivo do RPGenda (<a href="#s15-2">seção 15.2</a>): o front abre o assistente com esse treino em destaque, e o material dele ganha prioridade na resposta.</p></div>
+
+<h3 id="s16-5">16.5 <code>AssistenteParceiroDeTreino</code>: filtro por tempo</h3>
+<p>A persona é um praticante experiente e paciente, com um limite de segurança explícito: técnica nova se pratica com o professor e um parceiro, e dor ou lesão é assunto para um profissional de saúde. O recorte do material é configurável <strong>por turma</strong>: com <code>semanasDoAssistente</code> preenchido, só entram os treinos das últimas N semanas.</p>
+
+<figure class="figura">
+<svg viewBox="0 0 720 200" role="img" aria-label="Oito treinos semanais. A turma pede três semanas: só os treinos depois de hoje menos três semanas entram no material.">
+  <rect x="420" y="40" width="270" height="96" rx="10" fill="#f1e7f7" stroke="#7a3e9d" stroke-dasharray="5 3"/>
+  <text x="555" y="60" text-anchor="middle" class="peq" style="fill:#7a3e9d;font-weight:700">semanasDoAssistente = 3</text>
+  <line x1="20" y1="100" x2="700" y2="100" stroke="#8b8f96" stroke-width="2"/>
+  <g>
+    <circle cx="60" cy="100" r="8" fill="#d8d3c8"/>
+    <circle cx="140" cy="100" r="8" fill="#d8d3c8"/>
+    <circle cx="220" cy="100" r="8" fill="#d8d3c8"/>
+    <circle cx="300" cy="100" r="8" fill="#d8d3c8"/>
+    <circle cx="380" cy="100" r="8" fill="#d8d3c8"/>
+    <circle cx="460" cy="100" r="9" fill="#7a3e9d"/>
+    <circle cx="540" cy="100" r="9" fill="#7a3e9d"/>
+    <circle cx="620" cy="100" r="9" fill="#7a3e9d"/>
+  </g>
+  <line x1="420" y1="86" x2="420" y2="150" stroke="#7a3e9d" stroke-width="1.5"/>
+  <text x="420" y="166" text-anchor="middle" class="peq" style="fill:#7a3e9d">início = hoje − 3 semanas</text>
+  <line x1="660" y1="86" x2="660" y2="150" stroke="#b3611a" stroke-width="2" stroke-dasharray="4 3"/>
+  <text x="660" y="166" text-anchor="middle" class="peq" style="fill:#b3611a;font-weight:700">hoje</text>
+  <text x="200" y="130" text-anchor="middle" class="peq">treinos semanais mais antigos: ficam de fora</text>
+  <text x="20" y="192" class="peq">Sem semanasDoAssistente: todo o material. Janela vazia (nada nas últimas N semanas): também todo o material.</text>
+</svg>
+<figcaption>O recorte por tempo. O critério é a data do treino, e não o assunto. Compare com o recorte por arco do Cronista, na <a href="#s15-3">seção 15.3</a>.</figcaption>
+</figure>
+
+<figure class="listagem">
+<figcaption><code>tatamebook/…/aplicacao/tatamebook/AssistenteParceiroDeTreino.java</code> · linha 80</figcaption>
+<pre><code data-lang="java" data-mark="5-7,9,16-17,29-32,37">// Só o material das últimas N semanas, quando a turma pede. O núcleo já tirou as anotações privadas antes de
+// chamar este gancho, e descarta o que for acrescentado aqui.
+@Override
+protected ContextoDoAssistente selecionarContexto(ContextoDoAssistente contexto) {
+    Integer semanas = semanasDaTurma(contexto);
+    if (semanas == null) {
+        return contexto;
+    }
+    LocalDate inicio = LocalDate.now(relogio).minusWeeks(semanas);
+    List&lt;Anotacao&gt; anotacoes = contexto.anotacoes().stream()
+            .filter(anotacao -> naJanela(anotacao.getEncontro(), inicio))
+            .toList();
+    List&lt;ImagemEncontro&gt; imagens = contexto.imagens().stream()
+            .filter(imagem -> naJanela(imagem.getEncontro(), inicio))
+            .toList();
+    if (anotacoes.isEmpty() &amp;&amp; imagens.isEmpty()) {
+        return contexto; // nada na janela: melhor usar todo o material do que responder sem nada
+    }
+    return new ContextoDoAssistente(anotacoes, imagens, contexto.destaque(), contexto.foco());
+}
+
+private static boolean naJanela(Encontro encontro, LocalDate inicio) {
+    return encontro != null &amp;&amp; !encontro.getData().isBefore(inicio);
+}
+
+// O contexto não traz o grupo: a turma vem do treino em destaque, da primeira anotação ou da primeira imagem
+// (todos são da mesma turma). Sem nenhum deles, não há material a filtrar.
+private static Integer semanasDaTurma(ContextoDoAssistente contexto) {
+    Encontro algumTreino = contexto.destaque() != null ? contexto.destaque()
+            : !contexto.anotacoes().isEmpty() ? contexto.anotacoes().getFirst().getEncontro()
+            : !contexto.imagens().isEmpty() ? contexto.imagens().getFirst().getEncontro()
+            : null;
+    if (algumTreino == null || algumTreino.getGrupo() == null) {
+        return null;
+    }
+    // o grupo pode ser um proxy do Hibernate; unproxy devolve a Turma de verdade
+    return Hibernate.unproxy(algumTreino.getGrupo()) instanceof Turma turma ? turma.getSemanasDoAssistente() : null;
+}</code></pre>
+</figure>
+
+<div class="caixa porque"><span class="tipo">Por que assim · o núcleo não muda</span>
+<p>O gancho <code>selecionarContexto</code> recebe um <code>ContextoDoAssistente</code> com anotações, imagens, destaque e foco, mas <strong>sem o grupo</strong>. O jeito «óbvio» seria acrescentar o grupo ao record, mas isso mudaria o núcleo, e a regra é que uma aplicação nova não muda o núcleo. A solução foi deduzir a turma do próprio material: qualquer anotação, imagem ou destaque pertence a um treino, e o treino conhece a turma (<code>getGrupo()</code>). Se não há nenhum deles, também não há o que filtrar.</p>
+<p>É o tipo de detalhe que vale mostrar numa apresentação: a restrição de não mexer no núcleo moldou o código da aplicação, e o código diz isso no comentário.</p></div>
+
+<div class="caixa conceito"><span class="tipo">Conceito · Subclasse com dependências a mais</span>
+<p>O construtor do <code>AssistenteParceiroDeTreino</code> recebe tudo o que o <code>AssistenteBase</code> precisa <em>e mais</em> um <code>Clock relogio</code>, que guarda num campo próprio. O <code>super(...)</code> repassa só o que o núcleo pede. É assim que uma subclasse pede ao Spring algo de que só ela precisa, sem mudar a classe-mãe. O <code>Clock</code> é o mesmo bean do núcleo (<a href="#s10-3">seção 10.3</a>), e por isso a janela «últimas N semanas» também pode ser verificada com uma data fixa.</p></div>
+
+<h3 id="s16-6">16.6 Um limite do framework</h3>
+<p>Durante o desenho do TatameBook surgiu a ideia de guardar a faixa de cada aluno. Ela foi descartada, e o motivo ensina algo sobre a fronteira do framework. A faixa é um dado <em>por pessoa e por grupo</em>; o lugar natural seria a <code>Participacao</code>. Só que <code>Participacao</code> é do núcleo e <strong>não é um ponto variável</strong>: quem a cria é o próprio núcleo, ao criar o grupo e ao aceitar um convite, então a aplicação não tem onde pôr uma subclasse dela. Guardar a faixa exigiria uma entidade própria da aplicação ou um novo ponto variável no núcleo. O guia do framework registra esse limite.</p>
+
+<h2 id="s17">17. As três aplicações lado a lado</h2>
+<div class="tabela-rolavel">
+<table>
+<tr><th></th><th>AllGenda</th><th>RPGenda</th><th>TatameBook</th></tr>
+<tr><td>Grupo / encontro / evento</td><td>Disciplina / Aula / Avaliacao</td><td>Campanha / Sessao / SessaoEspecial</td><td>Turma / Treino / EventoTatame</td></tr>
+<tr><td><code>rotulo()</code></td><td>«código · nome»</td><td>padrão (o nome)</td><td>«modalidade · nome»</td></tr>
+<tr><td><code>resumo()</code></td><td>o tópico</td><td>«título · arco»</td><td>«tipo · tema»</td></tr>
+<tr><td>Cálculo do evento</td><td><code>diasAteAvaliacao</code></td><td><code>diasAteSessao</code></td><td><code>diasAteEvento</code></td></tr>
+<tr><td>Regra que usa o evento</td><td>prova próxima (14 dias)</td><td>resumir o arco (7 dias)</td><td>evento próximo (14 dias)</td></tr>
+<tr><td>Lembrete por pessoa</td><td>anotar a aula em destaque</td><td>anotar a última sessão</td><td>anotar o último treino</td></tr>
+<tr><td>Recorrência (<code>ocorreEm</code>)</td><td>abrir a próxima aula</td><td>lembrar o mestre</td><td>criar o treino</td></tr>
+<tr><td>Persona</td><td>tutor de estudos</td><td>Cronista (entidade otimista, no personagem)</td><td>parceiro de treino</td></tr>
+<tr><td><code>selecionarContexto</code></td><td>não sobrescreve (tudo)</td><td>por <strong>assunto</strong>: o arco em foco</td><td>por <strong>tempo</strong>: as últimas N semanas</td></tr>
+<tr><td>Rotas próprias</td><td><code>/api/disciplinas</code>, <code>/aulas</code>, <code>/avaliacoes</code></td><td><code>/api/campanhas</code>, <code>/sessoes</code>, <code>/sessoes-especiais</code></td><td><code>/api/turmas</code>, <code>/treinos</code>, <code>/eventos</code></td></tr>
+<tr><td>Porta / banco</td><td>8080 / <code>allgenda</code></td><td>8081 / <code>rpgenda</code></td><td>8082 / <code>tatamebook</code></td></tr>
+<tr><td>Mudanças no núcleo</td><td>(é a origem)</td><td>nenhuma</td><td>nenhuma</td></tr>
+</table>
+</div>
+<p>A linha mais importante é a de <code>selecionarContexto</code>. Ela mostra o mesmo ponto variável usado de três formas diferentes (nenhum recorte, recorte por assunto, recorte por tempo), e cada uma responde a uma necessidade real do domínio. É exatamente o argumento de que o gancho está no lugar certo.</p>
+
+<!-- ============================================================ PARTE VI -->
+<h2 class="parte">Parte VI · Como apresentar o código</h2>
+
+<h2 id="s18">18. Roteiro de demonstração</h2>
+
+<p>Este roteiro percorre o código numa ordem que conta uma história: <em>o que é fixo → onde a aplicação entra → como uma aplicação nova reaproveita tudo</em>. Cada passo diz o arquivo a abrir, o que apontar na tela e a frase que resume o passo. Os links abrem o arquivo no navegador (o artigo está em <code>docs/</code>).</p>
+
+<div class="caixa explicar"><span class="tipo">A explicação em 30 segundos</span>
+<p>«O back-end é um framework de grupos que se encontram e escrevem anotações. O núcleo tem o fluxo pronto, e cada aplicação entra em três pontos variáveis, todos por herança: os tipos de grupo, encontro e evento, com ganchos como <code>validarAplicacao()</code>; o <code>Recomendador</code>, em que a aplicação escreve só <code>gerar()</code>; e o <code>AssistenteBase</code>, em que ela escreve só a persona e, se quiser, o recorte do material. Cada aplicação é um módulo Maven que depende do núcleo, e as duas aplicações novas foram feitas sem mudar uma linha dele.»</p></div>
+
+<ol>
+  <li><strong>A estrutura.</strong> Abra o <a href="../pom.xml"><code>pom.xml</code></a> da raiz e mostre <code>&lt;modules&gt;</code>; depois o <a href="../tatamebook/pom.xml"><code>tatamebook/pom.xml</code></a> e a dependência de <code>framework</code>.<br>
+  <em>Diga:</em> «quatro módulos; as setas só descem; o núcleo não conhece as aplicações e o compilador garante isso».</li>
+  <li><strong>Um tipo do núcleo e os ganchos.</strong> Abra <a href="../framework/src/main/java/com/allgenda/framework/model/Grupo.java"><code>Grupo.java</code></a>: <code>abstract</code>, <code>@Inheritance(JOINED)</code>, <code>rotulo()</code> e <code>validarAplicacao()</code>.<br>
+  <em>Diga:</em> «classe abstrata com ganchos de comportamento padrão; a subclasse sobrescreve só o que precisa».</li>
+  <li><strong>Quem chama o gancho.</strong> Abra <a href="../framework/src/main/java/com/allgenda/framework/service/impl/GrupoServiceImpl.java"><code>GrupoServiceImpl.java</code></a>, método <code>criar</code> (linha 63), e aponte a linha 69.<br>
+  <em>Diga:</em> «o fluxo é do núcleo; no meio, ele chama <code>validarAplicacao()</code>, e o Java executa a versão da subclasse».</li>
+  <li><strong>O lado da aplicação.</strong> Abra <a href="../tatamebook/src/main/java/com/allgenda/aplicacao/tatamebook/model/Turma.java"><code>Turma.java</code></a> (ou <code>Disciplina.java</code>) e depois o <code>cadastrar</code> de <a href="../tatamebook/src/main/java/com/allgenda/aplicacao/tatamebook/controller/TurmaController.java"><code>TurmaController.java</code></a>.<br>
+  <em>Diga:</em> «a aplicação cria o objeto concreto e o entrega ao núcleo; não há fábrica nem registro».</li>
+  <li><strong>Edição e proxy.</strong> No mesmo controller, mostre <code>atualizar</code>: <code>buscarParaEdicao</code> + <code>instanceof Turma turma</code> + <code>service.atualizar</code>. Depois o <code>Hibernate.unproxy</code> em <a href="../tatamebook/src/main/java/com/allgenda/aplicacao/tatamebook/mapper/TurmaMapper.java"><code>TurmaMapper.java</code></a>.<br>
+  <em>Diga:</em> «o núcleo confere antes e depois; a aplicação copia os campos no meio; e antes de testar o tipo concreto, sempre desembrulhamos o proxy».</li>
+  <li><strong>O Template Method clássico.</strong> Abra <a href="../framework/src/main/java/com/allgenda/framework/recomendacao/Recomendador.java"><code>Recomendador.java</code></a>: <code>recomendar</code> público e <code>gerar</code> <code>protected abstract</code>. Depois o <code>gerar</code> de <a href="../tatamebook/src/main/java/com/allgenda/aplicacao/tatamebook/RecomendadorTatameBook.java"><code>RecomendadorTatameBook.java</code></a>.<br>
+  <em>Diga:</em> «acesso, dados e limpeza são do núcleo; a aplicação devolve uma lista com nulos, e o núcleo limpa».</li>
+  <li><strong>O assistente e a privacidade.</strong> Abra <a href="../framework/src/main/java/com/allgenda/framework/assistente/AssistenteBase.java"><code>AssistenteBase.java</code></a>, linhas 170 a 184 (filtro de privadas, gancho, <code>somenteDoContexto</code>) e 232 a 247 (os dois ganchos).<br>
+  <em>Diga:</em> «a aplicação recebe o material já sem as anotações privadas e não consegue acrescentar nada».</li>
+  <li><strong>O mesmo gancho, duas necessidades.</strong> Mostre o <code>selecionarContexto</code> do <a href="../rpgenda/src/main/java/com/allgenda/aplicacao/rpgenda/AssistenteCronista.java"><code>AssistenteCronista</code></a> (por arco) e o do <a href="../tatamebook/src/main/java/com/allgenda/aplicacao/tatamebook/AssistenteParceiroDeTreino.java"><code>AssistenteParceiroDeTreino</code></a> (por semanas).<br>
+  <em>Diga:</em> «um recorta por assunto, o outro por tempo; o núcleo é o mesmo».</li>
+  <li><strong>A prova.</strong> No terminal: <code>git diff 58ca9e9 e6edb32 -- framework/</code> (do RPGenda ao TatameBook) sai vazio.<br>
+  <em>Diga:</em> «a terceira aplicação inteira, e nenhuma linha do núcleo mudou».</li>
+</ol>
+
+<h2 id="s19">19. Perguntas prováveis</h2>
+
+<div class="pergunta"><p>Por que herança e não interfaces com composição (Strategy), como antes?</p>
+<p>Porque o fluxo de cada ponto variável é fixo e as aplicações só preenchem buracos dentro dele: é o caso típico do Template Method. Com herança, o ponto de encaixe é um método da própria classe e não há objetos intermediários (definição, registro, fábricas). A composição seria melhor se fosse preciso trocar o comportamento em tempo de execução ou combinar vários comportamentos, e nenhuma das três aplicações precisa disso. Também foi um pedido do professor da disciplina.</p></div>
+
+<div class="pergunta"><p>Como o núcleo sabe qual <code>Recomendador</code> ou qual assistente usar?</p>
+<p>Pelo Spring, com injeção por tipo. A subclasse da aplicação é um <code>@Service</code>; quem pede um <code>Recomendador</code> (ou um <code>AssistenteService</code>) recebe esse bean. Como cada aplicação é um programa separado, só existe uma subclasse de cada no programa (<a href="#s14-2">seção 14.2</a>).</p></div>
+
+<div class="pergunta"><p>O controller da aplicação faz <code>new Disciplina()</code>. Isso não quebra a inversão de controle?</p>
+<p>Não. Criar o objeto é só montar os dados; o <em>fluxo</em> (validar o que é comum, chamar o gancho, conferir o acesso, gravar, criar a participação do dono) continua sendo do núcleo, e a aplicação não consegue pular nenhum passo. As fábricas existiam apenas para tirar esse <code>new</code> da aplicação, o que não trazia ganho real.</p></div>
+
+<div class="pergunta"><p>E se uma aplicação não sobrescrever <code>validarAplicacao()</code> ou <code>rotulo()</code>?</p>
+<p>Vale o padrão do núcleo: não validar nada além do comum, e o rótulo é o nome. O RPGenda faz isso com o <code>rotulo()</code>. Já <code>gerar()</code> e <code>instrucoes()</code> são abstratos: sem eles, a subclasse nem compila.</p></div>
+
+<div class="pergunta"><p>Por que <code>Hibernate.unproxy</code> em tantos lugares?</p>
+<p>Porque relações preguiçosas são carregadas como proxies, que são subclasses do tipo <em>declarado</em> (<code>Grupo</code>) e não do tipo real (<code>Disciplina</code>). Métodos funcionam (o proxy repassa), mas <code>instanceof Disciplina</code> falha. Todo lugar que desce do genérico para o concreto desembrulha antes (<a href="#s9">seção 9</a>).</p></div>
+
+<div class="pergunta"><p>Por que <code>atualizar</code> valida antes de consultar o banco?</p>
+<p>Porque o objeto recebido já foi alterado e continua acompanhado pelo Hibernate. Uma consulta antes da validação faria o Hibernate enviar a alteração ao banco (flush) com um valor ainda não validado. Validando primeiro, um valor inválido nunca chega ao banco e a resposta é um 400 claro (<a href="#s8">seção 8</a>).</p></div>
+
+<div class="pergunta"><p>Uma aplicação mal escrita pode vazar uma anotação privada para a IA?</p>
+<p>Não pelo gancho. As privadas são removidas <em>antes</em> de <code>selecionarContexto</code>, então a aplicação nunca as recebe; e o que ela devolver é filtrado por <code>somenteDoContexto</code>, que só aceita itens do contexto original e usa sempre os objetos originais (<a href="#s11-2">seção 11.2</a>).</p></div>
+
+<div class="pergunta"><p>Por que o relógio é um bean (<code>Clock</code>)?</p>
+<p>Porque as regras dependem de «hoje». Com o relógio injetado, o programa usa o relógio do sistema e é possível reproduzir qualquer data com um relógio fixo. Pela mesma razão, os métodos de domínio recebem «hoje» por parâmetro (<code>diasAteEvento(hoje)</code>).</p></div>
+
+<div class="pergunta"><p>Por que o controller do assistente e o das recomendações ficam em cada aplicação e não no núcleo?</p>
+<p>Porque as rotas deles usam o vocabulário da aplicação (<code>/api/turmas/{turmaId}/recomendacoes?treinoId=</code>) e o JSON da pergunta é o da aplicação. O núcleo só tem rotas com vocabulário genérico (<a href="#s12">seção 12</a>).</p></div>
+
+<div class="pergunta"><p>Por que um banco por aplicação?</p>
+<p>Cada aplicação cria as suas tabelas de subclasse e usa as mesmas tabelas do núcleo (<code>grupos</code>, <code>encontros</code>…). No mesmo banco, os grupos das três aplicações se misturariam, e o <code>instanceof</code> nos controllers passaria a ter de recusar grupos de outra aplicação o tempo todo. Bancos separados no mesmo PostgreSQL resolvem isso com custo zero.</p></div>
+
+<div class="pergunta"><p>O que <em>não</em> é ponto variável, e por quê?</p>
+<p>O acesso (duas regras fixas, porque nenhuma aplicação precisava de papéis diferentes) e a participação (porque é o núcleo que a cria). A consequência conhecida: um dado por aluno e por turma, como a faixa, não cabe sem uma entidade nova ou um ponto variável novo (<a href="#s16-6">seção 16.6</a>).</p></div>
+
+<div class="pergunta"><p>Como provar que o núcleo não mudou com as novas aplicações?</p>
+<p>Com o histórico: <code>git diff bc69120 58ca9e9 -- framework/</code> (o RPGenda inteiro) e <code>git diff 58ca9e9 e6edb32 -- framework/</code> (o TatameBook inteiro) saem vazios. O código-fonte do núcleo é idêntico desde o commit <code>71c2c07</code>, de 13/12.</p></div>
+
+<h2 id="s20">20. Mapa dos arquivos</h2>
+<p>Onde está cada padrão. Os números de linha são do estado depois da PR #81.</p>
+<div class="tabela-rolavel">
+<table>
+<tr><th>Padrão ou trecho</th><th>Arquivo</th><th>Linha</th></tr>
+<tr><td colspan="3"><strong>Núcleo</strong> · <code>framework/src/main/java/com/allgenda/framework/</code></td></tr>
+<tr><td>Ganchos do grupo; herança JOINED</td><td><code>model/Grupo.java</code></td><td>24, 55, 62</td></tr>
+<tr><td>Gancho <code>resumo()</code></td><td><code>model/Encontro.java</code></td><td>58</td></tr>
+<tr><td>Gancho de evento</td><td><code>model/Evento.java</code></td><td>40</td></tr>
+<tr><td>Papel fixo</td><td><code>model/PapelParticipacao.java</code></td><td>—</td></tr>
+<tr><td>Regra quinzenal</td><td><code>model/Recorrencia.java</code></td><td>69</td></tr>
+<tr><td>Duas regras de acesso; <code>ehDono</code></td><td><code>acesso/AcessoAoGrupo.java</code></td><td>36, 45, 58</td></tr>
+<tr><td>Fluxo fixo de criar grupo; edição em dois passos</td><td><code>service/impl/GrupoServiceImpl.java</code></td><td>63, 105, 114</td></tr>
+<tr><td>Criar encontro (só o dono); edição</td><td><code>service/impl/EncontroServiceImpl.java</code></td><td>48</td></tr>
+<tr><td>Recomendador: método-modelo e gancho</td><td><code>recomendacao/Recomendador.java</code></td><td>54, 89</td></tr>
+<tr><td>Contexto e <code>usuarioJaAnotou</code></td><td><code>recomendacao/ContextoDeRecomendacao.java</code></td><td>—</td></tr>
+<tr><td>Assistente: filtro de privadas, guarda e ganchos</td><td><code>assistente/AssistenteBase.java</code></td><td>174, 182–184, 234, 239</td></tr>
+<tr><td>Relógio injetável</td><td><code>config/RelogioConfig.java</code></td><td>—</td></tr>
+<tr><td>Controllers neutros</td><td><code>controller/</code> (Participante, Convite, Recorrencia, Anotacao, Tag, ImagemEncontro…)</td><td>—</td></tr>
+<tr><td colspan="3"><strong>AllGenda</strong> · <code>allgenda/src/main/java/com/allgenda/aplicacao/allgenda/</code></td></tr>
+<tr><td><code>rotulo()</code> e validação da disciplina</td><td><code>model/Disciplina.java</code></td><td>32, 38</td></tr>
+<tr><td>Criar e editar disciplina</td><td><code>controller/DisciplinaController.java</code></td><td>31, 53</td></tr>
+<tr><td><code>Hibernate.unproxy</code> no mapper</td><td><code>mapper/DisciplinaMapper.java</code></td><td>17</td></tr>
+<tr><td>Regras de recomendação</td><td><code>RecomendadorAllGenda.java</code></td><td>50, 90</td></tr>
+<tr><td>Persona do tutor</td><td><code>AssistenteTutor.java</code></td><td>47</td></tr>
+<tr><td colspan="3"><strong>RPGenda</strong> · <code>rpgenda/src/main/java/com/allgenda/aplicacao/rpgenda/</code></td></tr>
+<tr><td><code>resumo()</code> «título · arco»</td><td><code>model/Sessao.java</code></td><td>—</td></tr>
+<tr><td>Resumir o arco</td><td><code>RecomendadorMesaRpg.java</code></td><td>125</td></tr>
+<tr><td>Recorte por assunto</td><td><code>AssistenteCronista.java</code></td><td>75</td></tr>
+<tr><td colspan="3"><strong>TatameBook</strong> · <code>tatamebook/src/main/java/com/allgenda/aplicacao/tatamebook/</code></td></tr>
+<tr><td><code>rotulo()</code> e validação da turma</td><td><code>model/Turma.java</code></td><td>36, 42</td></tr>
+<tr><td>Tema padrão</td><td><code>model/Treino.java</code></td><td>36, 52, 61</td></tr>
+<tr><td>Evento e <code>diasAteEvento</code></td><td><code>model/EventoTatame.java</code></td><td>33, 44</td></tr>
+<tr><td>PATCH que substitui / PATCH parcial</td><td><code>controller/TurmaController.java</code> / <code>TreinoController.java</code></td><td>55 / 54</td></tr>
+<tr><td>Regras, tema repetido, normalização</td><td><code>RecomendadorTatameBook.java</code></td><td>55, 107, 133, 147</td></tr>
+<tr><td>Recorte por tempo</td><td><code>AssistenteParceiroDeTreino.java</code></td><td>83, 107</td></tr>
+<tr><td colspan="3"><strong>Build</strong></td></tr>
+<tr><td>Módulos e plugin desligado</td><td><code>pom.xml</code> (raiz)</td><td>—</td></tr>
+<tr><td>Dependência do núcleo</td><td><code>allgenda/pom.xml</code>, <code>rpgenda/pom.xml</code>, <code>tatamebook/pom.xml</code></td><td>—</td></tr>
+<tr><td>Porta e banco</td><td><code>&lt;app&gt;/src/main/resources/application.properties</code></td><td>—</td></tr>
+<tr><td>Tarefas de cada aplicação</td><td><code>mise.toml</code></td><td>—</td></tr>
+</table>
+</div>
+
+<h2 id="glossario">Glossário</h2>
+<dl class="glossario">
+  <dt>Bean</dt><dd>Objeto criado e guardado pelo Spring, entregue por injeção a quem o pede no construtor.</dd>
+  <dt>Contexto de persistência</dt><dd>O conjunto de entidades que o Hibernate carregou e acompanha durante o pedido; mudanças nelas vão ao banco no flush.</dd>
+  <dt>DTO</dt><dd>Record com o formato do JSON de entrada ou saída de uma rota; separa a API das entidades.</dd>
+  <dt>Flush</dt><dd>O envio das mudanças pendentes ao banco, no fim da transação ou antes de uma consulta.</dd>
+  <dt>Framework</dt><dd>Código que traz o fluxo pronto e chama o código da aplicação em pontos combinados (inversão de controle).</dd>
+  <dt>Gancho (hook)</dt><dd>Método que a classe-base chama dentro do seu fluxo e que a subclasse pode (ou deve) sobrescrever.</dd>
+  <dt>Herança JOINED</dt><dd>Estratégia do JPA em que a classe-mãe e cada subclasse têm tabelas próprias, ligadas pelo id.</dd>
+  <dt>Injeção de dependência</dt><dd>O Spring entrega ao construtor os objetos de que a classe precisa, procurando beans pelo tipo.</dd>
+  <dt>Mapper</dt><dd>Classe que converte entidade em DTO de resposta.</dd>
+  <dt>Módulo Maven</dt><dd>Subprojeto com o seu <code>pom.xml</code>; só enxerga outro módulo se declarar dependência dele.</dd>
+  <dt>Ponto fixo / ponto variável</dt><dd>O que é igual em todas as aplicações / o que cada aplicação define.</dd>
+  <dt>Proxy do Hibernate</dt><dd>Objeto gerado no lugar de uma relação preguiçosa; é subclasse do tipo declarado e repassa as chamadas ao objeto real.</dd>
+  <dt>Template Method</dt><dd>Padrão em que a classe-base escreve o algoritmo e deixa passos como ganchos para as subclasses.</dd>
+  <dt>Transação</dt><dd>Bloco de trabalho no banco que é confirmado ou desfeito por inteiro (<code>@Transactional</code>).</dd>
+</dl>
+
+<hr>
+<p style="font-family:var(--sans);font-size:14px;color:var(--suave)">Fontes: o histórico do Git de 30/11 a 17/12/2026 (do commit <code>343e51a</code> ao merge <code>e6edb32</code>), o código depois da PR #81 e o guia <code>docs/framework/README.md</code>. Testes e front-end ficaram de fora de propósito.</p>
+</main>
+</div>
+
+<script>
+(function () {
+  var PALAVRAS = new Set(('abstract boolean break case catch class default do else enum extends final finally for if '
+    + 'implements import instanceof int interface long new null package private protected public record return '
+    + 'static super switch this throw throws true false try var void while').split(' '));
+
+  function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+
+  // envolve um token numa classe, linha a linha, para nenhum span atravessar uma quebra de linha
+  function envolver(classe, texto) {
+    return texto.split('\n').map(function (p) { return p ? '<span class="' + classe + '">' + esc(p) + '</span>' : ''; }).join('\n');
+  }
+
+  function tokenizar(src, re, classificar) {
+    var saida = '', ultimo = 0, m;
+    re.lastIndex = 0;
+    while ((m = re.exec(src))) {
+      saida += esc(src.slice(ultimo, m.index));
+      var classe = classificar(m[0]);
+      saida += classe ? envolver(classe, m[0]) : esc(m[0]);
+      ultimo = re.lastIndex;
+    }
+    return saida + esc(src.slice(ultimo));
+  }
+
+  function java(src) {
+    var re = /("""[\s\S]*?"""|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])'|\/\/[^\n]*|\/\*[\s\S]*?\*\/|@[A-Za-z]\w*|\b[A-Za-z_]\w*\b|\b\d+\b)/g;
+    return tokenizar(src, re, function (t) {
+      if (t.indexOf('//') === 0 || t.indexOf('/*') === 0) return 'tk-c';
+      if (t[0] === '"' || t[0] === "'") return 'tk-s';
+      if (t[0] === '@') return 'tk-a';
+      if (/^\d/.test(t)) return 'tk-n';
+      if (PALAVRAS.has(t)) return 'tk-k';
+      if (/^[A-Z]/.test(t) && !/^[A-Z0-9_]+$/.test(t)) return 'tk-t';
+      return null;
+    });
+  }
+
+  function xml(src) {
+    var re = /(<!--[\s\S]*?-->|<\/?[\w.:-]+|\/?>|\$\{[^}]*\})/g;
+    return tokenizar(src, re, function (t) {
+      if (t.indexOf('<!--') === 0) return 'tk-c';
+      if (t[0] === '$') return 'tk-s';
+      return 'tk-x';
+    });
+  }
+
+  function sh(src) {
+    return tokenizar(src, /(#[^\n]*)/g, function () { return 'tk-c'; });
+  }
+
+  function linhasMarcadas(spec) {
+    var marcadas = new Set();
+    (spec || '').split(',').forEach(function (parte) {
+      parte = parte.trim();
+      if (!parte) return;
+      var lim = parte.split('-').map(Number);
+      for (var i = lim[0]; i <= (lim[1] || lim[0]); i++) marcadas.add(i);
+    });
+    return marcadas;
+  }
+
+  document.querySelectorAll('pre code[data-lang]').forEach(function (code) {
+    var src = code.textContent.replace(/^\n/, '').replace(/\n\s*$/, '');
+    var lang = code.getAttribute('data-lang');
+    var html = lang === 'java' ? java(src) : lang === 'xml' ? xml(src) : lang === 'sh' ? sh(src) : esc(src);
+    var marcadas = linhasMarcadas(code.getAttribute('data-mark'));
+    code.innerHTML = html.split('\n').map(function (linha, i) {
+      return '<span class="l' + (marcadas.has(i + 1) ? ' m' : '') + '">' + (linha || ' ') + '</span>';
+    }).join('');
+  });
+
+  // sumário: destaca a seção visível
+  var links = new Map();
+  document.querySelectorAll('nav.sumario a[href^="#"]').forEach(function (a) { links.set(a.getAttribute('href').slice(1), a); });
+  var alvos = Array.prototype.filter.call(document.querySelectorAll('main [id]'), function (e) { return links.has(e.id); });
+  var atualAnterior = null;
+  function atualizar() {
+    var atual = alvos[0];
+    for (var i = 0; i < alvos.length; i++) {
+      if (alvos[i].getBoundingClientRect().top < 140) atual = alvos[i]; else break;
+    }
+    if (atual === atualAnterior) return;
+    atualAnterior = atual;
+    links.forEach(function (a) { a.classList.remove('ativo'); });
+    var a = links.get(atual.id);
+    a.classList.add('ativo');
+    if (window.innerWidth >= 1100) a.scrollIntoView({ block: 'nearest' });
+  }
+  window.addEventListener('scroll', atualizar, { passive: true });
+  atualizar();
+})();
+</script>
+</body>
+</html>
