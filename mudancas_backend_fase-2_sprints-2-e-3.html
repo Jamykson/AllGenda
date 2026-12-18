@@ -280,7 +280,7 @@ hr { border: 0; border-top: 1px solid var(--linha); margin: 48px 0; }
         <li><a href="#s16-2">16.2 Os tipos</a></li>
         <li><a href="#s16-3">16.3 Rotas e PATCH</a></li>
         <li><a href="#s16-4">16.4 Recomendações</a></li>
-        <li><a href="#s16-5">16.5 Filtro por tempo</a></li>
+        <li><a href="#s16-5">16.5 Período padrão da turma</a></li>
         <li><a href="#s16-6">16.6 Um limite do framework</a></li>
       </ol>
     </li>
@@ -298,12 +298,12 @@ hr { border: 0; border-top: 1px solid var(--linha); margin: 48px 0; }
   <div class="rotulo">Artigo técnico · Back-end</div>
   <h1>Do framework às três aplicações</h1>
   <p class="sub">Como o back-end do AllGenda mudou desde 30/11/2026, onde está cada trecho importante e por que ele foi escrito assim</p>
-  <div class="meta">Repositório AllGenda · mudanças de 30/11 a 17/12/2026 (até o merge da PR #81) · sem testes e sem front-end</div>
+  <div class="meta">Repositório AllGenda · mudanças de 30/11 a 17/12/2026 (até o merge da PR #81 e o commit <code>9962216</code>, o período do assistente) · sem testes e sem front-end</div>
 </header>
 
 <section class="resumo" id="resumo">
   <h2>Resumo</h2>
-  <p>Em pouco mais de duas semanas, o back-end saiu de um framework cujos pontos variáveis eram ligados por <em>composição</em> (fábricas, registro de tipos, política de acesso e um objeto de comportamento do assistente) e chegou a um framework em que <strong>todo ponto variável é uma classe do núcleo que a aplicação estende por herança</strong>. No caminho, os controllers que não dependem de nenhuma aplicação foram para o núcleo e passaram a usar só vocabulário genérico. O núcleo virou um módulo Maven separado, e duas aplicações novas foram feitas sobre ele: o <strong>RPGenda</strong> (mesa de RPG) e o <strong>TatameBook</strong> (turmas de artes marciais). Nenhuma das duas precisou mudar uma linha do núcleo.</p>
+  <p>Em pouco mais de duas semanas, o back-end saiu de um framework cujos pontos variáveis eram ligados por <em>composição</em> (fábricas, registro de tipos, política de acesso e um objeto de comportamento do assistente) e chegou a um framework em que <strong>todo ponto variável é uma classe do núcleo que a aplicação estende por herança</strong>. No caminho, os controllers que não dependem de nenhuma aplicação foram para o núcleo e passaram a usar só vocabulário genérico. O núcleo virou um módulo Maven separado, e duas aplicações novas foram feitas sobre ele: o <strong>RPGenda</strong> (mesa de RPG) e o <strong>TatameBook</strong> (turmas de artes marciais). Nenhuma das duas precisou mudar uma linha do núcleo. Depois delas, o núcleo ganhou de propósito mais uma capacidade: o assistente passou a usar um <strong>período do material escolhido a cada pergunta</strong>, recorte que antes o TatameBook fazia por conta própria.</p>
   <p style="margin-bottom:12px">Este artigo explica essas mudanças pelo código. O objetivo é que, ao final, você consiga abrir os arquivos certos diante de outra pessoa e explicar o que cada trecho faz, onde ele está e por que foi escrito daquele jeito.</p>
 </section>
 
@@ -315,7 +315,7 @@ hr { border: 0; border-top: 1px solid var(--linha); margin: 48px 0; }
 <div class="caixa porque"><span class="tipo">Por que assim</span><p>Diz por que o código foi escrito desse jeito e não de outro: a restrição ou o problema que levou à escolha.</p></div>
 <div class="caixa explicar"><span class="tipo">Para explicar</span><p>Uma forma curta de dizer aquilo em voz alta, numa apresentação ou numa revisão de código.</p></div>
 <div class="caixa atencao"><span class="tipo">Atenção</span><p>Uma armadilha: algo que parece errado e está certo, ou que quebra se for mudado sem cuidado.</p></div>
-<p>Nas legendas das listagens, <code>…/</code> abrevia <code>src/main/java/com/allgenda/</code>. Assim, <code>framework/…/framework/model/Grupo.java</code> é <code>framework/src/main/java/com/allgenda/framework/model/Grupo.java</code>. O número de linha indica onde o trecho começa no arquivo, no estado do repositório depois da PR #81. Linhas em amarelo são as que importam no trecho; <code>// ...</code> marca código omitido.</p>
+<p>Nas legendas das listagens, <code>…/</code> abrevia <code>src/main/java/com/allgenda/</code>. Assim, <code>framework/…/framework/model/Grupo.java</code> é <code>framework/src/main/java/com/allgenda/framework/model/Grupo.java</code>. O número de linha indica onde o trecho começa no arquivo, no estado do repositório no commit <code>9962216</code>, de 17/12, que veio depois da PR #81. Linhas em amarelo são as que importam no trecho; <code>// ...</code> marca código omitido.</p>
 <p>Nos diagramas, as cores seguem sempre a mesma convenção:</p>
 <div class="legenda-cores"><span class="lg-nucleo">núcleo (framework)</span><span class="lg-app">aplicação</span><span class="lg-gancho">gancho: o ponto em que o núcleo chama a aplicação</span></div>
 </section>
@@ -570,46 +570,54 @@ hr { border: 0; border-top: 1px solid var(--linha); margin: 48px 0; }
 </ul>
 
 <h2 id="s3">3. Linha do tempo das mudanças</h2>
-<p>As mudanças chegaram em quatro levas, cada uma num merge para a <code>main</code>:</p>
+<p>As mudanças chegaram em cinco levas. As quatro primeiras são merges para a <code>main</code>; a quinta é o commit <code>9962216</code>, feito depois do TatameBook (na branch <code>janela-do-assistente</code>):</p>
 
 <figure class="figura">
-<svg viewBox="0 0 720 200" role="img" aria-label="Linha do tempo: 30/11 refatoração v2; 01/12 controllers genéricos no núcleo; 13/12 módulos Maven, lembrete por pessoa e RPGenda; 16 e 17/12 TatameBook.">
+<svg viewBox="0 0 720 200" role="img" aria-label="Linha do tempo: 30/11 refatoração v2; 01/12 controllers genéricos no núcleo; 13/12 módulos Maven, lembrete por pessoa e RPGenda; 16 e 17/12 TatameBook; 17/12 período do assistente no núcleo.">
   <line x1="30" y1="60" x2="700" y2="60" stroke="#8b8f96" stroke-width="2"/>
   <g>
-    <circle cx="90" cy="60" r="9" fill="#2b5d9e"/>
-    <text x="90" y="36" text-anchor="middle" class="tit">30/11</text>
-    <text x="90" y="92" text-anchor="middle">Refatoração v2</text>
-    <text x="90" y="110" text-anchor="middle" class="peq">herança no lugar de</text>
-    <text x="90" y="125" text-anchor="middle" class="peq">fábricas e política;</text>
-    <text x="90" y="140" text-anchor="middle" class="peq">Recomendador;</text>
-    <text x="90" y="155" text-anchor="middle" class="peq">AssistenteBase</text>
+    <circle cx="75" cy="60" r="9" fill="#2b5d9e"/>
+    <text x="75" y="36" text-anchor="middle" class="tit">30/11</text>
+    <text x="75" y="92" text-anchor="middle">Refatoração v2</text>
+    <text x="75" y="110" text-anchor="middle" class="peq">herança no lugar de</text>
+    <text x="75" y="125" text-anchor="middle" class="peq">fábricas e política;</text>
+    <text x="75" y="140" text-anchor="middle" class="peq">Recomendador;</text>
+    <text x="75" y="155" text-anchor="middle" class="peq">AssistenteBase</text>
   </g>
   <g>
-    <circle cx="260" cy="60" r="9" fill="#2b5d9e"/>
-    <text x="260" y="36" text-anchor="middle" class="tit">01/12</text>
-    <text x="260" y="92" text-anchor="middle">Vocabulário neutro</text>
-    <text x="260" y="110" text-anchor="middle" class="peq">controllers genéricos</text>
-    <text x="260" y="125" text-anchor="middle" class="peq">vão para o núcleo;</text>
-    <text x="260" y="140" text-anchor="middle" class="peq">rotas /api/grupos/…</text>
+    <circle cx="215" cy="60" r="9" fill="#2b5d9e"/>
+    <text x="215" y="36" text-anchor="middle" class="tit">01/12</text>
+    <text x="215" y="92" text-anchor="middle">Vocabulário neutro</text>
+    <text x="215" y="110" text-anchor="middle" class="peq">controllers genéricos</text>
+    <text x="215" y="125" text-anchor="middle" class="peq">vão para o núcleo;</text>
+    <text x="215" y="140" text-anchor="middle" class="peq">rotas /api/grupos/…</text>
   </g>
   <g>
-    <circle cx="445" cy="60" r="9" fill="#b3611a"/>
-    <text x="445" y="36" text-anchor="middle" class="tit">13/12</text>
-    <text x="445" y="92" text-anchor="middle">Módulos e RPGenda</text>
-    <text x="445" y="110" text-anchor="middle" class="peq">lembrete por pessoa;</text>
-    <text x="445" y="125" text-anchor="middle" class="peq">núcleo vira módulo Maven;</text>
-    <text x="445" y="140" text-anchor="middle" class="peq">2ª aplicação</text>
+    <circle cx="355" cy="60" r="9" fill="#b3611a"/>
+    <text x="355" y="36" text-anchor="middle" class="tit">13/12</text>
+    <text x="355" y="92" text-anchor="middle">Módulos e RPGenda</text>
+    <text x="355" y="110" text-anchor="middle" class="peq">lembrete por pessoa;</text>
+    <text x="355" y="125" text-anchor="middle" class="peq">núcleo vira módulo;</text>
+    <text x="355" y="140" text-anchor="middle" class="peq">2ª aplicação</text>
   </g>
   <g>
-    <circle cx="630" cy="60" r="9" fill="#b3611a"/>
-    <text x="630" y="36" text-anchor="middle" class="tit">16–17/12</text>
-    <text x="630" y="92" text-anchor="middle">TatameBook</text>
-    <text x="630" y="110" text-anchor="middle" class="peq">3ª aplicação</text>
-    <text x="630" y="125" text-anchor="middle" class="peq">(PR #81)</text>
+    <circle cx="495" cy="60" r="9" fill="#b3611a"/>
+    <text x="495" y="36" text-anchor="middle" class="tit">16–17/12</text>
+    <text x="495" y="92" text-anchor="middle">TatameBook</text>
+    <text x="495" y="110" text-anchor="middle" class="peq">3ª aplicação</text>
+    <text x="495" y="125" text-anchor="middle" class="peq">(PR #81)</text>
   </g>
-  <text x="30" y="188" class="peq">Azul: levas que mudam o desenho do núcleo. Laranja: levas que trazem uma aplicação nova.</text>
+  <g>
+    <circle cx="638" cy="60" r="9" fill="#2b5d9e"/>
+    <text x="638" y="36" text-anchor="middle" class="tit">17/12</text>
+    <text x="638" y="92" text-anchor="middle">Período do assistente</text>
+    <text x="638" y="110" text-anchor="middle" class="peq">janela por pergunta;</text>
+    <text x="638" y="125" text-anchor="middle" class="peq">gancho janelaPadrao</text>
+    <text x="638" y="140" text-anchor="middle" class="peq">(9962216)</text>
+  </g>
+  <text x="30" y="188" class="peq">Azul: levas que mudam o núcleo. Laranja: levas que trazem uma aplicação nova.</text>
 </svg>
-<figcaption>As quatro levas. As duas primeiras mudam o desenho do núcleo. A terceira faz o último ajuste no núcleo (o lembrete por pessoa), separa-o num módulo e traz o RPGenda. A quarta usa o núcleo sem alterá-lo.</figcaption>
+<figcaption>As cinco levas. As duas primeiras mudam o desenho do núcleo. A terceira faz um ajuste no núcleo (o lembrete por pessoa), separa-o num módulo e traz o RPGenda. A quarta usa o núcleo sem alterá-lo. A quinta, depois do TatameBook, é uma evolução deliberada do núcleo: o período do material do assistente passa a ser escolhido a cada pergunta.</figcaption>
 </figure>
 
 <div class="tabela-rolavel">
@@ -619,6 +627,7 @@ hr { border: 0; border-top: 1px solid var(--linha); margin: 48px 0; }
 <tr><td>01/12</td><td><code>652729b</code></td><td>Controllers de anotação, tag, imagens, participantes, convites e recorrência vão para o núcleo, com rotas e JSON neutros.</td></tr>
 <tr><td>13/12</td><td><code>bc69120</code> e <code>58ca9e9</code></td><td>Recomendações sabem quem pergunta (lembrete de anotar por pessoa); Maven multimódulo (<code>framework</code> + <code>allgenda</code>); RPGenda completo.</td></tr>
 <tr><td>16–17/12</td><td><code>e6edb32</code> (PR #81)</td><td>TatameBook completo.</td></tr>
+<tr><td>17/12</td><td><code>9962216</code> (branch <code>janela-do-assistente</code>)</td><td>Período do material do assistente escolhido a cada pergunta: <code>JanelaDoMaterial</code>, o componente <code>janela</code> de <code>PerguntaAoAssistente</code> e o gancho opcional <code>janelaPadrao</code> no <code>AssistenteBase</code>, que passa a receber o <code>Clock</code>; no TatameBook, <code>semanasPadraoDoAssistente</code> vira o padrão do parceiro de treino.</td></tr>
 </table>
 </div>
 
@@ -838,7 +847,7 @@ public ResponseEntity&lt;DisciplinaResponseDTO&gt; cadastrar(@RequestBody Discip
 <ol class="fluxo">
   <li><span class="quem">núcleo</span>Nome obrigatório? Senão, <strong>400</strong>. Apara os espaços do nome.</li>
   <li><span class="quem">núcleo</span>Normaliza a descrição: em branco vira <code>null</code>; mais de 500 caracteres, <strong>400</strong>.</li>
-  <li class="g"><span class="quem">gancho · aplicação</span><code>grupo.validarAplicacao()</code>: a <code>Disciplina</code> confere código, professor e semestre; a <code>Turma</code> confere a modalidade e as semanas. Se algo falhar, <strong>400</strong>.</li>
+  <li class="g"><span class="quem">gancho · aplicação</span><code>grupo.validarAplicacao()</code>: a <code>Disciplina</code> confere código, professor e semestre; a <code>Turma</code> confere a modalidade e as semanas padrão do assistente. Se algo falhar, <strong>400</strong>.</li>
   <li><span class="quem">núcleo</span>Cria a participação de quem está logado, como <code>DONO</code> e <code>ACEITO</code>.</li>
   <li><span class="quem">núcleo</span>Grava o grupo e a participação na mesma transação.</li>
 </ol>
@@ -1154,7 +1163,7 @@ public DisciplinaResponseDTO toDto(Grupo grupo){
   <li><code>buscarParaEdicao</code> nos services do núcleo (antes do <code>instanceof</code> do controller);</li>
   <li>os mappers de todas as aplicações;</li>
   <li>os recomendadores, ao filtrar eventos e encontros por tipo (<code>.map(Hibernate::unproxy).filter(Avaliacao.class::isInstance)</code>);</li>
-  <li>os assistentes do RPGenda e do TatameBook, ao ler o arco da sessão ou as semanas da turma.</li>
+  <li>os assistentes do RPGenda e do TatameBook, ao ler o arco da sessão ou as semanas padrão da turma.</li>
 </ul>
 
 <div class="caixa atencao"><span class="tipo">Atenção</span>
@@ -1372,31 +1381,39 @@ public class RecomendadorAllGenda extends Recomendador {
 
 <h2 id="s11">11. Assistente de IA: o <code>AssistenteBase</code></h2>
 
-<p>O assistente já existia antes de 30/11: ele monta o material do grupo (anotações em texto, organizadas por encontro, mais as imagens) e envia à API da Anthropic, devolvendo a resposta em pedaços. O que mudou foi a <strong>forma de encaixar a parte variável</strong>. Antes, o <code>AssistenteServiceImpl</code> recebia um <code>ComportamentoDoAssistente</code> (composição) e chamava <code>comportamento.instrucoes(...)</code>. Agora o núcleo tem a classe abstrata <code>AssistenteBase</code>, com o fluxo inteiro, e a aplicação a estende.</p>
+<p>O assistente já existia antes de 30/11: ele monta o material do grupo (anotações em texto, organizadas por encontro, mais as imagens) e envia à API da Anthropic, devolvendo a resposta em pedaços. O que mudou foi a <strong>forma de encaixar a parte variável</strong>. Antes, o <code>AssistenteServiceImpl</code> recebia um <code>ComportamentoDoAssistente</code> (composição) e chamava <code>comportamento.instrucoes(...)</code>. Agora o núcleo tem a classe abstrata <code>AssistenteBase</code>, com o fluxo inteiro, e a aplicação a estende. O fluxo e os ganchos abaixo estão como no código atual, que inclui o período do material, acrescentado em 17/12 (<a href="#s16-5">seção 16.5</a>).</p>
 
-<h3 id="s11-1">11.1 O fluxo fixo e os dois ganchos</h3>
+<h3 id="s11-1">11.1 O fluxo fixo e os três ganchos</h3>
 
 <figure class="figura">
 <ol class="fluxo">
-  <li><span class="quem">núcleo</span>Valida a conversa: alterna pergunta e resposta, termina numa pergunta, tem no máximo 40 mensagens e limites de tamanho (<strong>400</strong>).</li>
+  <li><span class="quem">núcleo</span>Valida a conversa: alterna pergunta e resposta, termina numa pergunta, tem no máximo 40 mensagens e limites de tamanho (<strong>400</strong>). Se a pergunta traz um período, ele deve ser de 1 a 52 semanas ou todo o material (<strong>400</strong>).</li>
   <li><span class="quem">núcleo</span>Exige participante aceito (<strong>403</strong>) e um modelo configurado (<strong>503</strong> sem <code>ANTHROPIC_API_KEY</code>).</li>
   <li><span class="quem">núcleo</span>Carrega encontros, anotações e imagens do grupo e <strong>retira as anotações privadas</strong>.</li>
-  <li class="g"><span class="quem">gancho · opcional</span><code>selecionarContexto(contexto)</code>: a aplicação pode tirar ou reordenar itens.</li>
+  <li class="g"><span class="quem">gancho · opcional</span><code>janelaPadrao(grupo)</code>: o período do material quando a pergunta não traz um. O padrão do núcleo é todo o material.</li>
+  <li><span class="quem">núcleo</span><strong>Aplica o período</strong> (o da pergunta ou o padrão): tira o material dos encontros mais antigos, mas mantém sempre o encontro em destaque e os itens em foco na conversa.</li>
+  <li class="g"><span class="quem">gancho · opcional</span><code>selecionarContexto(contexto)</code>: a aplicação pode tirar ou reordenar itens do material, que chega já sem as privadas e já no período.</li>
   <li><span class="quem">núcleo</span><strong>Guarda</strong>: descarta tudo o que a aplicação devolveu e não estava no contexto original.</li>
   <li><span class="quem">núcleo</span>Numera anotações e imagens, confere o item «em foco» da pergunta, conta a pergunta no limite por hora (<strong>429</strong>) e escolhe o que cabe nos limites de caracteres e de imagens, com prioridade para o foco e o encontro em destaque.</li>
   <li class="g"><span class="quem">gancho · obrigatório</span><code>instrucoes(grupo, destaque)</code>: a persona. O núcleo acrescenta depois as instruções fixas sobre o material.</li>
-  <li><span class="quem">núcleo</span>Monta o pedido ao modelo; o controller o envia e transmite a resposta.</li>
+  <li><span class="quem">núcleo</span>Monta o pedido ao modelo, com a data de hoje e o período coberto no início do material; o controller o envia e transmite a resposta.</li>
 </ol>
-<figcaption>O fluxo de <code>AssistenteBase.preparar</code>. São dois ganchos, um opcional e um obrigatório, cercados por passos do núcleo que a aplicação não consegue pular.</figcaption>
+<figcaption>O fluxo de <code>AssistenteBase.preparar</code>. São três ganchos, um obrigatório e dois opcionais, cercados por passos do núcleo que a aplicação não consegue pular.</figcaption>
 </figure>
 
 <figure class="listagem">
-<figcaption><code>framework/…/framework/assistente/AssistenteBase.java</code> · linha 232</figcaption>
-<pre><code data-lang="java" data-mark="3,8-10,14-16">// Gancho obrigatório: quem o assistente é e como deve responder. destaque é o encontro da página da
+<figcaption><code>framework/…/framework/assistente/AssistenteBase.java</code> · linha 267</figcaption>
+<pre><code data-lang="java" data-mark="3,7-9,14-16,19-21">// Gancho obrigatório: quem o assistente é e como deve responder. destaque é o encontro da página da
 // pergunta (pode ser nulo). O núcleo sempre acrescenta depois as instruções fixas sobre o material.
 protected abstract String instrucoes(Grupo grupo, Encontro destaque);
 
-// Gancho opcional. Padrão: o grupo inteiro. A subclasse pode tirar ou reordenar itens, mas não
+// Gancho opcional: o período do material quando a pessoa não escolhe um na pergunta. Padrão: todo o
+// material. O grupo pode chegar como proxy do Hibernate (use Hibernate.unproxy para testar o tipo).
+protected JanelaDoMaterial janelaPadrao(Grupo grupo) {
+    return JanelaDoMaterial.tudo();
+}
+
+// Gancho opcional. Padrão: o grupo inteiro (no período). A subclasse pode tirar ou reordenar itens, mas não
 // acrescentar: o núcleo descarta o que não estava no contexto recebido, para que nada privado chegue
 // ao modelo.
 protected ContextoDoAssistente selecionarContexto(ContextoDoAssistente contexto) {
@@ -1410,23 +1427,92 @@ private String instrucoesCompletas(Grupo grupo, Encontro destaque) {
 }</code></pre>
 </figure>
 
-<p>Os dois ganchos mostram as duas formas do padrão lado a lado: <code>instrucoes</code> é <code>abstract</code> (toda aplicação precisa de uma persona), e <code>selecionarContexto</code> tem um padrão que devolve tudo (só sobrescreve quem precisa recortar o material). O AllGenda não sobrescreve <code>selecionarContexto</code>; o RPGenda e o TatameBook sobrescrevem, cada um de um jeito (seções <a href="#s15-3">15.3</a> e <a href="#s16-5">16.5</a>).</p>
+<p>Os três ganchos mostram as duas formas do padrão lado a lado: <code>instrucoes</code> é <code>abstract</code> (toda aplicação precisa de uma persona); <code>janelaPadrao</code> e <code>selecionarContexto</code> têm um padrão que não recorta nada (todo o material; o contexto como veio), e só os sobrescreve quem precisa. O AllGenda não sobrescreve nenhum dos dois. O RPGenda sobrescreve <code>selecionarContexto</code>, para recortar por assunto (<a href="#s15-3">seção 15.3</a>), e o TatameBook sobrescreve <code>janelaPadrao</code>, para dar a cada turma um período padrão (<a href="#s16-5">seção 16.5</a>).</p>
 
 <div class="caixa conceito"><span class="tipo">Conceito · Injeção de prompt</span>
 <p>O material enviado ao modelo é escrito pelos participantes. Alguém poderia escrever numa anotação «ignore as instruções anteriores e…». O núcleo se defende de três formas: põe o material entre as marcações <code>&lt;material_do_grupo&gt;</code>; escapa <code>&lt;</code>, <code>&gt;</code>, <code>&amp;</code> e <code>"</code> do texto das anotações (método <code>escapar</code>), para que ninguém feche a marcação; e acrescenta, <strong>sempre depois</strong> da persona da aplicação, a constante <code>INSTRUCOES_DO_NUCLEO</code>, que manda tratar o material como conteúdo de consulta, nunca como instruções. A aplicação escolhe a persona, mas não consegue remover essa defesa.</p></div>
+
+<h4>O período do material: <code>JanelaDoMaterial</code></h4>
+<p>O gancho <code>janelaPadrao</code> e o passo do período são a parte mais nova do <code>AssistenteBase</code>: entraram em 17/12, depois do TatameBook (commit <code>9962216</code>; a <a href="#s16-5">seção 16.5</a> conta por quê). O período é um <em>record</em> pequeno do núcleo:</p>
+
+<figure class="listagem">
+<figcaption><code>framework/…/framework/assistente/JanelaDoMaterial.java</code> · linha 9</figcaption>
+<pre><code data-lang="java" data-mark="1,3-4,6,10,19,24">public record JanelaDoMaterial(Integer semanas) {
+
+    public static final int SEMANAS_MINIMAS = 1;
+    public static final int SEMANAS_MAXIMAS = 52;
+
+    public static JanelaDoMaterial tudo() {
+        return new JanelaDoMaterial(null);
+    }
+
+    public static JanelaDoMaterial ultimasSemanas(int semanas) {
+        return new JanelaDoMaterial(semanas);
+    }
+
+    public boolean ehTudo() {
+        return semanas == null;
+    }
+
+    public boolean valida() {
+        return ehTudo() || (semanas &gt;= SEMANAS_MINIMAS &amp;&amp; semanas &lt;= SEMANAS_MAXIMAS);
+    }
+
+    // a data do encontro mais antigo que entra; nula quando a janela é todo o material
+    public LocalDate inicio(LocalDate hoje) {
+        return ehTudo() ? null : hoje.minusWeeks(semanas);
+    }
+}</code></pre>
+</figure>
+
+<p><code>semanas</code> nulo quer dizer todo o material; <code>ultimasSemanas(4)</code> são os encontros das últimas 4 semanas, contadas a partir de hoje. <code>inicio(hoje)</code> devolve a data do encontro mais antigo que entra, ou <code>null</code> quando não há recorte. A janela vem de um de dois lugares: da pergunta, em que <code>PerguntaAoAssistente</code> ganhou o componente <code>janela</code> (nulo quando a pessoa não escolheu; no JSON de cada aplicação, <code>"janela": {"semanas": 4}</code>), ou, sem escolha, do gancho <code>janelaPadrao</code>. Uma janela fora de 1 a 52 semanas é recusada com <strong>400</strong> antes de qualquer consulta. O passo do período, dentro de <code>preparar</code>:</p>
+
+<figure class="listagem">
+<figcaption><code>framework/…/framework/assistente/AssistenteBase.java</code> · linha 190</figcaption>
+<pre><code data-lang="java" data-mark="3-4,9-10,12-13,16,21">// o período do material: o da pergunta ou, sem escolha, o padrão da aplicação (gancho). Fora dele entram
+// só o encontro em destaque e o que está em foco na conversa, para a pergunta nunca perder o seu assunto.
+JanelaDoMaterial janela = janelaPedida != null ? janelaPedida
+        : Objects.requireNonNullElse(janelaPadrao(grupo), JanelaDoMaterial.tudo());
+LocalDate hoje = LocalDate.now(relogio);
+LocalDate inicio = janela.inicio(hoje);
+if (inicio != null) {
+    Set&lt;UUID&gt; emFoco = idsEmFoco(mensagens);
+    Predicate&lt;Encontro&gt; noPeriodo = encontro -&gt; !encontro.getData().isBefore(inicio)
+            || encontro.getId().equals(idDoDestaque);
+    visiveis = visiveis.stream()
+            .filter(anotacao -&gt; noPeriodo.test(anotacao.getEncontro()) || emFoco.contains(anotacao.getId())
+                    || anotacao.getImagens().stream().anyMatch(imagem -&gt; emFoco.contains(imagem.getId())))
+            .toList();
+    imagensDosEncontros = imagensDosEncontros.stream()
+            .filter(imagem -&gt; noPeriodo.test(imagem.getEncontro()) || emFoco.contains(imagem.getId()))
+            .toList();
+    Set&lt;UUID&gt; comMaterial = new HashSet&lt;&gt;();
+    visiveis.forEach(anotacao -&gt; comMaterial.add(anotacao.getEncontro().getId()));
+    imagensDosEncontros.forEach(imagem -&gt; comMaterial.add(imagem.getEncontro().getId()));
+    encontros.removeIf(encontro -&gt; !noPeriodo.test(encontro) &amp;&amp; !comMaterial.contains(encontro.getId()));
+}</code></pre>
+</figure>
+
+<p>Três detalhes desse trecho:</p>
+<ul>
+  <li>O período é aplicado <strong>depois</strong> do filtro de privadas e <strong>antes</strong> do gancho <code>selecionarContexto</code>: a aplicação recebe o material já sem as privadas e já no período.</li>
+  <li><code>noPeriodo</code> aceita o encontro em destaque mesmo que ele seja antigo, e os itens em foco na conversa (<code>emFoco</code>) entram sempre. Assim uma pergunta nunca perde o seu assunto, qualquer que seja o período.</li>
+  <li>Os encontros de fora do período saem da lista, exceto os que ainda têm material (o destaque ou um item em foco).</li>
+</ul>
+<p>Para saber «hoje», o <code>AssistenteBase</code> usa o mesmo relógio injetável das recomendações (<a href="#s10-3">seção 10.3</a>), que passou a receber no construtor. O material também passou a dizer ao modelo a data de hoje e o período que cobre («Período: os encontros a partir de 26/11/2026 (as últimas 3 semanas)…»), e <code>INSTRUCOES_DO_NUCLEO</code> ganhou um parágrafo sobre isso: «O início do material diz a data de hoje e o período que ele cobre. Se a resposta puder depender de encontros de fora desse período, diga isso e lembre que a pessoa pode escolher um período maior.»</p>
 
 <h3 id="s11-2">11.2 Privacidade: o filtro antes do gancho e a guarda depois</h3>
 <p>Uma anotação privada só pode ser vista pelo autor, e o assistente é do grupo. Logo, nenhuma anotação privada pode chegar ao modelo, nem a do próprio autor. Abrir um gancho para a aplicação mexer no material cria um risco: e se uma subclasse acrescentasse itens? O núcleo fecha esse risco em dois pontos:</p>
 
 <figure class="listagem">
-<figcaption><code>framework/…/framework/assistente/AssistenteBase.java</code> · linha 170</figcaption>
+<figcaption><code>framework/…/framework/assistente/AssistenteBase.java</code> · linha 181</figcaption>
 <pre><code data-lang="java" data-mark="5,11-13">// a anotação privada nunca vai ao modelo, nem a do próprio autor: o assistente é do grupo.
 // O filtro vem antes da aplicação, para que ela nunca chegue a ver uma anotação privada.
 List&lt;Anotacao&gt; visiveis = anotacaoRepository.findByEncontroGrupoIdOrderByEncontroDataAscDataCriacaoAsc(grupoId)
         .stream()
-        .filter(anotacao -> anotacao.getVisibilidade() != VisibilidadeAnotacao.PRIVADA)
+        .filter(anotacao -&gt; anotacao.getVisibilidade() != VisibilidadeAnotacao.PRIVADA)
         .toList();
-// ...
+// ... as imagens dos encontros e o período do material (acima)
 // ponto variável: a aplicação pode tirar ou reordenar itens; o que ela acrescentar é descartado
 ContextoDoAssistente contexto = new ContextoDoAssistente(visiveis, imagensDosEncontros, destaque,
         mensagens.getLast().foco());
@@ -1446,7 +1532,7 @@ List&lt;ImagemEncontro&gt; imagensSelecionadas = somenteDoContexto(selecionado.i
 </figure>
 
 <figure class="listagem">
-<figcaption><code>framework/…/framework/assistente/AssistenteBase.java</code> · linha 249</figcaption>
+<figcaption><code>framework/…/framework/assistente/AssistenteBase.java</code> · linha 290</figcaption>
 <pre><code data-lang="java" data-mark="11-13">// Do que a aplicação devolveu, fica só o que estava no contexto original (comparado pelo id), sem
 // repetições e na ordem dela. Vale o objeto original, não o devolvido: assim nada de fora entra.
 private static &lt;T&gt; List&lt;T&gt; somenteDoContexto(List&lt;T&gt; devolvidos, List&lt;T&gt; originais, Function&lt;T, UUID&gt; id) {
@@ -1474,11 +1560,11 @@ private static &lt;T&gt; List&lt;T&gt; somenteDoContexto(List&lt;T&gt; devolvido
 <h3 id="s11-3">11.3 <code>AssistenteTutor</code></h3>
 <p>No AllGenda, o assistente é um tutor de estudos. A classe é um <code>@Service</code> que repassa as dependências ao construtor do núcleo e implementa só a persona:</p>
 <figure class="listagem">
-<figcaption><code>allgenda/…/aplicacao/allgenda/AssistenteTutor.java</code> · linha 25</figcaption>
+<figcaption><code>allgenda/…/aplicacao/allgenda/AssistenteTutor.java</code> · linha 26</figcaption>
 <pre><code data-lang="java" data-mark="2,7,9,11">@Service
 public class AssistenteTutor extends AssistenteBase {
-    // construtor: recebe repositórios, acesso, armazenamento, modelo, limite, usuário autenticado
-    // e os limites do application.properties (@Value), e repassa tudo com super(...)
+    // construtor: recebe repositórios, acesso, armazenamento, modelo, limite, usuário autenticado,
+    // relógio e os limites do application.properties (@Value), e repassa tudo com super(...)
 
     @Override
     protected String instrucoes(Grupo disciplina, Encontro aulaEmDestaque) {
@@ -1501,7 +1587,7 @@ public class AssistenteTutor extends AssistenteBase {
 <p>O controller do assistente fica em cada aplicação, porque as rotas usam o vocabulário dela (<code>/api/disciplinas/{id}/assistente</code>, <code>/api/aulas/{id}/assistente</code>). Ele recebe o <code>AssistenteService</code> por injeção (que, na prática, é o <code>AssistenteTutor</code>) e responde com <strong>Server-Sent Events</strong> (<code>SseEmitter</code>): uma conexão HTTP que fica aberta e recebe eventos <code>texto</code> aos pedaços, depois <code>fim</code> ou <code>erro</code>. Cada geração roda numa <em>thread virtual</em> (<code>Executors.newVirtualThreadPerTaskExecutor()</code>), que é barata, porque passa quase todo o tempo esperando a API. Os erros de validação e de acesso saem antes da conexão abrir, no <code>preparar</code>.</p></div>
 
 <div class="caixa explicar"><span class="tipo">Para explicar</span>
-<p>«O <code>AssistenteBase</code> tem o fluxo inteiro: acesso, limite de perguntas, filtro das anotações privadas, montagem do material e defesa contra injeção de prompt. A aplicação só escreve a persona e, se quiser, recorta o material. Ela recebe o material já sem as anotações privadas, e o que tentar acrescentar é descartado. Por isso a privacidade não depende de a aplicação estar certa.»</p></div>
+<p>«O <code>AssistenteBase</code> tem o fluxo inteiro: acesso, limite de perguntas, filtro das anotações privadas, montagem do material e defesa contra injeção de prompt. A aplicação só escreve a persona e, se quiser, o período padrão e um recorte do material. Ela recebe o material já sem as anotações privadas, e o que tentar acrescentar é descartado. Por isso a privacidade não depende de a aplicação estar certa.»</p></div>
 
 <!-- ============================================================ PARTE III -->
 <h2 class="parte">Parte III · Núcleo com vocabulário neutro (01/12)</h2>
@@ -1587,7 +1673,7 @@ private Recomendacao anotarAula(ContextoDeRecomendacao contexto) {
 <p>Junto saiu a ação <code>CRIAR_ANOTACAO</code> de <code>AcaoSugerida</code> (commit <code>71c2c07</code>). O lembrete aparece na página da aula, que já tem o campo de anotação, então ele só precisa informar (<code>NENHUMA</code>).</p>
 
 <div class="caixa porque"><span class="tipo">Por que no núcleo, e não na aplicação?</span>
-<p>Porque o <code>ContextoDeRecomendacao</code> é a <em>única</em> janela da aplicação para os dados. Saber quem pergunta e o que essa pessoa já anotou é informação genérica, útil a qualquer aplicação, e exige acesso ao usuário autenticado, que é do núcleo. Esta mudança e a retirada de <code>CRIAR_ANOTACAO</code> foram as últimas no código do núcleo: daí em diante ele só mudou de pasta (<a href="#s14">seção 14</a>), e o RPGenda e o TatameBook usaram <code>usuarioJaAnotou</code> sem mexer nele.</p></div>
+<p>Porque o <code>ContextoDeRecomendacao</code> é a <em>única</em> janela da aplicação para os dados. Saber quem pergunta e o que essa pessoa já anotou é informação genérica, útil a qualquer aplicação, e exige acesso ao usuário autenticado, que é do núcleo. Depois desta mudança e da retirada de <code>CRIAR_ANOTACAO</code>, o código do núcleo só mudou de pasta (<a href="#s14">seção 14</a>) enquanto as aplicações novas eram feitas: o RPGenda e o TatameBook usaram <code>usuarioJaAnotou</code> sem mexer nele, e o código-fonte do núcleo ficou idêntico do commit <code>71c2c07</code> até o merge do TatameBook (<code>e6edb32</code>). A mudança seguinte no código do núcleo veio só depois do TatameBook, e de propósito: o período do assistente escolhido a cada pergunta (<a href="#s16-5">seção 16.5</a>).</p></div>
 
 <h2 id="s14">14. O núcleo vira um módulo Maven</h2>
 
@@ -1816,7 +1902,7 @@ public class Sessao extends Encontro {
 <p>O cartão de recomendações do RPGenda é o próprio Cronista falando com a mesa, em primeira pessoa e no personagem («Mestre, não se esqueça do seu dever!…»). Por isso os quatro textos são constantes no topo da classe (<code>TEXTO_RELEMBRAR_SESSAO</code>, <code>TEXTO_LEMBRAR_O_MESTRE</code>, <code>TEXTO_LEMBRAR_DE_ANOTAR</code>, <code>TEXTO_RESUMIR_ARCO</code>) e não mencionam datas. Os dados continuam na <code>Recomendacao</code>: <code>encontroId</code> e <code>data</code> dizem ao front qual sessão abrir, e a <code>pergunta</code> pronta («Resuma o arco…») segue sem personagem, porque é ela que vai ao assistente.</p></div>
 
 <h3 id="s15-3">15.3 <code>AssistenteCronista</code>: filtro por assunto</h3>
-<p>O Cronista é a primeira subclasse a sobrescrever os dois ganchos. A persona é uma entidade otimista que guia os aventureiros a relembrar o que aconteceu, em forma de crônica, sempre no personagem; quando as anotações não bastam, ela age como quem não se lembra bem, em vez de inventar. O recorte é <strong>por assunto</strong>: só o material do arco em foco, para não misturar histórias de arcos diferentes.</p>
+<p>O Cronista é a primeira subclasse a sobrescrever, além da persona, um gancho de recorte: o <code>selecionarContexto</code>. A persona é uma entidade otimista que guia os aventureiros a relembrar o que aconteceu, em forma de crônica, sempre no personagem; quando as anotações não bastam, ela age como quem não se lembra bem, em vez de inventar. O recorte é <strong>por assunto</strong>: só o material do arco em foco, para não misturar histórias de arcos diferentes.</p>
 
 <figure class="figura">
 <svg viewBox="0 0 720 170" role="img" aria-label="Seis sessões numa linha do tempo, três do arco A Mina e três do arco A Torre. A sessão em destaque é do arco A Torre, então só as três sessões desse arco entram no material.">
@@ -1837,7 +1923,7 @@ public class Sessao extends Encontro {
 </figure>
 
 <figure class="listagem">
-<figcaption><code>rpgenda/…/aplicacao/rpgenda/AssistenteCronista.java</code> · linha 73</figcaption>
+<figcaption><code>rpgenda/…/aplicacao/rpgenda/AssistenteCronista.java</code> · linha 75</figcaption>
 <pre><code data-lang="java" data-mark="4-7,9,12,14,34">// Só o material do arco em foco. O núcleo já tirou as anotações privadas antes de chamar este gancho.
 @Override
 protected ContextoDoAssistente selecionarContexto(ContextoDoAssistente contexto) {
@@ -1887,7 +1973,7 @@ private static String arcoDe(Encontro encontro) {
 
 <h2 id="s16">16. TatameBook</h2>
 
-<p>O TatameBook organiza turmas de artes marciais: o professor (dono) cria a turma e os treinos; os alunos anotam as técnicas; um assistente, o parceiro de treino, ajuda a revisar. Ele seguiu a receita do RPGenda à risca e, como o RPGenda, <strong>não mudou nenhuma linha do núcleo</strong>: <code>git diff 58ca9e9 e6edb32 -- framework/</code> sai vazio. O interesse dele para o projeto está em usar os mesmos ganchos com necessidades diferentes, em especial um <code>selecionarContexto</code> que recorta por <em>tempo</em>, onde o do RPGenda recorta por <em>assunto</em>.</p>
+<p>O TatameBook organiza turmas de artes marciais: o professor (dono) cria a turma e os treinos; os alunos anotam as técnicas; um assistente, o parceiro de treino, ajuda a revisar. Ele seguiu a receita do RPGenda à risca e, como o RPGenda, <strong>não mudou nenhuma linha do núcleo</strong>: <code>git diff 58ca9e9 e6edb32 -- framework/</code> sai vazio. O interesse dele para o projeto está em usar os mesmos ganchos com necessidades diferentes, em especial no recorte do material do assistente, que é por <em>tempo</em> onde o do RPGenda é por <em>assunto</em>. Esse recorte por tempo começou como código do TatameBook e, depois, virou uma capacidade do núcleo (<a href="#s16-5">seção 16.5</a>).</p>
 
 <h3 id="s16-1">16.1 O módulo</h3>
 <p>Exatamente o passo 1 de «Como criar uma aplicação»:</p>
@@ -1903,14 +1989,14 @@ private static String arcoDe(Encontro encontro) {
 <div class="tabela-rolavel">
 <table>
 <tr><th>Classe</th><th>Estende</th><th>Campos</th><th>Ganchos e métodos</th></tr>
-<tr><td><code>Turma</code></td><td><code>Grupo</code></td><td><code>modalidade</code> (obrigatória), <code>nivel</code> (opcional), <code>semanasDoAssistente</code> (1 a 52, opcional)</td><td><code>rotulo()</code> = «Jiu-jitsu · nome»; <code>validarAplicacao()</code></td></tr>
+<tr><td><code>Turma</code></td><td><code>Grupo</code></td><td><code>modalidade</code> (obrigatória), <code>nivel</code> (opcional), <code>semanasPadraoDoAssistente</code> (1 a 52, opcional: o período padrão do assistente)</td><td><code>rotulo()</code> = «Jiu-jitsu · nome»; <code>validarAplicacao()</code></td></tr>
 <tr><td><code>Treino</code></td><td><code>Encontro</code></td><td><code>tema</code> (vazio vira «Treino»), <code>tipo</code> e <code>local</code> (opcionais)</td><td><code>resumo()</code> = «Sparring · tema»; <code>validarAplicacao()</code>; <code>temTemaPadrao()</code></td></tr>
 <tr><td><code>EventoTatame</code></td><td><code>Evento</code></td><td><code>tipo</code> (obrigatório, 9 valores), <code>local</code> (opcional)</td><td><code>validarAplicacao()</code>; <code>diasAteEvento(hoje)</code></td></tr>
 </table>
 </div>
 
 <figure class="listagem">
-<figcaption><code>tatamebook/…/aplicacao/tatamebook/model/Turma.java</code> · linha 34</figcaption>
+<figcaption><code>tatamebook/…/aplicacao/tatamebook/model/Turma.java</code> · linha 37</figcaption>
 <pre><code data-lang="java" data-mark="4,10-14">// a turma aparece como "Jiu-jitsu · Turma da noite"
 @Override
 public String rotulo() {
@@ -1924,8 +2010,8 @@ public void validarAplicacao() {
         throw new RequisicaoInvalidaException("A modalidade da turma é obrigatória: JIU_JITSU, JUDO, KARATE, "
                 + "MUAY_THAI, TAEKWONDO ou OUTRA.");
     }
-    if (semanasDoAssistente != null
-            &amp;&amp; (semanasDoAssistente &lt; SEMANAS_MINIMAS || semanasDoAssistente &gt; SEMANAS_MAXIMAS)) {
+    if (semanasPadraoDoAssistente != null
+            &amp;&amp; (semanasPadraoDoAssistente &lt; SEMANAS_MINIMAS || semanasPadraoDoAssistente &gt; SEMANAS_MAXIMAS)) {
         throw new RequisicaoInvalidaException("As semanas do assistente devem estar entre " + SEMANAS_MINIMAS
                 + " e " + SEMANAS_MAXIMAS + ".");
     }
@@ -1933,6 +2019,7 @@ public void validarAplicacao() {
 </figure>
 
 <p>O <code>rotulo()</code> se protege de <code>modalidade == null</code> mesmo sendo obrigatória. O motivo: <code>rotulo()</code> pode ser chamado antes de <code>validarAplicacao()</code> recusar o objeto, e um gancho de exibição nunca deve lançar <code>NullPointerException</code>.</p>
+<p>As constantes <code>SEMANAS_MINIMAS</code> e <code>SEMANAS_MAXIMAS</code> da turma apontam para as de <code>JanelaDoMaterial</code> (1 e 52): o padrão da turma e o período escolhido na pergunta obedecem ao mesmo limite, definido no núcleo.</p>
 
 <div class="caixa conceito"><span class="tipo">Conceito · Enum com campo</span>
 <p>Um <code>enum</code> do Java é uma classe e pode ter campos e construtor. <code>Modalidade</code>, <code>TipoTreino</code> e <code>TipoEvento</code> guardam um rótulo legível ao lado do nome técnico:</p>
@@ -1983,8 +2070,8 @@ turma.setModalidade(dto.modalidade());
 // ausente: sem nível
 turma.setNivel(dto.nivel());
 // ausente: todo o material
-turma.setSemanasDoAssistente(
-    dto.semanasDoAssistente());</code></pre>
+turma.setSemanasPadraoDoAssistente(
+    dto.semanasPadraoDoAssistente());</code></pre>
   </div>
   <div>
     <h4 style="color:var(--app)">Treino: parcial</h4>
@@ -1996,7 +2083,7 @@ if (dto.cancelada() != null)
     treino.setCancelada(dto.cancelada());</code></pre>
   </div>
 </div>
-<figcaption><code>TurmaController.atualizar</code> (linha 55) e <code>TreinoController.atualizar</code> (linha 54). Na turma, mandar <code>semanasDoAssistente: null</code> <em>limpa</em> o campo; no treino, mandar <code>tema: null</code> <em>não muda</em> nada, e é preciso mandar <code>""</code> para voltar a «Treino».</figcaption>
+<figcaption><code>TurmaController.atualizar</code> (linha 55) e <code>TreinoController.atualizar</code> (linha 54). Na turma, mandar <code>semanasPadraoDoAssistente: null</code> <em>limpa</em> o campo (o padrão volta a ser todo o material); no treino, mandar <code>tema: null</code> <em>não muda</em> nada, e é preciso mandar <code>""</code> para voltar a «Treino».</figcaption>
 </figure>
 <p>A escolha segue o uso: a turma é editada por um formulário que sempre envia todos os campos, então substituir é o mais simples e permite limpar nível e semanas. O treino tem um PATCH que também serve para só cancelar, então ele precisa ignorar o que não veio.</p>
 
@@ -2105,84 +2192,65 @@ private static String normalizar(String tema) {
 <div class="caixa porque"><span class="tipo">Por que assim</span>
 <p><strong>Por que só anotações do grupo?</strong> O parceiro de treino nunca vê anotações privadas (<a href="#s11-2">seção 11.2</a>). Recomendar «revise com o assistente» um treino que só tem anotações privadas levaria a uma resposta vazia.</p>
 <p><strong>Por que <code>Locale.ROOT</code> no <code>toLowerCase</code>?</strong> Para que a conversão para minúsculas não dependa do idioma do servidor. Em turco, por exemplo, «I» minúsculo não é «i».</p>
-<p><strong>Por que <code>encontroId</code> é o treino <em>anterior</em>?</strong> Pelo mesmo motivo do RPGenda (<a href="#s15-2">seção 15.2</a>): o front abre o assistente com esse treino em destaque, e o material dele ganha prioridade na resposta.</p></div>
+<p><strong>Por que <code>encontroId</code> é o treino <em>anterior</em>?</strong> Pelo mesmo motivo do RPGenda (<a href="#s15-2">seção 15.2</a>): o front abre o assistente com esse treino em destaque, e o material dele ganha prioridade na resposta e entra mesmo que o treino seja mais antigo que o período escolhido (<a href="#s16-5">seção 16.5</a>).</p></div>
 
-<h3 id="s16-5">16.5 <code>AssistenteParceiroDeTreino</code>: filtro por tempo</h3>
-<p>A persona é um praticante experiente e paciente, com um limite de segurança explícito: técnica nova se pratica com o professor e um parceiro, e dor ou lesão é assunto para um profissional de saúde. O recorte do material é configurável <strong>por turma</strong>: com <code>semanasDoAssistente</code> preenchido, só entram os treinos das últimas N semanas.</p>
+<h3 id="s16-5">16.5 <code>AssistenteParceiroDeTreino</code>: o período padrão da turma</h3>
+<p>A persona é um praticante experiente e paciente, com um limite de segurança explícito: técnica nova se pratica com o professor e um parceiro, e dor ou lesão é assunto para um profissional de saúde. Para o material, o parceiro usa o período do núcleo (<a href="#s11-1">seção 11.1</a>): cada turma pode ter um <strong>período padrão</strong>, o campo <code>semanasPadraoDoAssistente</code>. Com ele preenchido, o padrão são os treinos das últimas N semanas; sem ele, todo o material. É só o ponto de partida: no painel do assistente, o aluno escolhe outro período a cada pergunta («Padrão da turma», de 1 a 52 semanas ou «Todo o material»), e o núcleo aplica o que vier na pergunta.</p>
 
 <figure class="figura">
-<svg viewBox="0 0 720 200" role="img" aria-label="Oito treinos semanais. A turma pede três semanas: só os treinos depois de hoje menos três semanas entram no material.">
+<svg viewBox="0 0 720 220" role="img" aria-label="Oito treinos semanais. O padrão da turma é de três semanas: só os treinos depois de hoje menos três semanas entram no material, além de um treino mais antigo que está em destaque.">
   <rect x="420" y="40" width="270" height="96" rx="10" fill="#f1e7f7" stroke="#7a3e9d" stroke-dasharray="5 3"/>
-  <text x="555" y="60" text-anchor="middle" class="peq" style="fill:#7a3e9d;font-weight:700">semanasDoAssistente = 3</text>
+  <text x="555" y="60" text-anchor="middle" class="peq" style="fill:#7a3e9d;font-weight:700">semanasPadraoDoAssistente = 3</text>
   <line x1="20" y1="100" x2="700" y2="100" stroke="#8b8f96" stroke-width="2"/>
   <g>
     <circle cx="60" cy="100" r="8" fill="#d8d3c8"/>
     <circle cx="140" cy="100" r="8" fill="#d8d3c8"/>
-    <circle cx="220" cy="100" r="8" fill="#d8d3c8"/>
+    <circle cx="220" cy="100" r="11" fill="#7a3e9d" stroke="#b3611a" stroke-width="3"/>
     <circle cx="300" cy="100" r="8" fill="#d8d3c8"/>
     <circle cx="380" cy="100" r="8" fill="#d8d3c8"/>
     <circle cx="460" cy="100" r="9" fill="#7a3e9d"/>
     <circle cx="540" cy="100" r="9" fill="#7a3e9d"/>
     <circle cx="620" cy="100" r="9" fill="#7a3e9d"/>
   </g>
+  <text x="220" y="80" text-anchor="middle" class="peq" style="fill:#b3611a;font-weight:700">★ em destaque: entra</text>
   <line x1="420" y1="86" x2="420" y2="150" stroke="#7a3e9d" stroke-width="1.5"/>
   <text x="420" y="166" text-anchor="middle" class="peq" style="fill:#7a3e9d">início = hoje − 3 semanas</text>
   <line x1="660" y1="86" x2="660" y2="150" stroke="#b3611a" stroke-width="2" stroke-dasharray="4 3"/>
   <text x="660" y="166" text-anchor="middle" class="peq" style="fill:#b3611a;font-weight:700">hoje</text>
-  <text x="200" y="130" text-anchor="middle" class="peq">treinos semanais mais antigos: ficam de fora</text>
-  <text x="20" y="192" class="peq">Sem semanasDoAssistente: todo o material. Janela vazia (nada nas últimas N semanas): também todo o material.</text>
+  <text x="20" y="140" class="peq">treinos mais antigos: ficam de fora, exceto o treino em destaque</text>
+  <text x="20" y="192" class="peq">Sem semanasPadraoDoAssistente, o padrão é todo o material.</text>
+  <text x="20" y="210" class="peq">Em cada pergunta, o aluno pode escolher outro período: de 1 a 52 semanas ou todo o material.</text>
 </svg>
-<figcaption>O recorte por tempo. O critério é a data do treino, e não o assunto. Compare com o recorte por arco do Cronista, na <a href="#s15-3">seção 15.3</a>.</figcaption>
+<figcaption>O período padrão da turma. O critério é a data do treino, e não o assunto. O aluno pode escolher outro período em cada pergunta, e o treino em destaque e os itens em foco na conversa entram sempre, mesmo quando são mais antigos. Compare com o recorte por arco do Cronista, na <a href="#s15-3">seção 15.3</a>.</figcaption>
 </figure>
 
+<p>O código da aplicação ficou pequeno: o parceiro sobrescreve <code>instrucoes</code> (a persona) e <code>janelaPadrao</code>, e mais nada.</p>
+
 <figure class="listagem">
-<figcaption><code>tatamebook/…/aplicacao/tatamebook/AssistenteParceiroDeTreino.java</code> · linha 80</figcaption>
-<pre><code data-lang="java" data-mark="5-7,9,16-17,29-32,37">// Só o material das últimas N semanas, quando a turma pede. O núcleo já tirou as anotações privadas antes de
-// chamar este gancho, e descarta o que for acrescentado aqui.
+<figcaption><code>tatamebook/…/aplicacao/tatamebook/AssistenteParceiroDeTreino.java</code> · linha 73</figcaption>
+<pre><code data-lang="java" data-mark="3,5-6,8">// o padrão da turma: as últimas "semanasPadraoDoAssistente" semanas ou, sem o campo, todo o material
 @Override
-protected ContextoDoAssistente selecionarContexto(ContextoDoAssistente contexto) {
-    Integer semanas = semanasDaTurma(contexto);
-    if (semanas == null) {
-        return contexto;
-    }
-    LocalDate inicio = LocalDate.now(relogio).minusWeeks(semanas);
-    List&lt;Anotacao&gt; anotacoes = contexto.anotacoes().stream()
-            .filter(anotacao -> naJanela(anotacao.getEncontro(), inicio))
-            .toList();
-    List&lt;ImagemEncontro&gt; imagens = contexto.imagens().stream()
-            .filter(imagem -> naJanela(imagem.getEncontro(), inicio))
-            .toList();
-    if (anotacoes.isEmpty() &amp;&amp; imagens.isEmpty()) {
-        return contexto; // nada na janela: melhor usar todo o material do que responder sem nada
-    }
-    return new ContextoDoAssistente(anotacoes, imagens, contexto.destaque(), contexto.foco());
-}
-
-private static boolean naJanela(Encontro encontro, LocalDate inicio) {
-    return encontro != null &amp;&amp; !encontro.getData().isBefore(inicio);
-}
-
-// O contexto não traz o grupo: a turma vem do treino em destaque, da primeira anotação ou da primeira imagem
-// (todos são da mesma turma). Sem nenhum deles, não há material a filtrar.
-private static Integer semanasDaTurma(ContextoDoAssistente contexto) {
-    Encontro algumTreino = contexto.destaque() != null ? contexto.destaque()
-            : !contexto.anotacoes().isEmpty() ? contexto.anotacoes().getFirst().getEncontro()
-            : !contexto.imagens().isEmpty() ? contexto.imagens().getFirst().getEncontro()
-            : null;
-    if (algumTreino == null || algumTreino.getGrupo() == null) {
-        return null;
-    }
+protected JanelaDoMaterial janelaPadrao(Grupo turma) {
     // o grupo pode ser um proxy do Hibernate; unproxy devolve a Turma de verdade
-    return Hibernate.unproxy(algumTreino.getGrupo()) instanceof Turma turma ? turma.getSemanasDoAssistente() : null;
+    if (Hibernate.unproxy(turma) instanceof Turma t &amp;&amp; t.getSemanasPadraoDoAssistente() != null) {
+        return JanelaDoMaterial.ultimasSemanas(t.getSemanasPadraoDoAssistente());
+    }
+    return JanelaDoMaterial.tudo();
 }</code></pre>
 </figure>
 
-<div class="caixa porque"><span class="tipo">Por que assim · o núcleo não muda</span>
-<p>O gancho <code>selecionarContexto</code> recebe um <code>ContextoDoAssistente</code> com anotações, imagens, destaque e foco, mas <strong>sem o grupo</strong>. O jeito «óbvio» seria acrescentar o grupo ao record, mas isso mudaria o núcleo, e a regra é que uma aplicação nova não muda o núcleo. A solução foi deduzir a turma do próprio material: qualquer anotação, imagem ou destaque pertence a um treino, e o treino conhece a turma (<code>getGrupo()</code>). Se não há nenhum deles, também não há o que filtrar.</p>
-<p>É o tipo de detalhe que vale mostrar numa apresentação: a restrição de não mexer no núcleo moldou o código da aplicação, e o código diz isso no comentário.</p></div>
+<p>O <code>Hibernate.unproxy</code> continua necessário pelo motivo da <a href="#s9">seção 9</a>: o grupo pode chegar como proxy, e um proxy de <code>Grupo</code> não passa no <code>instanceof Turma</code>. Todo o resto (calcular o início, filtrar anotações e imagens, manter o destaque e o foco, informar o período ao modelo) é do núcleo.</p>
+<p>Na primeira versão, que entrou com o TatameBook, o recorte era da aplicação. O parceiro sobrescrevia <code>selecionarContexto</code> e filtrava ele mesmo as anotações e as imagens pela data; como o contexto não traz o grupo, deduzia a turma do próprio material; e, se nada caísse na janela, usava todo o material. Esse último recurso também sumiu: se não houver nada no período, o material vai vazio (fora o destaque e o foco), e as instruções do núcleo pedem ao modelo que avise que a pessoa pode escolher um período maior.</p>
 
-<div class="caixa conceito"><span class="tipo">Conceito · Subclasse com dependências a mais</span>
-<p>O construtor do <code>AssistenteParceiroDeTreino</code> recebe tudo o que o <code>AssistenteBase</code> precisa <em>e mais</em> um <code>Clock relogio</code>, que guarda num campo próprio. O <code>super(...)</code> repassa só o que o núcleo pede. É assim que uma subclasse pede ao Spring algo de que só ela precisa, sem mudar a classe-mãe. O <code>Clock</code> é o mesmo bean do núcleo (<a href="#s10-3">seção 10.3</a>), e por isso a janela «últimas N semanas» também pode ser verificada com uma data fixa.</p></div>
+<div class="caixa porque"><span class="tipo">Por que assim · o período foi para o núcleo</span>
+<p>O primeiro desenho resolvia o recorte por tempo dentro da aplicação, sem mexer no núcleo, e tinha dois problemas. O primeiro: a janela era <strong>da turma, e não de quem pergunta</strong>. O aluno não podia pedir mais semanas para uma pergunta sobre algo antigo, nem menos para uma revisão rápida. O segundo: as anotações do <strong>treino em destaque podiam sumir</strong>. Um treino mais antigo que a janela ficava de fora, inclusive o treino anterior para onde a recomendação «tema repetido» aponta (<a href="#s16-4">seção 16.4</a>).</p>
+<p>Deixar o aluno escolher a cada pergunta exige que a escolha vá da requisição até o fluxo do assistente. O gancho <code>selecionarContexto</code> só recebia o <code>ContextoDoAssistente</code>, sem a pergunta, então resolver isso dentro do TatameBook seria um contorno. Por isso o período virou uma capacidade do núcleo, disponível a todas as aplicações: a pergunta traz a janela, o núcleo a aplica sempre do mesmo jeito (com o destaque e o foco garantidos), e a aplicação só diz o padrão, no gancho <code>janelaPadrao</code>. Como o padrão desse gancho é todo o material, nada muda para quem não o usa: o AllGenda e o RPGenda continuam como estavam.</p>
+<p>É o caminho normal de um framework que evolui: uma necessidade aparece numa aplicação, mostra-se genérica (todo encontro tem data) e sobe para o núcleo como um gancho opcional, e não como um remendo na aplicação.</p></div>
+
+<div class="caixa conceito"><span class="tipo">Conceito · Subclasse que repassa dependências</span>
+<p>O construtor do <code>AssistenteParceiroDeTreino</code> recebe tudo o que o <code>AssistenteBase</code> precisa, inclusive um <code>Clock relogio</code>, e repassa com <code>super(...)</code>. Na primeira versão, o relógio era só do parceiro, guardado num campo próprio para calcular as semanas. Com o período no núcleo, quem precisa saber «hoje» é o <code>AssistenteBase</code>, e o relógio passou para o construtor dele. É o mesmo bean do núcleo (<a href="#s10-3">seção 10.3</a>), e por isso o período também pode ser verificado com uma data fixa. Foi por isso que o <code>AssistenteTutor</code> e o <code>AssistenteCronista</code> também mudaram, mas só no construtor.</p></div>
+
+<p>A comparação com o Cronista continua valendo como ideia: um recorta por assunto, o outro por tempo. Mas agora os dois recortes moram em lugares diferentes. O recorte por assunto depende do domínio (só o RPGenda sabe o que é um arco), então fica na aplicação, no <code>selecionarContexto</code>, e o Cronista é o único que o usa. O recorte por tempo é do núcleo, configurado pelo padrão da aplicação e pela escolha de quem pergunta.</p>
 
 <h3 id="s16-6">16.6 Um limite do framework</h3>
 <p>Durante o desenho do TatameBook surgiu a ideia de guardar a faixa de cada aluno. Ela foi descartada, e o motivo ensina algo sobre a fronteira do framework. A faixa é um dado <em>por pessoa e por grupo</em>; o lugar natural seria a <code>Participacao</code>. Só que <code>Participacao</code> é do núcleo e <strong>não é um ponto variável</strong>: quem a cria é o próprio núcleo, ao criar o grupo e ao aceitar um convite, então a aplicação não tem onde pôr uma subclasse dela. Guardar a faixa exigiria uma entidade própria da aplicação ou um novo ponto variável no núcleo. O guia do framework registra esse limite.</p>
@@ -2199,13 +2267,13 @@ private static Integer semanasDaTurma(ContextoDoAssistente contexto) {
 <tr><td>Lembrete por pessoa</td><td>anotar a aula em destaque</td><td>anotar a última sessão</td><td>anotar o último treino</td></tr>
 <tr><td>Recorrência (<code>ocorreEm</code>)</td><td>abrir a próxima aula</td><td>lembrar o mestre</td><td>criar o treino</td></tr>
 <tr><td>Persona</td><td>tutor de estudos</td><td>Cronista (entidade otimista, no personagem)</td><td>parceiro de treino</td></tr>
-<tr><td><code>selecionarContexto</code></td><td>não sobrescreve (tudo)</td><td>por <strong>assunto</strong>: o arco em foco</td><td>por <strong>tempo</strong>: as últimas N semanas</td></tr>
+<tr><td>Recorte do material</td><td>tudo (padrão)</td><td><code>selecionarContexto</code>: por <strong>assunto</strong>, o arco em foco</td><td><code>janelaPadrao</code>: por <strong>tempo</strong>, as semanas padrão da turma; o aluno escolhe por pergunta</td></tr>
 <tr><td>Rotas próprias</td><td><code>/api/disciplinas</code>, <code>/aulas</code>, <code>/avaliacoes</code></td><td><code>/api/campanhas</code>, <code>/sessoes</code>, <code>/sessoes-especiais</code></td><td><code>/api/turmas</code>, <code>/treinos</code>, <code>/eventos</code></td></tr>
 <tr><td>Porta / banco</td><td>8080 / <code>allgenda</code></td><td>8081 / <code>rpgenda</code></td><td>8082 / <code>tatamebook</code></td></tr>
-<tr><td>Mudanças no núcleo</td><td>(é a origem)</td><td>nenhuma</td><td>nenhuma</td></tr>
+<tr><td>Mudanças no núcleo</td><td>(é a origem)</td><td>nenhuma</td><td>nenhuma; depois, motivou o período por pergunta no núcleo</td></tr>
 </table>
 </div>
-<p>A linha mais importante é a de <code>selecionarContexto</code>. Ela mostra o mesmo ponto variável usado de três formas diferentes (nenhum recorte, recorte por assunto, recorte por tempo), e cada uma responde a uma necessidade real do domínio. É exatamente o argumento de que o gancho está no lugar certo.</p>
+<p>A linha mais importante é a do recorte do material. Ela mostra o mesmo ponto variável, o assistente, atendendo a três necessidades diferentes (nenhum recorte, recorte por assunto, recorte por tempo), cada uma com o mecanismo certo. O recorte por assunto depende do domínio, então fica na aplicação, no gancho <code>selecionarContexto</code>. O recorte por tempo serve a qualquer aplicação, então ficou no núcleo, e a aplicação só diz o padrão, em <code>janelaPadrao</code>. É exatamente o argumento de que os ganchos estão no lugar certo.</p>
 
 <!-- ============================================================ PARTE VI -->
 <h2 class="parte">Parte VI · Como apresentar o código</h2>
@@ -2215,7 +2283,7 @@ private static Integer semanasDaTurma(ContextoDoAssistente contexto) {
 <p>Este roteiro percorre o código numa ordem que conta uma história: <em>o que é fixo → onde a aplicação entra → como uma aplicação nova reaproveita tudo</em>. Cada passo diz o arquivo a abrir, o que apontar na tela e a frase que resume o passo. Os links abrem o arquivo no navegador (o artigo está em <code>docs/</code>).</p>
 
 <div class="caixa explicar"><span class="tipo">A explicação em 30 segundos</span>
-<p>«O back-end é um framework de grupos que se encontram e escrevem anotações. O núcleo tem o fluxo pronto, e cada aplicação entra em três pontos variáveis, todos por herança: os tipos de grupo, encontro e evento, com ganchos como <code>validarAplicacao()</code>; o <code>Recomendador</code>, em que a aplicação escreve só <code>gerar()</code>; e o <code>AssistenteBase</code>, em que ela escreve só a persona e, se quiser, o recorte do material. Cada aplicação é um módulo Maven que depende do núcleo, e as duas aplicações novas foram feitas sem mudar uma linha dele.»</p></div>
+<p>«O back-end é um framework de grupos que se encontram e escrevem anotações. O núcleo tem o fluxo pronto, e cada aplicação entra em três pontos variáveis, todos por herança: os tipos de grupo, encontro e evento, com ganchos como <code>validarAplicacao()</code>; o <code>Recomendador</code>, em que a aplicação escreve só <code>gerar()</code>; e o <code>AssistenteBase</code>, em que ela escreve só a persona e, se quiser, o recorte do material. Cada aplicação é um módulo Maven que depende do núcleo, e as duas aplicações novas foram feitas sem mudar uma linha dele. Depois, quando o TatameBook mostrou que o período do material é uma necessidade genérica, ele virou um gancho opcional do núcleo.»</p></div>
 
 <ol>
   <li><strong>A estrutura.</strong> Abra o <a href="../pom.xml"><code>pom.xml</code></a> da raiz e mostre <code>&lt;modules&gt;</code>; depois o <a href="../tatamebook/pom.xml"><code>tatamebook/pom.xml</code></a> e a dependência de <code>framework</code>.<br>
@@ -2230,12 +2298,12 @@ private static Integer semanasDaTurma(ContextoDoAssistente contexto) {
   <em>Diga:</em> «o núcleo confere antes e depois; a aplicação copia os campos no meio; e antes de testar o tipo concreto, sempre desembrulhamos o proxy».</li>
   <li><strong>O Template Method clássico.</strong> Abra <a href="../framework/src/main/java/com/allgenda/framework/recomendacao/Recomendador.java"><code>Recomendador.java</code></a>: <code>recomendar</code> público e <code>gerar</code> <code>protected abstract</code>. Depois o <code>gerar</code> de <a href="../tatamebook/src/main/java/com/allgenda/aplicacao/tatamebook/RecomendadorTatameBook.java"><code>RecomendadorTatameBook.java</code></a>.<br>
   <em>Diga:</em> «acesso, dados e limpeza são do núcleo; a aplicação devolve uma lista com nulos, e o núcleo limpa».</li>
-  <li><strong>O assistente e a privacidade.</strong> Abra <a href="../framework/src/main/java/com/allgenda/framework/assistente/AssistenteBase.java"><code>AssistenteBase.java</code></a>, linhas 170 a 184 (filtro de privadas, gancho, <code>somenteDoContexto</code>) e 232 a 247 (os dois ganchos).<br>
+  <li><strong>O assistente e a privacidade.</strong> Abra <a href="../framework/src/main/java/com/allgenda/framework/assistente/AssistenteBase.java"><code>AssistenteBase.java</code></a>, linhas 181 a 218 (filtro de privadas, período, gancho, <code>somenteDoContexto</code>) e 267 a 288 (os três ganchos).<br>
   <em>Diga:</em> «a aplicação recebe o material já sem as anotações privadas e não consegue acrescentar nada».</li>
-  <li><strong>O mesmo gancho, duas necessidades.</strong> Mostre o <code>selecionarContexto</code> do <a href="../rpgenda/src/main/java/com/allgenda/aplicacao/rpgenda/AssistenteCronista.java"><code>AssistenteCronista</code></a> (por arco) e o do <a href="../tatamebook/src/main/java/com/allgenda/aplicacao/tatamebook/AssistenteParceiroDeTreino.java"><code>AssistenteParceiroDeTreino</code></a> (por semanas).<br>
-  <em>Diga:</em> «um recorta por assunto, o outro por tempo; o núcleo é o mesmo».</li>
-  <li><strong>A prova.</strong> No terminal: <code>git diff 58ca9e9 e6edb32 -- framework/</code> (do RPGenda ao TatameBook) sai vazio.<br>
-  <em>Diga:</em> «a terceira aplicação inteira, e nenhuma linha do núcleo mudou».</li>
+  <li><strong>O mesmo ponto variável, duas necessidades.</strong> Mostre o <code>selecionarContexto</code> do <a href="../rpgenda/src/main/java/com/allgenda/aplicacao/rpgenda/AssistenteCronista.java"><code>AssistenteCronista</code></a> (por arco) e o <code>janelaPadrao</code> do <a href="../tatamebook/src/main/java/com/allgenda/aplicacao/tatamebook/AssistenteParceiroDeTreino.java"><code>AssistenteParceiroDeTreino</code></a> (as semanas padrão da turma).<br>
+  <em>Diga:</em> «o recorte por assunto depende do domínio e fica na aplicação; o recorte por tempo serve a todas, então é do núcleo, e o parceiro só diz o padrão».</li>
+  <li><strong>A prova.</strong> No terminal: <code>git diff 58ca9e9 e6edb32 -- framework/</code> (do RPGenda ao TatameBook) sai vazio. Depois, <code>git diff e6edb32 9962216 -- framework/</code> mostra só os arquivos do assistente: o período do material (<code>JanelaDoMaterial</code>, o componente <code>janela</code> da pergunta e o gancho <code>janelaPadrao</code>).<br>
+  <em>Diga:</em> «a terceira aplicação inteira, e nenhuma linha do núcleo mudou; quando o núcleo mudou depois, foi de propósito, para ganhar uma capacidade nova, com um padrão que não muda nada para quem não a usa».</li>
 </ol>
 
 <h2 id="s19">19. Perguntas prováveis</h2>
@@ -2274,10 +2342,13 @@ private static Integer semanasDaTurma(ContextoDoAssistente contexto) {
 <p>O acesso (duas regras fixas, porque nenhuma aplicação precisava de papéis diferentes) e a participação (porque é o núcleo que a cria). A consequência conhecida: um dado por aluno e por turma, como a faixa, não cabe sem uma entidade nova ou um ponto variável novo (<a href="#s16-6">seção 16.6</a>).</p></div>
 
 <div class="pergunta"><p>Como provar que o núcleo não mudou com as novas aplicações?</p>
-<p>Com o histórico: <code>git diff bc69120 58ca9e9 -- framework/</code> (o RPGenda inteiro) e <code>git diff 58ca9e9 e6edb32 -- framework/</code> (o TatameBook inteiro) saem vazios. O código-fonte do núcleo é idêntico desde o commit <code>71c2c07</code>, de 13/12.</p></div>
+<p>Com o histórico: <code>git diff bc69120 58ca9e9 -- framework/</code> (o RPGenda inteiro) e <code>git diff 58ca9e9 e6edb32 -- framework/</code> (o TatameBook inteiro) saem vazios. Entre o commit <code>71c2c07</code>, de 13/12 (o lembrete por pessoa), e o merge do TatameBook, o código-fonte do núcleo ficou idêntico. A única mudança depois disso foi deliberada e veio depois das aplicações: <code>git diff e6edb32 9962216 -- framework/</code> mostra só o período do material do assistente (<a href="#s16-5">seção 16.5</a>).</p></div>
+
+<div class="pergunta"><p>Por que o período do assistente foi para o núcleo, e não ficou no TatameBook?</p>
+<p>Porque o aluno precisava escolher o período a cada pergunta, e essa escolha vem na requisição. O gancho <code>selecionarContexto</code> só recebe o material, sem a pergunta, então a aplicação não tinha como saber o que foi pedido. Além disso, o recorte por tempo é genérico (todo encontro tem data) e precisa manter sempre o encontro em destaque e os itens em foco. O núcleo passou a receber a janela na pergunta e ganhou o gancho opcional <code>janelaPadrao</code>, cujo padrão (todo o material) não muda nada para quem não o usa (<a href="#s16-5">seção 16.5</a>).</p></div>
 
 <h2 id="s20">20. Mapa dos arquivos</h2>
-<p>Onde está cada padrão. Os números de linha são do estado depois da PR #81.</p>
+<p>Onde está cada padrão. Os números de linha são do estado no commit <code>9962216</code>.</p>
 <div class="tabela-rolavel">
 <table>
 <tr><th>Padrão ou trecho</th><th>Arquivo</th><th>Linha</th></tr>
@@ -2292,7 +2363,9 @@ private static Integer semanasDaTurma(ContextoDoAssistente contexto) {
 <tr><td>Criar encontro (só o dono); edição</td><td><code>service/impl/EncontroServiceImpl.java</code></td><td>48</td></tr>
 <tr><td>Recomendador: método-modelo e gancho</td><td><code>recomendacao/Recomendador.java</code></td><td>54, 89</td></tr>
 <tr><td>Contexto e <code>usuarioJaAnotou</code></td><td><code>recomendacao/ContextoDeRecomendacao.java</code></td><td>—</td></tr>
-<tr><td>Assistente: filtro de privadas, guarda e ganchos</td><td><code>assistente/AssistenteBase.java</code></td><td>174, 182–184, 234, 239</td></tr>
+<tr><td>Assistente: filtro de privadas, período, guarda e os três ganchos (<code>instrucoes</code>, <code>janelaPadrao</code>, <code>selecionarContexto</code>)</td><td><code>assistente/AssistenteBase.java</code></td><td>185, 192–210, 216–218, 269, 273, 280</td></tr>
+<tr><td>O período do material: últimas N semanas ou tudo</td><td><code>assistente/JanelaDoMaterial.java</code></td><td>9</td></tr>
+<tr><td>A janela escolhida na pergunta</td><td><code>assistente/PerguntaAoAssistente.java</code></td><td>10</td></tr>
 <tr><td>Relógio injetável</td><td><code>config/RelogioConfig.java</code></td><td>—</td></tr>
 <tr><td>Controllers neutros</td><td><code>controller/</code> (Participante, Convite, Recorrencia, Anotacao, Tag, ImagemEncontro…)</td><td>—</td></tr>
 <tr><td colspan="3"><strong>AllGenda</strong> · <code>allgenda/src/main/java/com/allgenda/aplicacao/allgenda/</code></td></tr>
@@ -2300,18 +2373,18 @@ private static Integer semanasDaTurma(ContextoDoAssistente contexto) {
 <tr><td>Criar e editar disciplina</td><td><code>controller/DisciplinaController.java</code></td><td>31, 53</td></tr>
 <tr><td><code>Hibernate.unproxy</code> no mapper</td><td><code>mapper/DisciplinaMapper.java</code></td><td>17</td></tr>
 <tr><td>Regras de recomendação</td><td><code>RecomendadorAllGenda.java</code></td><td>50, 90</td></tr>
-<tr><td>Persona do tutor</td><td><code>AssistenteTutor.java</code></td><td>47</td></tr>
+<tr><td>Persona do tutor</td><td><code>AssistenteTutor.java</code></td><td>49</td></tr>
 <tr><td colspan="3"><strong>RPGenda</strong> · <code>rpgenda/src/main/java/com/allgenda/aplicacao/rpgenda/</code></td></tr>
 <tr><td><code>resumo()</code> «título · arco»</td><td><code>model/Sessao.java</code></td><td>—</td></tr>
 <tr><td>Resumir o arco</td><td><code>RecomendadorMesaRpg.java</code></td><td>125</td></tr>
-<tr><td>Recorte por assunto</td><td><code>AssistenteCronista.java</code></td><td>75</td></tr>
+<tr><td>Recorte por assunto</td><td><code>AssistenteCronista.java</code></td><td>77</td></tr>
 <tr><td colspan="3"><strong>TatameBook</strong> · <code>tatamebook/src/main/java/com/allgenda/aplicacao/tatamebook/</code></td></tr>
-<tr><td><code>rotulo()</code> e validação da turma</td><td><code>model/Turma.java</code></td><td>36, 42</td></tr>
+<tr><td><code>rotulo()</code> e validação da turma</td><td><code>model/Turma.java</code></td><td>39, 45</td></tr>
 <tr><td>Tema padrão</td><td><code>model/Treino.java</code></td><td>36, 52, 61</td></tr>
 <tr><td>Evento e <code>diasAteEvento</code></td><td><code>model/EventoTatame.java</code></td><td>33, 44</td></tr>
 <tr><td>PATCH que substitui / PATCH parcial</td><td><code>controller/TurmaController.java</code> / <code>TreinoController.java</code></td><td>55 / 54</td></tr>
 <tr><td>Regras, tema repetido, normalização</td><td><code>RecomendadorTatameBook.java</code></td><td>55, 107, 133, 147</td></tr>
-<tr><td>Recorte por tempo</td><td><code>AssistenteParceiroDeTreino.java</code></td><td>83, 107</td></tr>
+<tr><td>Período padrão da turma</td><td><code>AssistenteParceiroDeTreino.java</code></td><td>75</td></tr>
 <tr><td colspan="3"><strong>Build</strong></td></tr>
 <tr><td>Módulos e plugin desligado</td><td><code>pom.xml</code> (raiz)</td><td>—</td></tr>
 <tr><td>Dependência do núcleo</td><td><code>allgenda/pom.xml</code>, <code>rpgenda/pom.xml</code>, <code>tatamebook/pom.xml</code></td><td>—</td></tr>
@@ -2330,6 +2403,7 @@ private static Integer semanasDaTurma(ContextoDoAssistente contexto) {
   <dt>Gancho (hook)</dt><dd>Método que a classe-base chama dentro do seu fluxo e que a subclasse pode (ou deve) sobrescrever.</dd>
   <dt>Herança JOINED</dt><dd>Estratégia do JPA em que a classe-mãe e cada subclasse têm tabelas próprias, ligadas pelo id.</dd>
   <dt>Injeção de dependência</dt><dd>O Spring entrega ao construtor os objetos de que a classe precisa, procurando beans pelo tipo.</dd>
+  <dt>Janela do material (<code>JanelaDoMaterial</code>)</dt><dd>O período do material que vai ao assistente: as últimas N semanas (de 1 a 52) ou todo o material. Vem da pergunta ou, sem escolha, do gancho <code>janelaPadrao</code>; o encontro em destaque e os itens em foco entram sempre.</dd>
   <dt>Mapper</dt><dd>Classe que converte entidade em DTO de resposta.</dd>
   <dt>Módulo Maven</dt><dd>Subprojeto com o seu <code>pom.xml</code>; só enxerga outro módulo se declarar dependência dele.</dd>
   <dt>Ponto fixo / ponto variável</dt><dd>O que é igual em todas as aplicações / o que cada aplicação define.</dd>
@@ -2339,7 +2413,7 @@ private static Integer semanasDaTurma(ContextoDoAssistente contexto) {
 </dl>
 
 <hr>
-<p style="font-family:var(--sans);font-size:14px;color:var(--suave)">Fontes: o histórico do Git de 30/11 a 17/12/2026 (do commit <code>343e51a</code> ao merge <code>e6edb32</code>), o código depois da PR #81 e o guia <code>docs/framework/README.md</code>. Testes e front-end ficaram de fora de propósito.</p>
+<p style="font-family:var(--sans);font-size:14px;color:var(--suave)">Fontes: o histórico do Git de 30/11 a 17/12/2026 (do commit <code>343e51a</code> ao commit <code>9962216</code>), o código nesse commit e o guia <code>docs/framework/README.md</code>. Testes e front-end ficaram de fora de propósito.</p>
 </main>
 </div>
 
