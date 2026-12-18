@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { Disciplina } from '~/types/disciplina'
 
-const { termos, corPadrao } = useAplicacao()
+const { aplicacao, termos, g, corPadrao } = useAplicacao()
 
 defineProps<{
   disciplina: Disciplina
@@ -34,6 +34,21 @@ const emit = defineEmits<{
         </button>
       </header>
 
+      <!-- os campos próprios do grupo (código, professor e semestre no AllGenda; sistema e tema no RPGenda):
+           este é o modal que abre ao clicar no card, por onde todo mundo passa -->
+      <dl
+        v-if="aplicacao.camposDoGrupo.some(campo => disciplina[campo.chave])"
+        class="dados-disciplina"
+        :aria-label="`Dados ${g.grupo.da} ${termos.grupo}`"
+      >
+        <template v-for="campo in aplicacao.camposDoGrupo" :key="campo.chave">
+          <div v-if="rotuloDoValor(campo, disciplina[campo.chave])">
+            <dt>{{ campo.rotulo }}</dt>
+            <dd>{{ rotuloDoValor(campo, disciplina[campo.chave]) }}</dd>
+          </div>
+        </template>
+      </dl>
+
       <ListaAulasDisciplina
         :disciplina-id="disciplina.id"
         :cor="disciplina.cor || corPadrao"
@@ -44,6 +59,26 @@ const emit = defineEmits<{
 </template>
 
 <style scoped>
+.dados-disciplina {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+  margin: 0 0 14px;
+  color: #334155;
+  font-size: 13px;
+}
+
+.dados-disciplina dt {
+  color: #64748b;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.dados-disciplina dd {
+  margin: 0;
+}
+
 .modal-overlay {
   position: fixed;
   inset: 0;
