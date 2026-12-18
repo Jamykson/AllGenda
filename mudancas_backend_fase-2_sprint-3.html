@@ -231,6 +231,7 @@ hr { border: 0; border-top: 1px solid var(--linha); margin: 48px 0; }
         <li><a href="#s3-1">3.1 Ganchos e Template Method</a></li>
         <li><a href="#s3-2">3.2 O Recomendador</a></li>
         <li><a href="#s3-3">3.3 O AssistenteBase</a></li>
+        <li><a href="#s3-4">3.4 O modelo de linguagem</a></li>
       </ol>
     </li>
     <li><a href="#s4">4. Linha do tempo</a></li>
@@ -278,12 +279,12 @@ hr { border: 0; border-top: 1px solid var(--linha); margin: 48px 0; }
   <div class="rotulo">Artigo técnico · Back-end</div>
   <h1>Duas aplicações novas sobre o mesmo núcleo</h1>
   <p class="sub">Como o back-end do AllGenda mudou desde 13/12/2026, onde está cada trecho importante e por que ele foi escrito assim</p>
-  <div class="meta">Repositório AllGenda · mudanças de 13/12 a 17/12/2026 (até o merge da PR #81 e o commit <code>9962216</code>, o período do assistente) · sem testes e sem front-end</div>
+  <div class="meta">Repositório AllGenda · mudanças de 13/12 a 17/12/2026 (até o merge da PR #81 e os commits <code>9962216</code>, o período do assistente, e <code>d0f2c72</code>, o Gemini como alternativa à Anthropic) · sem testes e sem front-end</div>
 </header>
 
 <section class="resumo" id="resumo">
   <h2>Resumo</h2>
-  <p>Em 13/12, o framework já tinha os três pontos variáveis por herança: os tipos de grupo, encontro e evento, com seus ganchos; o <code>Recomendador</code>; e o <code>AssistenteBase</code>. Ele ainda vivia, porém, dentro do mesmo projeto do AllGenda, a sua única aplicação. De 13/12 em diante vieram cinco mudanças. O núcleo recebeu um ajuste: as recomendações passaram a saber quem pergunta, e o lembrete de anotar passou a valer por pessoa. O núcleo foi separado num <strong>módulo Maven</strong> próprio. Sobre ele foram feitas duas aplicações novas, o <strong>RPGenda</strong> (mesa de RPG) e o <strong>TatameBook</strong> (turmas de artes marciais). Nenhuma das duas mudou uma linha do núcleo. Por fim, já depois do TatameBook, o núcleo ganhou de propósito uma capacidade nova: o assistente passou a usar um <strong>período do material escolhido a cada pergunta</strong>, recorte que antes o TatameBook fazia por conta própria.</p>
+  <p>Em 13/12, o framework já tinha os três pontos variáveis por herança: os tipos de grupo, encontro e evento, com seus ganchos; o <code>Recomendador</code>; e o <code>AssistenteBase</code>. Ele ainda vivia, porém, dentro do mesmo projeto do AllGenda, a sua única aplicação. De 13/12 em diante vieram cinco mudanças. O núcleo recebeu um ajuste: as recomendações passaram a saber quem pergunta, e o lembrete de anotar passou a valer por pessoa. O núcleo foi separado num <strong>módulo Maven</strong> próprio. Sobre ele foram feitas duas aplicações novas, o <strong>RPGenda</strong> (mesa de RPG) e o <strong>TatameBook</strong> (turmas de artes marciais). Nenhuma das duas mudou uma linha do núcleo. Por fim, já depois do TatameBook, o núcleo ganhou de propósito uma capacidade nova: o assistente passou a usar um <strong>período do material escolhido a cada pergunta</strong>, recorte que antes o TatameBook fazia por conta própria. E, no mesmo dia, o modelo de linguagem do assistente deixou de ser só a Anthropic: o <strong>Gemini</strong> passou a ser uma alternativa, escolhida por configuração.</p>
   <p style="margin-bottom:12px">Este artigo explica essas mudanças pelo código. O objetivo é que, ao final, você consiga abrir os arquivos certos diante de outra pessoa e explicar o que cada trecho faz, onde ele está e por que foi escrito daquele jeito. Como as duas aplicações só fazem sentido à luz dos ganchos do núcleo, a parte I também apresenta o framework como ele estava em 13/12.</p>
 </section>
 <section id="como-ler">
@@ -294,7 +295,7 @@ hr { border: 0; border-top: 1px solid var(--linha); margin: 48px 0; }
 <div class="caixa porque"><span class="tipo">Por que assim</span><p>Diz por que o código foi escrito desse jeito e não de outro: a restrição ou o problema que levou à escolha.</p></div>
 <div class="caixa explicar"><span class="tipo">Para explicar</span><p>Uma forma curta de dizer aquilo em voz alta, numa apresentação ou numa revisão de código.</p></div>
 <div class="caixa atencao"><span class="tipo">Atenção</span><p>Uma armadilha: algo que parece errado e está certo, ou que quebra se for mudado sem cuidado.</p></div>
-<p>Nas legendas das listagens, <code>…/</code> abrevia <code>src/main/java/com/allgenda/</code>. Assim, <code>framework/…/framework/model/Grupo.java</code> é <code>framework/src/main/java/com/allgenda/framework/model/Grupo.java</code>. O número de linha indica onde o trecho começa no arquivo, no estado do repositório no commit <code>9962216</code>, de 17/12, que veio depois da PR #81. Linhas em amarelo são as que importam no trecho; <code>// ...</code> marca código omitido.</p>
+<p>Nas legendas das listagens, <code>…/</code> abrevia <code>src/main/java/com/allgenda/</code>. Assim, <code>framework/…/framework/model/Grupo.java</code> é <code>framework/src/main/java/com/allgenda/framework/model/Grupo.java</code>. O número de linha indica onde o trecho começa no arquivo, no estado do repositório no commit <code>d0f2c72</code>, de 17/12, que veio depois da PR #81. Linhas em amarelo são as que importam no trecho; <code>// ...</code> marca código omitido.</p>
 <p>Nos diagramas, as cores seguem sempre a mesma convenção:</p>
 <div class="legenda-cores"><span class="lg-nucleo">núcleo (framework)</span><span class="lg-app">aplicação</span><span class="lg-gancho">gancho: o ponto em que o núcleo chama a aplicação</span></div>
 </section>
@@ -765,14 +766,14 @@ public class RelogioConfig {
 
 <h3 id="s3-3">3.3 Assistente de IA: o <code>AssistenteBase</code></h3>
 
-<p>O assistente de IA monta o material do grupo (anotações em texto, organizadas por encontro, mais as imagens) e envia à API da Anthropic, devolvendo a resposta em pedaços. O núcleo tem a classe abstrata <code>AssistenteBase</code>, com o fluxo inteiro, e a aplicação a estende. No AllGenda, a subclasse é o <code>AssistenteTutor</code>, que só escreve a persona de tutor de estudos.</p>
+<p>O assistente de IA monta o material do grupo (anotações em texto, organizadas por encontro, mais as imagens) e o envia a um modelo de linguagem (o da Anthropic, por padrão, ou o Gemini, como mostra a <a href="#s3-4">seção 3.4</a>), devolvendo a resposta em pedaços. O núcleo tem a classe abstrata <code>AssistenteBase</code>, com o fluxo inteiro, e a aplicação a estende. No AllGenda, a subclasse é o <code>AssistenteTutor</code>, que só escreve a persona de tutor de estudos.</p>
 
 <h4>O fluxo fixo e os três ganchos</h4>
 
 <figure class="figura">
 <ol class="fluxo">
   <li><span class="quem">núcleo</span>Valida a conversa: alterna pergunta e resposta, termina numa pergunta, tem no máximo 40 mensagens e limites de tamanho (<strong>400</strong>). Se a pergunta traz um período, ele deve ser de 1 a 52 semanas ou todo o material (<strong>400</strong>).</li>
-  <li><span class="quem">núcleo</span>Exige participante aceito (<strong>403</strong>) e um modelo configurado (<strong>503</strong> sem <code>ANTHROPIC_API_KEY</code>).</li>
+  <li><span class="quem">núcleo</span>Exige participante aceito (<strong>403</strong>) e um modelo configurado (<strong>503</strong> sem a chave do fornecedor escolhido).</li>
   <li><span class="quem">núcleo</span>Carrega encontros, anotações e imagens do grupo e <strong>retira as anotações privadas</strong>.</li>
   <li class="g"><span class="quem">gancho · opcional</span><code>janelaPadrao(grupo)</code>: o período do material quando a pergunta não traz um. O padrão do núcleo é todo o material.</li>
   <li><span class="quem">núcleo</span><strong>Aplica o período</strong> (o da pergunta ou o padrão): tira o material dos encontros mais antigos, mas mantém sempre o encontro em destaque e os itens em foco na conversa.</li>
@@ -944,49 +945,150 @@ private static &lt;T&gt; List&lt;T&gt; somenteDoContexto(List&lt;T&gt; devolvido
 <div class="caixa explicar"><span class="tipo">Para explicar</span>
 <p>«O <code>AssistenteBase</code> tem o fluxo inteiro: acesso, limite de perguntas, filtro das anotações privadas, montagem do material e defesa contra injeção de prompt. A aplicação só escreve a persona e, se quiser, o período padrão e um recorte do material. Ela recebe o material já sem as anotações privadas, e o que tentar acrescentar é descartado. Por isso a privacidade não depende de a aplicação estar certa.»</p></div>
 
+<h3 id="s3-4">3.4 O modelo de linguagem: Anthropic ou Gemini</h3>
+
+<p>O <code>AssistenteBase</code> monta o pedido, mas não sabe a quem ele vai. Ele depende de uma interface do núcleo, <code>ModeloDeLinguagem</code>, com dois métodos: <code>configurado()</code>, que diz se há uma chave, e <code>responder(...)</code>, que gera a resposta e entrega o texto em pedaços. O pedido que passa por ela também é neutro: um <code>PedidoAoModelo</code> com as instruções e as mensagens, cada uma com blocos de texto e de imagem, sem nada de um fornecedor específico.</p>
+
+<figure class="listagem">
+<figcaption><code>framework/…/framework/assistente/ModeloDeLinguagem.java</code> · linha 7</figcaption>
+<pre><code data-lang="java" data-mark="1,4,9">public interface ModeloDeLinguagem {
+
+    // falso quando falta a configuração (ex: a chave da API), e o assistente fica indisponível
+    boolean configurado();
+
+    // gera a resposta e entrega o texto em pedaços, à medida que chega; bloqueia até o fim.
+    // Lança FalhaDoModeloException se o fornecedor falhar. Se aoReceberTexto lançar uma exceção
+    // (ex: o cliente desconectou), a geração é interrompida e a exceção é repassada.
+    void responder(PedidoAoModelo pedido, Consumer&lt;String&gt; aoReceberTexto);
+}</code></pre>
+</figure>
+
+<p>Até 17/12 havia uma única implementação real, o <code>ModeloAnthropic</code>, que usa o cliente Java oficial da Anthropic. O commit <code>d0f2c72</code>, de 17/12, acrescentou a segunda, o <code>ModeloGemini</code>, para quem tem uma chave do Gemini (Google) e não da Anthropic. Nada mais mudou: o <code>AssistenteBase</code>, as três aplicações e os controllers do assistente continuam iguais, porque todos falam com a interface.</p>
+
+<h4>Qual das duas vira bean</h4>
+<p>As duas classes têm <code>@Component</code>, mas só uma pode existir de cada vez: o <code>AssistenteBase</code> recebe um <code>ModeloDeLinguagem</code> no construtor, e o Spring injeta por tipo. A escolha vem da propriedade <code>app.assistente.fornecedor</code>:</p>
+
+<figure class="listagem">
+<figcaption><code>framework/…/framework/assistente/ModeloAnthropic.java</code> · linha 32</figcaption>
+<pre><code data-lang="java" data-mark="2">@Component
+@ConditionalOnProperty(name = "app.assistente.fornecedor", havingValue = "anthropic", matchIfMissing = true)
+public class ModeloAnthropic implements ModeloDeLinguagem {</code></pre>
+</figure>
+
+<figure class="listagem">
+<figcaption><code>framework/…/framework/assistente/ModeloGemini.java</code> · linha 32</figcaption>
+<pre><code data-lang="java" data-mark="2">@Component
+@ConditionalOnProperty(name = "app.assistente.fornecedor", havingValue = "gemini")
+public class ModeloGemini implements ModeloDeLinguagem {</code></pre>
+</figure>
+
+<div class="caixa conceito"><span class="tipo">Conceito · bean condicional (<code>@ConditionalOnProperty</code>)</span>
+<p>Uma classe com <code>@Component</code> normalmente vira bean sempre. Com <code>@ConditionalOnProperty</code>, o Spring só a cria se a propriedade indicada tiver o valor pedido. Aqui as duas condições se excluem: com <code>fornecedor=gemini</code> existe só o <code>ModeloGemini</code>; com <code>fornecedor=anthropic</code>, ou sem a propriedade (<code>matchIfMissing = true</code>), existe só o <code>ModeloAnthropic</code>. Assim a injeção por tipo nunca fica ambígua, e a Anthropic continua sendo o padrão.</p></div>
+
+<p>Nas três aplicações, o <code>application.properties</code> lê a escolha de variáveis de ambiente: <code>app.assistente.fornecedor=${ASSISTENTE_FORNECEDOR:anthropic}</code>, mais <code>GEMINI_API_KEY</code> para a chave e <code>ASSISTENTE_MODELO_GEMINI</code> para o modelo (padrão: <code>gemini-3.5-flash-lite</code>). Quem quer o Gemini põe essas variáveis no <code>mise.local.toml</code>, que o Git ignora. Sem a chave, o back-end sobe normalmente e o assistente responde <strong>503</strong>, como acontece com a Anthropic.</p>
+
+<h4>A tradução do pedido neutro</h4>
+<p>O trabalho do <code>ModeloGemini</code> é traduzir o <code>PedidoAoModelo</code> para o formato da API do Gemini e ler a resposta em streaming. A correspondência é quase direta:</p>
+<div class="tabela-rolavel">
+<table>
+<tr><th>No pedido neutro</th><th>Na API do Gemini</th></tr>
+<tr><td>As instruções (a persona e as regras do núcleo)</td><td><code>systemInstruction</code></td></tr>
+<tr><td>Mensagem de <code>USUARIO</code> / de <code>ASSISTENTE</code></td><td><code>role: "user"</code> / <code>role: "model"</code></td></tr>
+<tr><td>Bloco de texto</td><td><code>{"text": ...}</code></td></tr>
+<tr><td>Bloco de imagem</td><td><code>{"inlineData": {"mimeType", "data"}}</code>, com os bytes em base64</td></tr>
+<tr><td>Marcação de cache no fim do material</td><td>ignorada (é um recurso da Anthropic)</td></tr>
+<tr><td>Resposta em pedaços</td><td><code>streamGenerateContent?alt=sse</code>: cada evento traz um pedaço de texto</td></tr>
+</table>
+</div>
+
+<figure class="listagem">
+<figcaption><code>framework/…/framework/assistente/ModeloGemini.java</code> · linha 104</figcaption>
+<pre><code data-lang="java" data-mark="3,7,12-14,18">String corpo(PedidoAoModelo pedido) {
+    ObjectNode corpo = json.createObjectNode();
+    corpo.putObject("systemInstruction").putArray("parts").addObject().put("text", pedido.instrucoes());
+    ArrayNode conteudos = corpo.putArray("contents");
+    for (PedidoAoModelo.Mensagem mensagem : pedido.mensagens()) {
+        ObjectNode conteudo = conteudos.addObject();
+        conteudo.put("role", mensagem.papel() == PedidoAoModelo.Papel.USUARIO ? "user" : "model");
+        ArrayNode partes = conteudo.putArray("parts");
+        for (PedidoAoModelo.Bloco bloco : mensagem.blocos()) {
+            switch (bloco) {
+                case PedidoAoModelo.Texto texto -&gt; partes.addObject().put("text", texto.texto());
+                case PedidoAoModelo.Imagem imagem -&gt; partes.addObject().putObject("inlineData")
+                        .put("mimeType", imagem.contentType())
+                        .put("data", Base64.getEncoder().encodeToString(imagem.conteudo()));
+            }
+        }
+    }
+    corpo.putObject("generationConfig").put("maxOutputTokens", maximoDeTokens);
+    return json.writeValueAsString(corpo);
+}</code></pre>
+</figure>
+
+<p>O <code>switch</code> sobre o bloco usa o mesmo recurso do <code>ModeloAnthropic</code>: <code>Bloco</code> é uma interface selada com dois records, <code>Texto</code> e <code>Imagem</code>, e o compilador confere que os dois casos foram tratados. Na volta, cada linha <code>data:</code> do stream é lida como JSON, e o texto das partes vai para quem pediu. As partes marcadas como «pensamento» do modelo ficam de fora. Os erros viram mensagens para a pessoa: <strong>429</strong> é o limite de uso do plano, <strong>500</strong> e <strong>503</strong> indicam sobrecarga, e os demais erros 4xx apontam configuração inválida, como uma chave errada ou um modelo que não existe mais.</p>
+
+<div class="caixa porque"><span class="tipo">Por que assim</span>
+<p><strong>Por que no núcleo, e não numa aplicação?</strong> O fornecedor do modelo é uma escolha da instalação, não do domínio: o tutor, o Cronista e o parceiro de treino funcionam iguais com qualquer um. Por isso o <code>ModeloGemini</code> é um ponto fixo de infraestrutura, ao lado do <code>ModeloAnthropic</code>, e não um gancho.</p>
+<p><strong>Por que sem o SDK do Google?</strong> A API REST do Gemini é simples, e o projeto já tem o que ela exige: o <code>HttpClient</code> do próprio Java e o Jackson, que vem com o Spring. Uma dependência a menos é uma coisa a menos para atualizar.</p>
+<p><strong>E a privacidade?</strong> Não muda nada: as anotações privadas saem no <code>AssistenteBase</code>, antes de o pedido existir (<a href="#s3-3">seção 3.3</a>), então nenhum dos dois fornecedores chega a recebê-las.</p></div>
+
+<div class="caixa atencao"><span class="tipo">Atenção</span>
+<p>O material do grupo vai ao fornecedor escolhido a cada pergunta, e o painel do assistente avisa que ele é enviado «a um serviço de IA externo». No plano gratuito do Gemini, pelos termos do Google, o conteúdo enviado pode ser usado para melhorar os produtos deles, e há limites baixos de pedidos por minuto e por dia. Para testes, use anotações fictícias.</p></div>
+
+<div class="caixa explicar"><span class="tipo">Para explicar</span>
+<p>«O assistente não conhece o fornecedor: ele fala com a interface <code>ModeloDeLinguagem</code>. Há duas implementações, Anthropic e Gemini, e uma propriedade decide qual vira bean. Trocar de fornecedor é configuração, não código, e nenhuma aplicação percebe.»</p></div>
+
 <h2 id="s4">4. Linha do tempo das mudanças</h2>
-<p>As mudanças chegaram em três merges para a <code>main</code>, os dois primeiros no mesmo dia, 13/12, e num último commit no núcleo, o <code>9962216</code>, de 17/12, feito depois do TatameBook (na branch <code>janela-do-assistente</code>).</p>
+<p>As mudanças chegaram em três merges para a <code>main</code>, os dois primeiros no mesmo dia, 13/12, e em dois commits no núcleo, ambos de 17/12 e feitos direto na <code>main</code> depois do TatameBook: o <code>9962216</code>, com o período do assistente, e o <code>d0f2c72</code>, com o Gemini.</p>
 
 <figure class="figura">
-<svg viewBox="0 0 720 190" role="img" aria-label="Linha do tempo: 13/12 lembrete por pessoa e módulos Maven; 13/12 RPGenda; 16 e 17/12 TatameBook; 17/12 período do assistente no núcleo.">
-  <line x1="30" y1="60" x2="700" y2="60" stroke="#8b8f96" stroke-width="2"/>
+<svg viewBox="0 0 760 190" role="img" aria-label="Linha do tempo: 13/12 lembrete por pessoa e módulos Maven; 13/12 RPGenda; 16 e 17/12 TatameBook; 17/12 período do assistente no núcleo; 17/12 Gemini como alternativa à Anthropic.">
+  <line x1="20" y1="60" x2="740" y2="60" stroke="#8b8f96" stroke-width="2"/>
   <g>
-    <circle cx="95" cy="60" r="9" fill="#2b5d9e"/>
-    <text x="95" y="36" text-anchor="middle" class="tit">13/12 · bc69120</text>
-    <text x="95" y="92" text-anchor="middle">Núcleo e módulos</text>
-    <text x="95" y="110" text-anchor="middle" class="peq">recomendações sabem</text>
-    <text x="95" y="125" text-anchor="middle" class="peq">quem pergunta; lembrete</text>
-    <text x="95" y="140" text-anchor="middle" class="peq">por pessoa; núcleo vira</text>
-    <text x="95" y="155" text-anchor="middle" class="peq">o módulo framework</text>
+    <circle cx="80" cy="60" r="9" fill="#2b5d9e"/>
+    <text x="80" y="36" text-anchor="middle" class="tit">13/12 · bc69120</text>
+    <text x="80" y="92" text-anchor="middle">Núcleo e módulos</text>
+    <text x="80" y="110" text-anchor="middle" class="peq">recomendações sabem</text>
+    <text x="80" y="125" text-anchor="middle" class="peq">quem pergunta; lembrete</text>
+    <text x="80" y="140" text-anchor="middle" class="peq">por pessoa; núcleo vira</text>
+    <text x="80" y="155" text-anchor="middle" class="peq">o módulo framework</text>
   </g>
   <g>
-    <circle cx="275" cy="60" r="9" fill="#b3611a"/>
-    <text x="275" y="36" text-anchor="middle" class="tit">13/12 · 58ca9e9</text>
-    <text x="275" y="92" text-anchor="middle">RPGenda</text>
-    <text x="275" y="110" text-anchor="middle" class="peq">2ª aplicação: campanha,</text>
-    <text x="275" y="125" text-anchor="middle" class="peq">sessão, sessão especial,</text>
-    <text x="275" y="140" text-anchor="middle" class="peq">recomendador e o Cronista</text>
+    <circle cx="230" cy="60" r="9" fill="#b3611a"/>
+    <text x="230" y="36" text-anchor="middle" class="tit">13/12 · 58ca9e9</text>
+    <text x="230" y="92" text-anchor="middle">RPGenda</text>
+    <text x="230" y="110" text-anchor="middle" class="peq">2ª aplicação: campanha,</text>
+    <text x="230" y="125" text-anchor="middle" class="peq">sessão, sessão especial,</text>
+    <text x="230" y="140" text-anchor="middle" class="peq">recomendador e o Cronista</text>
   </g>
   <g>
-    <circle cx="455" cy="60" r="9" fill="#b3611a"/>
-    <text x="455" y="36" text-anchor="middle" class="tit">16–17/12 · PR #81</text>
-    <text x="455" y="92" text-anchor="middle">TatameBook</text>
-    <text x="455" y="110" text-anchor="middle" class="peq">3ª aplicação: turma,</text>
-    <text x="455" y="125" text-anchor="middle" class="peq">treino, evento,</text>
-    <text x="455" y="140" text-anchor="middle" class="peq">recomendador e o</text>
-    <text x="455" y="155" text-anchor="middle" class="peq">parceiro de treino</text>
+    <circle cx="380" cy="60" r="9" fill="#b3611a"/>
+    <text x="380" y="36" text-anchor="middle" class="tit">16–17/12 · PR #81</text>
+    <text x="380" y="92" text-anchor="middle">TatameBook</text>
+    <text x="380" y="110" text-anchor="middle" class="peq">3ª aplicação: turma,</text>
+    <text x="380" y="125" text-anchor="middle" class="peq">treino, evento,</text>
+    <text x="380" y="140" text-anchor="middle" class="peq">recomendador e o</text>
+    <text x="380" y="155" text-anchor="middle" class="peq">parceiro de treino</text>
   </g>
   <g>
-    <circle cx="630" cy="60" r="9" fill="#2b5d9e"/>
-    <text x="630" y="36" text-anchor="middle" class="tit">17/12 · 9962216</text>
-    <text x="630" y="92" text-anchor="middle">Período do assistente</text>
-    <text x="630" y="110" text-anchor="middle" class="peq">escolhido a cada pergunta;</text>
-    <text x="630" y="125" text-anchor="middle" class="peq">gancho janelaPadrao;</text>
-    <text x="630" y="140" text-anchor="middle" class="peq">TatameBook usa o padrão</text>
+    <circle cx="530" cy="60" r="9" fill="#2b5d9e"/>
+    <text x="530" y="36" text-anchor="middle" class="tit">17/12 · 9962216</text>
+    <text x="530" y="92" text-anchor="middle">Período do assistente</text>
+    <text x="530" y="110" text-anchor="middle" class="peq">escolhido a cada pergunta;</text>
+    <text x="530" y="125" text-anchor="middle" class="peq">gancho janelaPadrao;</text>
+    <text x="530" y="140" text-anchor="middle" class="peq">TatameBook usa o padrão</text>
   </g>
-  <text x="30" y="178" class="peq">Azul: mudança no núcleo. Laranja: aplicação nova, sem mudança no núcleo.</text>
+  <g>
+    <circle cx="680" cy="60" r="9" fill="#2b5d9e"/>
+    <text x="680" y="36" text-anchor="middle" class="tit">17/12 · d0f2c72</text>
+    <text x="680" y="92" text-anchor="middle">Gemini</text>
+    <text x="680" y="110" text-anchor="middle" class="peq">alternativa à Anthropic,</text>
+    <text x="680" y="125" text-anchor="middle" class="peq">escolhida por</text>
+    <text x="680" y="140" text-anchor="middle" class="peq">configuração</text>
+  </g>
+  <text x="20" y="178" class="peq">Azul: mudança no núcleo. Laranja: aplicação nova, sem mudança no núcleo.</text>
 </svg>
-<figcaption>As quatro levas do período. Entre a primeira e a última, o código do núcleo não mudou: só trocou de pasta ao virar módulo, e as duas aplicações novas foram feitas sem tocar nele. A última, depois do TatameBook, é uma evolução deliberada do núcleo: o período do material do assistente passou a ser escolhido a cada pergunta.</figcaption>
+<figcaption>As cinco levas do período. Entre a primeira e o TatameBook, o código do núcleo não mudou: só trocou de pasta ao virar módulo, e as duas aplicações novas foram feitas sem tocar nele. As duas últimas, depois do TatameBook, são evoluções deliberadas do núcleo: o período do material do assistente passou a ser escolhido a cada pergunta, e o modelo de linguagem ganhou o Gemini como alternativa.</figcaption>
 </figure>
 
 <div class="tabela-rolavel">
@@ -995,7 +1097,8 @@ private static &lt;T&gt; List&lt;T&gt; somenteDoContexto(List&lt;T&gt; devolvido
 <tr><td><code>bc69120</code> (13/12)</td><td><code>8334794</code>, <code>0d70681</code>, <code>71c2c07</code>; <code>958ae0e</code>, <code>8e3b45e</code></td><td>Quem pergunta e o que já anotou no contexto das recomendações; lembrete de anotar por pessoa; saída de <code>CRIAR_ANOTACAO</code>; pom pai e o módulo <code>framework</code>.</td></tr>
 <tr><td><code>58ca9e9</code> (13/12)</td><td><code>acec076</code> a <code>0f924fd</code></td><td>Módulo <code>rpgenda</code>: <code>Campanha</code>, <code>Sessao</code>, <code>SessaoEspecial</code>, <code>RecomendadorMesaRpg</code>, <code>AssistenteCronista</code> e as rotas.</td></tr>
 <tr><td><code>e6edb32</code> (17/12, PR #81)</td><td><code>ef95edc</code> a <code>163ea24</code></td><td>Módulo <code>tatamebook</code>: <code>Turma</code>, <code>Treino</code>, <code>EventoTatame</code>, <code>RecomendadorTatameBook</code>, <code>AssistenteParceiroDeTreino</code> e as rotas.</td></tr>
-<tr><td>— (17/12, branch <code>janela-do-assistente</code>)</td><td><code>9962216</code></td><td>Período do material do assistente escolhido a cada pergunta: <code>JanelaDoMaterial</code>, o componente <code>janela</code> de <code>PerguntaAoAssistente</code> e o gancho opcional <code>janelaPadrao</code> no <code>AssistenteBase</code>, que passa a receber o <code>Clock</code>; no TatameBook, <code>semanasPadraoDoAssistente</code> e o parceiro de treino usando <code>janelaPadrao</code> no lugar de <code>selecionarContexto</code>.</td></tr>
+<tr><td>— (17/12, direto na <code>main</code>)</td><td><code>9962216</code></td><td>Período do material do assistente escolhido a cada pergunta: <code>JanelaDoMaterial</code>, o componente <code>janela</code> de <code>PerguntaAoAssistente</code> e o gancho opcional <code>janelaPadrao</code> no <code>AssistenteBase</code>, que passa a receber o <code>Clock</code>; no TatameBook, <code>semanasPadraoDoAssistente</code> e o parceiro de treino usando <code>janelaPadrao</code> no lugar de <code>selecionarContexto</code>.</td></tr>
+<tr><td>— (17/12, direto na <code>main</code>)</td><td><code>d0f2c72</code></td><td>O Gemini como fornecedor alternativo do modelo de linguagem: <code>ModeloGemini</code>, que implementa <code>ModeloDeLinguagem</code> pela API REST, e a escolha por <code>app.assistente.fornecedor</code> (<code>@ConditionalOnProperty</code> nos dois modelos). Nenhuma aplicação mudou (<a href="#s3-4">seção 3.4</a>).</td></tr>
 </table>
 </div>
 
@@ -1989,17 +2092,20 @@ protected JanelaDoMaterial janelaPadrao(Grupo turma) {
 <p>O acesso (duas regras fixas, porque nenhuma aplicação precisava de papéis diferentes) e a participação (porque é o núcleo que a cria). A consequência conhecida: um dado por aluno e por turma, como a faixa, não cabe sem uma entidade nova ou um ponto variável novo (<a href="#s8-6">seção 8.6</a>).</p></div>
 
 <div class="pergunta"><p>Como provar que o núcleo não mudou com as novas aplicações?</p>
-<p>Com o histórico: <code>git diff bc69120 58ca9e9 -- framework/</code> (o RPGenda inteiro) e <code>git diff 58ca9e9 e6edb32 -- framework/</code> (o TatameBook inteiro) saem vazios. Entre o commit <code>71c2c07</code>, de 13/12 (o lembrete por pessoa), e o merge do TatameBook, o código-fonte do núcleo ficou idêntico. A única mudança depois disso foi deliberada e veio depois das aplicações: <code>git diff e6edb32 9962216 -- framework/</code> mostra só o período do material do assistente (<a href="#s8-5">seção 8.5</a>).</p></div>
+<p>Com o histórico: <code>git diff bc69120 58ca9e9 -- framework/</code> (o RPGenda inteiro) e <code>git diff 58ca9e9 e6edb32 -- framework/</code> (o TatameBook inteiro) saem vazios. Entre o commit <code>71c2c07</code>, de 13/12 (o lembrete por pessoa), e o merge do TatameBook, o código-fonte do núcleo ficou idêntico. As mudanças depois disso foram deliberadas e vieram depois das aplicações: <code>git diff e6edb32 9962216 -- framework/</code> mostra só o período do material do assistente (<a href="#s8-5">seção 8.5</a>), e <code>git diff 9962216 d0f2c72 -- framework/</code> mostra só o Gemini como alternativa à Anthropic (<a href="#s3-4">seção 3.4</a>).</p></div>
 
 <div class="pergunta"><p>Por que o período do assistente foi para o núcleo, e não ficou no TatameBook?</p>
 <p>Porque o aluno precisava escolher o período a cada pergunta, e essa escolha vem na requisição. O gancho <code>selecionarContexto</code> só recebe o material, sem a pergunta, então a aplicação não tinha como saber o que foi pedido. Além disso, o recorte por tempo é genérico (todo encontro tem data) e precisa manter sempre o encontro em destaque e os itens em foco. O núcleo passou a receber a janela na pergunta e ganhou o gancho opcional <code>janelaPadrao</code>, cujo padrão (todo o material) não muda nada para quem não o usa (<a href="#s8-5">seção 8.5</a>).</p></div>
+
+<div class="pergunta"><p>O assistente só funciona com a Anthropic?</p>
+<p>Não. O <code>AssistenteBase</code> fala com a interface <code>ModeloDeLinguagem</code>, que tem duas implementações: <code>ModeloAnthropic</code>, o padrão, e <code>ModeloGemini</code>. A propriedade <code>app.assistente.fornecedor</code> decide qual vira bean, pelo <code>@ConditionalOnProperty</code>. Trocar de fornecedor é só configuração (<code>ASSISTENTE_FORNECEDOR=gemini</code> e <code>GEMINI_API_KEY</code>), e nenhuma aplicação muda (<a href="#s3-4">seção 3.4</a>).</p></div>
 
 <div class="pergunta"><p>Por que o lembrete de anotar mudou no núcleo, e não só na aplicação?</p>
 <p>Porque o contexto das recomendações é a única janela da aplicação para os dados, e saber quem pergunta exige o usuário autenticado, que é do núcleo. O núcleo passou a informar quem pergunta e em quais encontros essa pessoa já anotou; as três aplicações usam <code>usuarioJaAnotou</code> (<a href="#s5">seção 5</a>).</p></div>
 
 
 <h2 id="s12">12. Mapa dos arquivos</h2>
-<p>Onde está cada padrão. Os números de linha são do estado no commit <code>9962216</code>.</p>
+<p>Onde está cada padrão. Os números de linha são do estado no commit <code>d0f2c72</code>.</p>
 <div class="tabela-rolavel">
 <table>
 <tr><th>Padrão ou trecho</th><th>Arquivo</th><th>Linha</th></tr>
@@ -2008,7 +2114,7 @@ protected JanelaDoMaterial janelaPadrao(Grupo turma) {
 <tr><td><code>usuarioId</code>, <code>usuarioJaAnotou</code></td><td><code>recomendacao/ContextoDeRecomendacao.java</code></td><td>—</td></tr>
 <tr><td>Ações sugeridas (sem <code>CRIAR_ANOTACAO</code>)</td><td><code>recomendacao/AcaoSugerida.java</code></td><td>—</td></tr>
 <tr><td>Lembrete por pessoa no AllGenda</td><td><code>allgenda/…/aplicacao/allgenda/RecomendadorAllGenda.java</code></td><td>90</td></tr>
-<tr><td colspan="3"><strong>Núcleo: o que as aplicações usam</strong> (não mudou com as aplicações novas; o assistente ganhou o período em 17/12)</td></tr>
+<tr><td colspan="3"><strong>Núcleo: o que as aplicações usam</strong> (não mudou com as aplicações novas; o assistente ganhou o período e o Gemini em 17/12)</td></tr>
 <tr><td>Ganchos do grupo; herança JOINED</td><td><code>model/Grupo.java</code></td><td>24, 55, 62</td></tr>
 <tr><td>Gancho <code>resumo()</code></td><td><code>model/Encontro.java</code></td><td>58</td></tr>
 <tr><td>Regra quinzenal</td><td><code>model/Recorrencia.java</code></td><td>69</td></tr>
@@ -2017,6 +2123,9 @@ protected JanelaDoMaterial janelaPadrao(Grupo turma) {
 <tr><td>Recomendador: método-modelo e gancho</td><td><code>recomendacao/Recomendador.java</code></td><td>54, 89</td></tr>
 <tr><td>Assistente: filtro de privadas, período, guarda e os três ganchos (<code>instrucoes</code>, <code>janelaPadrao</code>, <code>selecionarContexto</code>)</td><td><code>assistente/AssistenteBase.java</code></td><td>185, 192–210, 216–218, 269, 273, 280</td></tr>
 <tr><td>O período do material: últimas N semanas ou tudo</td><td><code>assistente/JanelaDoMaterial.java</code></td><td>9</td></tr>
+<tr><td>O modelo de linguagem, visto pelo assistente</td><td><code>assistente/ModeloDeLinguagem.java</code></td><td>7</td></tr>
+<tr><td>Anthropic: bean padrão (<code>matchIfMissing</code>)</td><td><code>assistente/ModeloAnthropic.java</code></td><td>33</td></tr>
+<tr><td>Gemini: bean condicional e tradução do pedido</td><td><code>assistente/ModeloGemini.java</code></td><td>33, 104</td></tr>
 <tr><td>A janela escolhida na pergunta</td><td><code>assistente/PerguntaAoAssistente.java</code></td><td>10</td></tr>
 <tr><td>Relógio injetável</td><td><code>config/RelogioConfig.java</code></td><td>—</td></tr>
 <tr><td colspan="3"><strong>RPGenda</strong> · <code>rpgenda/src/main/java/com/allgenda/aplicacao/rpgenda/</code></td></tr>
@@ -2046,6 +2155,7 @@ protected JanelaDoMaterial janelaPadrao(Grupo turma) {
 <h2 id="glossario">Glossário</h2>
 <dl class="glossario">
   <dt>Bean</dt><dd>Objeto criado e guardado pelo Spring, entregue por injeção a quem o pede no construtor.</dd>
+  <dt>Bean condicional (<code>@ConditionalOnProperty</code>)</dt><dd>Bean que o Spring só cria se uma propriedade tiver o valor indicado; é assim que só um dos dois modelos de linguagem existe de cada vez.</dd>
   <dt>Contexto de persistência</dt><dd>O conjunto de entidades que o Hibernate carregou e acompanha durante o pedido; mudanças nelas vão ao banco no flush.</dd>
   <dt>DTO</dt><dd>Record com o formato do JSON de entrada ou saída de uma rota; separa a API das entidades.</dd>
   <dt>Flush</dt><dd>O envio das mudanças pendentes ao banco, no fim da transação ou antes de uma consulta.</dd>
@@ -2055,6 +2165,7 @@ protected JanelaDoMaterial janelaPadrao(Grupo turma) {
   <dt>Injeção de dependência</dt><dd>O Spring entrega ao construtor os objetos de que a classe precisa, procurando beans pelo tipo.</dd>
   <dt>Janela do material (<code>JanelaDoMaterial</code>)</dt><dd>O período do material que vai ao assistente: as últimas N semanas (de 1 a 52) ou todo o material. Vem da pergunta ou, sem escolha, do gancho <code>janelaPadrao</code>; o encontro em destaque e os itens em foco entram sempre.</dd>
   <dt>Mapper</dt><dd>Classe que converte entidade em DTO de resposta.</dd>
+  <dt>Modelo de linguagem (<code>ModeloDeLinguagem</code>)</dt><dd>A interface do núcleo pela qual o assistente gera as respostas; as implementações falam com a Anthropic ou com o Gemini.</dd>
   <dt>Módulo Maven</dt><dd>Subprojeto com o seu <code>pom.xml</code>; só enxerga outro módulo se declarar dependência dele.</dd>
   <dt>Ponto fixo / ponto variável</dt><dd>O que é igual em todas as aplicações / o que cada aplicação define.</dd>
   <dt>Proxy do Hibernate</dt><dd>Objeto gerado no lugar de uma relação preguiçosa; é subclasse do tipo declarado e repassa as chamadas ao objeto real.</dd>
@@ -2063,7 +2174,7 @@ protected JanelaDoMaterial janelaPadrao(Grupo turma) {
 </dl>
 
 <hr>
-<p style="font-family:var(--sans);font-size:14px;color:var(--suave)">Fontes: o histórico do Git de 13/12 a 17/12/2026 (do commit <code>8334794</code> ao commit <code>9962216</code>), o código nesse commit e o guia <code>docs/framework/README.md</code>. Testes e front-end ficaram de fora de propósito.</p>
+<p style="font-family:var(--sans);font-size:14px;color:var(--suave)">Fontes: o histórico do Git de 13/12 a 17/12/2026 (do commit <code>8334794</code> ao commit <code>d0f2c72</code>), o código nesse commit e o guia <code>docs/framework/README.md</code>. Testes e front-end ficaram de fora de propósito.</p>
 </main>
 </div>
 
