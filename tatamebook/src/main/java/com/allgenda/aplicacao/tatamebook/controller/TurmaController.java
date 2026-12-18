@@ -36,7 +36,7 @@ public class TurmaController {
         turma.setDescricao(dto.descricao());
         turma.setModalidade(dto.modalidade());                      // obrigatória: validarAplicacao() responde 400
         turma.setNivel(dto.nivel());
-        turma.setSemanasDoAssistente(dto.semanasDoAssistente());
+        turma.setSemanasPadraoDoAssistente(dto.semanasPadraoDoAssistente());
         TurmaResponseDTO criada = mapper.toDto(service.criar(turma));
         return ResponseEntity.status(HttpStatus.CREATED).body(criada);
     }
@@ -63,7 +63,7 @@ public class TurmaController {
         turma.setDescricao(dto.descricao());                        // ausente ou em branco: sem descrição
         turma.setModalidade(dto.modalidade());                      // obrigatória: o núcleo chama validarAplicacao()
         turma.setNivel(dto.nivel());                                // ausente: sem nível
-        turma.setSemanasDoAssistente(dto.semanasDoAssistente());    // ausente: o assistente usa todo o material
+        turma.setSemanasPadraoDoAssistente(dto.semanasPadraoDoAssistente());    // ausente: o assistente usa todo o material
         return mapper.toDto((Turma) service.atualizar(turma));      // núcleo: confere, valida e grava
     }
 

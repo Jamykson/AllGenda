@@ -38,10 +38,13 @@ No AllGenda, `RecomendadorAllGenda` tem quatro regras, nesta ordem: avaliação 
 
 ### 3. Assistente de IA
 
-`AssistenteBase` (núcleo) é uma classe abstrata com o fluxo fixo: confere o acesso, aplica o limite de perguntas, **tira as anotações privadas antes de qualquer gancho**, monta o material do grupo (texto e imagens, com limites), protege contra injeção de prompt e chama o modelo. Dois ganchos:
+`AssistenteBase` (núcleo) é uma classe abstrata com o fluxo fixo: confere o acesso, aplica o limite de perguntas, **tira as anotações privadas antes de qualquer gancho**, recorta o material pelo **período** escolhido, monta o material do grupo (texto e imagens, com limites), protege contra injeção de prompt e chama o modelo. Três ganchos:
 
 - `instrucoes(grupo, destaque)` (obrigatório): quem o assistente é. O núcleo sempre acrescenta depois as instruções fixas sobre o material.
+- `janelaPadrao(grupo)` (opcional; o padrão é todo o material): o período do material quando a pessoa não escolhe um na pergunta.
 - `selecionarContexto(contexto)` (opcional; o padrão devolve tudo): a subclasse pode tirar ou reordenar itens, nunca acrescentar (o núcleo descarta o que não estava no contexto).
+
+**O período (`JanelaDoMaterial`).** Cada pergunta pode trazer uma janela: as últimas N semanas (de 1 a 52, contadas a partir de hoje) ou todo o material. Sem janela na pergunta, vale `janelaPadrao(grupo)`. O núcleo aplica o recorte depois de tirar as privadas e antes de `selecionarContexto`, mas o encontro em destaque e os itens em foco na conversa entram sempre. O material diz ao modelo a data de hoje e o período que cobre. O front só mostra a escolha do período nas aplicações que pedem (`assistenteJanela` na configuração).
 
 No AllGenda, `AssistenteTutor` herda de `AssistenteBase` e só escreve a persona de tutor de estudos.
 
@@ -57,10 +60,10 @@ O RPGenda (mesa de RPG, módulo `rpgenda/`) é a segunda aplicação e o **model
 |---|---|---|---|
 | Grupo / encontro / evento | Disciplina / Aula / Avaliação | Campanha / Sessão / Sessão especial | Turma / Treino / EventoTatame |
 | Dono / participante | dono / colega | mestre / jogador | professor / aluno |
-| Campos | código, professor, semestre / tópico, local / tipo, peso | sistema, tema / título, modalidade, arco / tipo, duração estimada | modalidade, nível, semanas do assistente / tema (vazio: "Treino"), tipo, local / tipo, local |
+| Campos | código, professor, semestre / tópico, local / tipo, peso | sistema, tema / título, modalidade, arco / tipo, duração estimada | modalidade, nível, semanas padrão do assistente / tema (vazio: "Treino"), tipo, local / tipo, local |
 | Ganchos dos tipos | `rotulo()` «código · nome», `resumo()` o tópico | `rotulo()` padrão, `resumo()` «título · arco» | `rotulo()` «modalidade · nome», `resumo()` «tipo · tema» |
 | Recomendações | `RecomendadorAllGenda` (prova próxima, anotar, revisar, abrir aula) | `RecomendadorMesaRpg` (relembrar a sessão, abrir a sessão, anotar, resumir o arco) | `RecomendadorTatameBook` (evento próximo, tema repetido, anotar o treino, criar o treino) |
-| Assistente | `AssistenteTutor` (tutor de estudos; não usa `selecionarContexto`) | `AssistenteCronista` (cronista; `selecionarContexto` filtra **por assunto**: só o arco em foco) | `AssistenteParceiroDeTreino` (parceiro de treino; `selecionarContexto` filtra **por tempo**: as últimas N semanas, se a turma pedir) |
+| Assistente | `AssistenteTutor` (tutor de estudos; não usa `selecionarContexto`) | `AssistenteCronista` (cronista; `selecionarContexto` filtra **por assunto**: só o arco em foco) | `AssistenteParceiroDeTreino` (parceiro de treino; `janelaPadrao` é o período **da turma**, as últimas N semanas, e o aluno escolhe outro em cada pergunta) |
 | Rotas | `/api/disciplinas`, `/api/aulas`, `/api/avaliacoes` | `/api/campanhas`, `/api/sessoes`, `/api/sessoes-especiais` | `/api/turmas`, `/api/treinos`, `/api/eventos` |
 | Portas (API / front) | 8080 / 3000 | 8081 / 3001 | 8082 / 3002 |
 | Banco | `allgenda` | `rpgenda` (mesmo PostgreSQL) | `tatamebook` (mesmo PostgreSQL) |
@@ -72,9 +75,9 @@ Um limite conhecido: a participação de uma pessoa num grupo (`Participacao`) �
 1. **Módulo Maven** irmão de `allgenda/`: copie o `pom.xml` (ele depende de `framework`), liste o módulo no `pom.xml` da raiz, crie a classe `@SpringBootApplication` no pacote `com.allgenda` (assim ela varre o núcleo e a aplicação) e um `application.properties` com porta e banco próprios (um banco por aplicação, no mesmo PostgreSQL). Os pacotes ficam em `com.allgenda.aplicacao.<nome>`.
 2. **Modelo:** subclasses de `Grupo`, `Encontro` e, se precisar, `Evento`, com os campos próprios e os ganchos `rotulo()`, `resumo()` e `validarAplicacao()`. Toda aplicação precisa de uma **necessidade real** para cada ponto variável: não crie um gancho só para ter o que preencher.
 3. **Recomendações:** uma subclasse de `Recomendador` que sobrescreve só `gerar(contexto)`.
-4. **Assistente:** uma subclasse de `AssistenteBase` com a persona (`instrucoes`) e, se a aplicação precisar, `selecionarContexto`.
+4. **Assistente:** uma subclasse de `AssistenteBase` com a persona (`instrucoes`) e, se a aplicação precisar, `janelaPadrao` e `selecionarContexto`.
 5. **Rotas da aplicação:** controllers, DTOs e mappers que criam e editam o objeto concreto, chamando os services do núcleo, mais os controllers do assistente e das recomendações. As rotas genéricas já vêm prontas no núcleo: `/api/grupos/{id}/participantes|convites|recorrencia|anotacoes/colegas`, `/api/anotacoes`, `/api/tags`, `/api/encontros/{id}/imagens`, `/api/convites`, `/api/recorrencias`.
-6. **Testes:** uma classe base de integração (como `IntegracaoRpgenda`), um teste por controller, um teste unitário das regras do recomendador e um do `selecionarContexto`, se houver.
+6. **Testes:** uma classe base de integração (como `IntegracaoRpgenda`), um teste por controller, um teste unitário das regras do recomendador e um dos ganchos opcionais do assistente, se houver.
 
 Nada no núcleo muda.
 

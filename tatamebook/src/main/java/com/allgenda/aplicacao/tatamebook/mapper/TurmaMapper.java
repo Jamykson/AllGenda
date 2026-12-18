@@ -22,7 +22,7 @@ public class TurmaMapper {
             turma.getDescricao(),
             turma instanceof Turma t ? t.getModalidade() : null,
             turma instanceof Turma t ? t.getNivel() : null,
-            turma instanceof Turma t ? t.getSemanasDoAssistente() : null,
+            turma instanceof Turma t ? t.getSemanasPadraoDoAssistente() : null,
             turma.rotulo()
         );
     }

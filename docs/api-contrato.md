@@ -378,12 +378,15 @@ O servidor não guarda as conversas: o cliente envia a conversa inteira a cada p
 ### POST /disciplinas/{disciplinaId}/assistente e POST /aulas/{aulaId}/assistente — implementado
 
 Corpo: a conversa, alternando `USUARIO` e `ASSISTENTE`, começando e terminando com uma pergunta. `foco` é opcional e indica a anotação (`ANOTACAO`) ou a imagem avulsa ou anexada (`IMAGEM`) da aula sobre a qual é a pergunta; ela precisa ser da disciplina (de qualquer aula dela).
+
+`janela` é opcional e escolhe o período do material: `{"semanas": 4}` são as aulas das últimas 4 semanas (de 1 a 52, contadas a partir de hoje) e `{"semanas": null}` é todo o material. Sem `janela`, vale o padrão da aplicação: todo o material no AllGenda e no RPGenda; no TatameBook, o `semanasPadraoDoAssistente` da turma, se houver. A aula em destaque e o item em `foco` entram mesmo fora do período.
 ```json
 {"mensagens":[
   {"papel":"USUARIO","texto":"Faça um resumo da aula."},
   {"papel":"ASSISTENTE","texto":"A aula tratou dos padrões Observer e Strategy..."},
   {"papel":"USUARIO","texto":"O que esta imagem mostra?","foco":{"tipo":"IMAGEM","id":"99999999-9999-4999-8999-999999999999"}}
-]}
+],
+ "janela":{"semanas":4}}
 ```
 Envie `Accept: text/event-stream, application/problem+json`. Sucesso `200` com `Content-Type: text/event-stream` (Server-Sent Events, em UTF-8). A resposta chega em pedaços, à medida que o modelo a gera:
 ```text
@@ -398,7 +401,7 @@ data:{}
 ```
 Se o modelo falhar depois que a resposta começou (serviço sobrecarregado, erro de rede), o stream termina com `event:erro` e `data:{"mensagem":"..."}`, sem `fim`. Fechar a conexão interrompe a geração. Como o `EventSource` do navegador não faz POST nem envia o cabeçalho `Authorization`, o front lê o stream com `fetch` (`composables/useAssistente.ts`).
 
-Os erros abaixo saem antes do stream, como Problem Details em JSON: `400` conversa vazia, fora de ordem, com mais de 40 mensagens, pergunta com mais de 4000 caracteres ou `foco` que não pertence à disciplina; `401` sem token válido; `403` participação ausente/pendente/recusada; `404` disciplina ou aula inexistente (conforme a porta); `429` limite de perguntas por hora atingido; `503` assistente não configurado no servidor.
+Os erros abaixo saem antes do stream, como Problem Details em JSON: `400` conversa vazia, fora de ordem, com mais de 40 mensagens, pergunta com mais de 4000 caracteres, `foco` que não pertence à disciplina ou `janela` fora de 1 a 52 semanas; `401` sem token válido; `403` participação ausente/pendente/recusada; `404` disciplina ou aula inexistente (conforme a porta); `429` limite de perguntas por hora atingido; `503` assistente não configurado no servidor.
 
 ## Erros e exemplos para mocks
 

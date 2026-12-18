@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import MarkdownIt from 'markdown-it'
 import { ArrowUp, PanelRightClose, PanelRightOpen, RotateCcw, Sparkles, Square, SquarePen, X } from '@lucide/vue'
-import type { FocoAssistente, MensagemAssistente } from '~/types/assistente'
+import type { FocoAssistente, JanelaAssistente, MensagemAssistente } from '~/types/assistente'
 
 const { aplicacao, termos, g } = useAplicacao()
 const assistente = aplicacao.textos.assistente.toLowerCase()
@@ -30,6 +30,16 @@ const emit = defineEmits<{
 const SUGESTOES = aplicacao.textos.assistenteSugestoes
 // o back-end recusa perguntas maiores
 const TAMANHO_MAXIMO_PERGUNTA = 4000
+
+// o período do material, quando a aplicação deixa a pessoa escolher (config assistenteJanela); vale para as
+// próximas perguntas, até ela mudar de novo
+const JANELA = aplicacao.assistenteJanela
+const janela = ref<JanelaAssistente>('padrao')
+function rotuloDaJanela(opcao: JanelaAssistente) {
+  if (opcao === 'padrao') return JANELA?.padrao ?? 'Padrão'
+  if (opcao === 'tudo') return 'Todo o material'
+  return opcao === 1 ? 'Última semana' : `Últimas ${opcao} semanas`
+}
 
 // html: false escapa qualquer HTML da resposta, e o markdown-it já recusa links javascript:
 const markdown = new MarkdownIt({ html: false, linkify: true, breaks: true })
@@ -93,7 +103,7 @@ async function enviar(texto = rascunho.value, foco = props.foco) {
       if (conversa !== conversaAtual) return
       mensagens.value[indiceResposta]!.texto += pedaco
       rolarParaOFim()
-    }, controlador.signal)
+    }, controlador.signal, janela.value)
   }
   catch (erro) {
     if (conversa !== conversaAtual) return
@@ -288,6 +298,14 @@ onBeforeUnmount(parar)
           <X :size="13" :stroke-width="2" aria-hidden="true" />
         </button>
       </span>
+      <label v-if="JANELA" class="periodo">
+        <span>Período:</span>
+        <select v-model="janela" :disabled="!aulaId" :aria-label="`Período do material do ${assistente}`">
+          <option value="padrao">{{ rotuloDaJanela('padrao') }}</option>
+          <option v-for="semanas in JANELA.opcoes" :key="semanas" :value="semanas">{{ rotuloDaJanela(semanas) }}</option>
+          <option value="tudo">{{ rotuloDaJanela('tudo') }}</option>
+        </select>
+      </label>
       <div class="campo-e-botao">
         <textarea
           ref="campo"
@@ -673,6 +691,25 @@ h2 svg {
 
 .chip-foco button:hover {
   background: #ddd6fe;
+}
+
+.periodo {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  justify-self: start;
+  color: #64748b;
+  font-size: 12px;
+}
+
+.periodo select {
+  padding: 2px 6px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #fff;
+  color: #334155;
+  font: inherit;
+  cursor: pointer;
 }
 
 .campo-e-botao {

@@ -94,6 +94,14 @@ export interface AplicacaoConfig {
     assistenteSugestoes: { rotulo: string, pergunta: string }[]
   }
 
+  // O período do material do assistente, que a pessoa escolhe em cada pergunta (opcional; sem ele, o painel não
+  // mostra a escolha e vale sempre o padrão da aplicação). "padrao" é o rótulo da opção que deixa o back-end usar
+  // o padrão da aplicação; "opcoes", as quantidades de semanas oferecidas (de 1 a 52). "Todo o material" sempre aparece.
+  assistenteJanela?: {
+    padrao: string
+    opcoes: number[]
+  }
+
   // Identidade visual do grupo. A personalização (cor, ícone, apelido) é local, no navegador; aqui ficam as
   // cores oferecidas, a primeira delas é a cor inicial, e o emoji inicial.
   identidade: {

@@ -9,6 +9,9 @@ export interface FocoAssistente {
   rotulo: string
 }
 
+// o período do material escolhido para a pergunta: o padrão da aplicação, todo o material ou as últimas N semanas
+export type JanelaAssistente = 'padrao' | 'tudo' | number
+
 export interface MensagemAssistente {
   papel: PapelMensagem
   texto: string

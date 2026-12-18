@@ -60,26 +60,39 @@ class AssistenteIntegrationTest extends IntegracaoTatamebook {
     private String turmaId;
     private String treinoRecente;
     private String treinoAntigo;
+    private String anotacaoAntiga;
 
     // dois treinos: um de 3 dias atrás e outro de 60 dias atrás, cada um com uma anotação do grupo
     private void criarTurmaComTreinos(String semanas) throws Exception {
         modelo.pedidos.clear();
         turmaId = criar("/api/turmas", "{\"nome\":\"Turma da noite\",\"modalidade\":\"JIU_JITSU\""
-                + (semanas == null ? "" : ",\"semanasDoAssistente\":" + semanas) + "}", professor);
+                + (semanas == null ? "" : ",\"semanasPadraoDoAssistente\":" + semanas) + "}", professor);
         colocarNaTurma(turmaId, aluno);
         treinoAntigo = criar("/api/treinos", "{\"turmaId\":\"" + turmaId + "\",\"data\":\"" + LocalDate.now().minusDays(60)
                 + "\",\"horario\":\"19:00\",\"tema\":\"Armlock\",\"tipo\":\"TECNICA\"}", professor);
         treinoRecente = criar("/api/treinos", "{\"turmaId\":\"" + turmaId + "\",\"data\":\"" + LocalDate.now().minusDays(3)
                 + "\",\"horario\":\"19:00\",\"tema\":\"Raspagem de gancho\",\"tipo\":\"TECNICA\"}", professor);
-        criar("/api/anotacoes", "{\"encontroId\":\"" + treinoAntigo + "\",\"conteudo\":\"Armlock da guarda fechada\"}", professor);
+        anotacaoAntiga = criar("/api/anotacoes", "{\"encontroId\":\"" + treinoAntigo + "\",\"conteudo\":\"Armlock da guarda fechada\"}", professor);
         criar("/api/anotacoes", "{\"encontroId\":\"" + treinoRecente + "\",\"conteudo\":\"Gancho por dentro da perna\"}", aluno);
         criar("/api/anotacoes", "{\"encontroId\":\"" + treinoRecente + "\",\"conteudo\":\"Meu joelho doeu\",\"visibilidade\":\"PRIVADA\"}", aluno);
     }
 
     private RequestBuilder pergunta(String caminho, Pessoa quem) {
+        return pergunta(caminho, quem, "");
+    }
+
+    // extra: o resto do JSON depois das mensagens, ex.: ",\"janela\":{\"semanas\":12}"
+    private RequestBuilder pergunta(String caminho, Pessoa quem, String extra) {
         return comToken(post(caminho).contentType(MediaType.APPLICATION_JSON)
                 .accept(MediaType.TEXT_EVENT_STREAM, MediaType.APPLICATION_PROBLEM_JSON)
-                .content("{\"mensagens\":[{\"papel\":\"USUARIO\",\"texto\":\"Revise as técnicas\"}]}"), quem);
+                .content("{\"mensagens\":[{\"papel\":\"USUARIO\",\"texto\":\"Revise as técnicas\"}]" + extra + "}"), quem);
+    }
+
+    private RequestBuilder perguntaComFoco(String caminho, Pessoa quem, String anotacaoId) {
+        return comToken(post(caminho).contentType(MediaType.APPLICATION_JSON)
+                .accept(MediaType.TEXT_EVENT_STREAM, MediaType.APPLICATION_PROBLEM_JSON)
+                .content("{\"mensagens\":[{\"papel\":\"USUARIO\",\"texto\":\"Explique esta anotação\","
+                        + "\"foco\":{\"tipo\":\"ANOTACAO\",\"id\":\"" + anotacaoId + "\"}}]}"), quem);
     }
 
     private String respostaCompleta(RequestBuilder pergunta) throws Exception {
@@ -112,13 +125,64 @@ class AssistenteIntegrationTest extends IntegracaoTatamebook {
     }
 
     @Test
-    void comSemanasNaTurmaOParceiroSoVeOMaterialDaJanela() throws Exception {
+    void comSemanasNaTurmaOParceiroSoVeOMaterialDaJanelaPadrao() throws Exception {
         criarTurmaComTreinos("2");
         respostaCompleta(pergunta("/api/treinos/" + treinoRecente + "/assistente", professor));
 
         PedidoAoModelo pedido = modelo.pedidos.getFirst();
         assertThat(pedido.instrucoes()).contains("página do treino", "Técnica · Raspagem de gancho");
-        assertThat(material(pedido)).contains("Gancho por dentro da perna").doesNotContain("Armlock da guarda fechada");
+        assertThat(material(pedido)).contains("Gancho por dentro da perna", "as últimas 2 semanas")
+                .doesNotContain("Armlock da guarda fechada");
+    }
+
+    @Test
+    void oAlunoPodePedirMaisSemanasQueOPadraoDaTurma() throws Exception {
+        criarTurmaComTreinos("2");
+        respostaCompleta(pergunta("/api/turmas/" + turmaId + "/assistente", aluno, ",\"janela\":{\"semanas\":12}"));
+
+        assertThat(material(modelo.pedidos.getFirst())).contains("Armlock da guarda fechada", "as últimas 12 semanas");
+    }
+
+    @Test
+    void oAlunoPodePedirTodoOMaterial() throws Exception {
+        criarTurmaComTreinos("2");
+        respostaCompleta(pergunta("/api/turmas/" + turmaId + "/assistente", aluno, ",\"janela\":{\"semanas\":null}"));
+
+        assertThat(material(modelo.pedidos.getFirst())).contains("Armlock da guarda fechada", "Período: todo o material");
+    }
+
+    @Test
+    void oAlunoPodePedirMenosSemanasQueOPadraoDaTurma() throws Exception {
+        criarTurmaComTreinos(null);
+        respostaCompleta(pergunta("/api/turmas/" + turmaId + "/assistente", aluno, ",\"janela\":{\"semanas\":1}"));
+
+        assertThat(material(modelo.pedidos.getFirst())).contains("Gancho por dentro da perna")
+                .doesNotContain("Armlock da guarda fechada");
+    }
+
+    @Test
+    void oTreinoEmDestaqueEntraMesmoForaDaJanela() throws Exception {
+        criarTurmaComTreinos("2");
+        respostaCompleta(pergunta("/api/treinos/" + treinoAntigo + "/assistente", aluno));
+
+        assertThat(material(modelo.pedidos.getFirst())).contains("Armlock da guarda fechada", "Gancho por dentro da perna");
+    }
+
+    @Test
+    void aAnotacaoEmFocoEntraMesmoForaDaJanela() throws Exception {
+        criarTurmaComTreinos("2");
+        respostaCompleta(perguntaComFoco("/api/turmas/" + turmaId + "/assistente", aluno, anotacaoAntiga));
+
+        assertThat(material(modelo.pedidos.getFirst())).contains("Armlock da guarda fechada");
+    }
+
+    @Test
+    void umaJanelaForaDeUmA52SemanasERecusada() throws Exception {
+        criarTurmaComTreinos(null);
+        mvc.perform(pergunta("/api/turmas/" + turmaId + "/assistente", aluno, ",\"janela\":{\"semanas\":0}"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(pergunta("/api/turmas/" + turmaId + "/assistente", aluno, ",\"janela\":{\"semanas\":53}"))
+                .andExpect(status().isBadRequest());
     }
 
     @Test

@@ -5,7 +5,13 @@ import java.util.UUID;
 
 // A conversa com o assistente, inteira: o servidor não guarda o histórico, então o cliente reenvia as
 // mensagens anteriores a cada pergunta. Começa e termina com uma mensagem do usuário, alternando.
-public record PerguntaAoAssistente(List<Mensagem> mensagens) {
+// janela: o período do material que a pessoa escolheu para esta pergunta; nula quando ela não escolheu
+// (aí vale a janela padrão da aplicação).
+public record PerguntaAoAssistente(List<Mensagem> mensagens, JanelaDoMaterial janela) {
+
+    public PerguntaAoAssistente(List<Mensagem> mensagens) {
+        this(mensagens, null);
+    }
 
     public enum Remetente { USUARIO, ASSISTENTE }
 

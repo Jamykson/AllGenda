@@ -1,5 +1,6 @@
 package com.allgenda.aplicacao.tatamebook.model;
 
+import com.allgenda.framework.assistente.JanelaDoMaterial;
 import com.allgenda.framework.exception.RequisicaoInvalidaException;
 import com.allgenda.framework.model.Grupo;
 
@@ -11,13 +12,14 @@ import jakarta.persistence.Table;
 
 // Grupo do TatameBook: uma turma de artes marciais, com os seus treinos, eventos e alunos (o professor é o dono).
 // Além do que todo grupo tem (nome, descrição), a turma tem a modalidade (obrigatória), o nível (opcional) e
-// quantas semanas de material o assistente usa (opcional; vazio = todo o material).
+// quantas semanas de material o assistente usa por padrão (opcional; vazio = todo o material; o aluno pode
+// escolher outro período em cada pergunta).
 @Entity
 @Table(name = "turmas")
 public class Turma extends Grupo {
 
-    public static final int SEMANAS_MINIMAS = 1;
-    public static final int SEMANAS_MAXIMAS = 52;
+    public static final int SEMANAS_MINIMAS = JanelaDoMaterial.SEMANAS_MINIMAS;
+    public static final int SEMANAS_MAXIMAS = JanelaDoMaterial.SEMANAS_MAXIMAS;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "modalidade", nullable = false)
@@ -27,9 +29,10 @@ public class Turma extends Grupo {
     @Column(name = "nivel")
     private Nivel nivel;
 
-    // a janela do assistente, em semanas contadas a partir de hoje; nula: o assistente usa todo o material
-    @Column(name = "semanas_do_assistente")
-    private Integer semanasDoAssistente;
+    // a janela padrão do assistente, em semanas contadas a partir de hoje; nula: todo o material. É o ponto de
+    // partida: em cada pergunta o aluno pode pedir mais ou menos semanas (veja AssistenteParceiroDeTreino)
+    @Column(name = "semanas_padrao_do_assistente")
+    private Integer semanasPadraoDoAssistente;
 
     // a turma aparece como "Jiu-jitsu · Turma da noite"
     @Override
@@ -44,8 +47,8 @@ public class Turma extends Grupo {
             throw new RequisicaoInvalidaException("A modalidade da turma é obrigatória: JIU_JITSU, JUDO, KARATE, "
                     + "MUAY_THAI, TAEKWONDO ou OUTRA.");
         }
-        if (semanasDoAssistente != null
-                && (semanasDoAssistente < SEMANAS_MINIMAS || semanasDoAssistente > SEMANAS_MAXIMAS)) {
+        if (semanasPadraoDoAssistente != null
+                && (semanasPadraoDoAssistente < SEMANAS_MINIMAS || semanasPadraoDoAssistente > SEMANAS_MAXIMAS)) {
             throw new RequisicaoInvalidaException("As semanas do assistente devem estar entre " + SEMANAS_MINIMAS
                     + " e " + SEMANAS_MAXIMAS + ".");
         }
@@ -67,11 +70,11 @@ public class Turma extends Grupo {
         this.nivel = nivel;
     }
 
-    public Integer getSemanasDoAssistente() {
-        return semanasDoAssistente;
+    public Integer getSemanasPadraoDoAssistente() {
+        return semanasPadraoDoAssistente;
     }
 
-    public void setSemanasDoAssistente(Integer semanasDoAssistente) {
-        this.semanasDoAssistente = semanasDoAssistente;
+    public void setSemanasPadraoDoAssistente(Integer semanasPadraoDoAssistente) {
+        this.semanasPadraoDoAssistente = semanasPadraoDoAssistente;
     }
 }

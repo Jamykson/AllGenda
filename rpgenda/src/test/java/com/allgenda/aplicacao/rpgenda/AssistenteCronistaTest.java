@@ -1,5 +1,6 @@
 package com.allgenda.aplicacao.rpgenda;
 
+import java.time.Clock;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
@@ -39,7 +40,7 @@ class AssistenteCronistaTest {
         cronista = new AssistenteCronista(mock(EncontroRepository.class), mock(GrupoRepository.class),
                 mock(AnotacaoRepository.class), mock(ImagemEncontroRepository.class), mock(AcessoAoGrupo.class),
                 mock(ArmazenamentoService.class), mock(ReducaoDeImagem.class), mock(ModeloDeLinguagem.class),
-                mock(LimitePerguntasAssistente.class), mock(UsuarioAutenticado.class), 10, 1000);
+                mock(LimitePerguntasAssistente.class), mock(UsuarioAutenticado.class), Clock.systemDefaultZone(), 10, 1000);
         campanha = new Campanha();
         campanha.setNome("Strahd");
     }

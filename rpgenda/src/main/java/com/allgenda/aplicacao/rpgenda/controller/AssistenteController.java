@@ -8,6 +8,7 @@ import com.allgenda.framework.assistente.PerguntaAoAssistente.Remetente;
 import com.allgenda.framework.assistente.PerguntaAoAssistente.TipoFoco;
 import com.allgenda.framework.assistente.AssistenteService;
 import com.allgenda.framework.assistente.FalhaDoModeloException;
+import com.allgenda.framework.assistente.JanelaDoMaterial;
 import com.allgenda.framework.assistente.PedidoAoModelo;
 import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
@@ -71,7 +72,8 @@ public class AssistenteController {
                                 m.foco().tipo() == null ? null : TipoFoco.valueOf(m.foco().tipo().name()),
                                 m.foco().id())))
                 .toList();
-        return new PerguntaAoAssistente(mensagens);
+        JanelaDoMaterial janela = dto.janela() == null ? null : new JanelaDoMaterial(dto.janela().semanas());
+        return new PerguntaAoAssistente(mensagens, janela);
     }
 
     private SseEmitter iniciar(PedidoAoModelo pedido) {

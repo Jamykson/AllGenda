@@ -22,12 +22,12 @@ class TurmaIntegrationTest extends IntegracaoTatamebook {
 
     @Test
     void professorCriaATurmaEORotuloMostraAModalidade() throws Exception {
-        criarComo("{\"nome\":\"Turma da noite\",\"descricao\":\"Seg e qua\",\"modalidade\":\"JIU_JITSU\",\"nivel\":\"INICIANTE\",\"semanasDoAssistente\":4}")
+        criarComo("{\"nome\":\"Turma da noite\",\"descricao\":\"Seg e qua\",\"modalidade\":\"JIU_JITSU\",\"nivel\":\"INICIANTE\",\"semanasPadraoDoAssistente\":4}")
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.nome").value("Turma da noite"))
                 .andExpect(jsonPath("$.modalidade").value("JIU_JITSU"))
                 .andExpect(jsonPath("$.nivel").value("INICIANTE"))
-                .andExpect(jsonPath("$.semanasDoAssistente").value(4))
+                .andExpect(jsonPath("$.semanasPadraoDoAssistente").value(4))
                 .andExpect(jsonPath("$.rotulo").value("Jiu-jitsu · Turma da noite"));
     }
 
@@ -36,7 +36,7 @@ class TurmaIntegrationTest extends IntegracaoTatamebook {
         criarComo("{\"nome\":\"Judô kids\",\"modalidade\":\"JUDO\"}")
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.nivel").doesNotExist())
-                .andExpect(jsonPath("$.semanasDoAssistente").doesNotExist())
+                .andExpect(jsonPath("$.semanasPadraoDoAssistente").doesNotExist())
                 .andExpect(jsonPath("$.rotulo").value("Judô · Judô kids"));
     }
 
@@ -45,10 +45,10 @@ class TurmaIntegrationTest extends IntegracaoTatamebook {
         criarComo("{\"nome\":\"Sem modalidade\"}")
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.startsWith("A modalidade da turma é obrigatória")));
-        criarComo("{\"nome\":\"Zero\",\"modalidade\":\"KARATE\",\"semanasDoAssistente\":0}")
+        criarComo("{\"nome\":\"Zero\",\"modalidade\":\"KARATE\",\"semanasPadraoDoAssistente\":0}")
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").value("As semanas do assistente devem estar entre 1 e 52."));
-        criarComo("{\"nome\":\"Muitas\",\"modalidade\":\"KARATE\",\"semanasDoAssistente\":53}").andExpect(status().isBadRequest());
+        criarComo("{\"nome\":\"Muitas\",\"modalidade\":\"KARATE\",\"semanasPadraoDoAssistente\":53}").andExpect(status().isBadRequest());
         criarComo("{\"nome\":\"Esgrima\",\"modalidade\":\"ESGRIMA\"}").andExpect(status().isBadRequest());
     }
 
@@ -65,9 +65,9 @@ class TurmaIntegrationTest extends IntegracaoTatamebook {
 
     @Test
     void soOProfessorEditaESubstituiOsCamposDaTurma() throws Exception {
-        String turmaId = criar("/api/turmas", "{\"nome\":\"Turma da noite\",\"modalidade\":\"JIU_JITSU\",\"nivel\":\"AVANCADO\",\"semanasDoAssistente\":8}", professor);
+        String turmaId = criar("/api/turmas", "{\"nome\":\"Turma da noite\",\"modalidade\":\"JIU_JITSU\",\"nivel\":\"AVANCADO\",\"semanasPadraoDoAssistente\":8}", professor);
         colocarNaTurma(turmaId, aluno);
-        String corpo = "{\"descricao\":\"Nova descrição\",\"modalidade\":\"MUAY_THAI\",\"nivel\":\"INTERMEDIARIO\",\"semanasDoAssistente\":2}";
+        String corpo = "{\"descricao\":\"Nova descrição\",\"modalidade\":\"MUAY_THAI\",\"nivel\":\"INTERMEDIARIO\",\"semanasPadraoDoAssistente\":2}";
 
         mvc.perform(comToken(patch("/api/turmas/{id}", turmaId).contentType(MediaType.APPLICATION_JSON).content(corpo), aluno))
                 .andExpect(status().isForbidden());
@@ -76,16 +76,16 @@ class TurmaIntegrationTest extends IntegracaoTatamebook {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.modalidade").value("MUAY_THAI"))
                 .andExpect(jsonPath("$.nivel").value("INTERMEDIARIO"))
-                .andExpect(jsonPath("$.semanasDoAssistente").value(2))
+                .andExpect(jsonPath("$.semanasPadraoDoAssistente").value(2))
                 .andExpect(jsonPath("$.descricao").value("Nova descrição"))
                 .andExpect(jsonPath("$.rotulo").value("Muay thai · Turma da noite")); // o nome não muda por aqui
 
         // o PATCH substitui todos os campos: o que não vem (ou vem vazio, como o front manda) fica vazio
         mvc.perform(comToken(patch("/api/turmas/{id}", turmaId).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"modalidade\":\"MUAY_THAI\",\"semanasDoAssistente\":\"\"}"), professor))
+                        .content("{\"modalidade\":\"MUAY_THAI\",\"semanasPadraoDoAssistente\":\"\"}"), professor))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.nivel").doesNotExist())
-                .andExpect(jsonPath("$.semanasDoAssistente").doesNotExist())
+                .andExpect(jsonPath("$.semanasPadraoDoAssistente").doesNotExist())
                 .andExpect(jsonPath("$.descricao").doesNotExist());
 
         // sem a modalidade, é 400 e nada muda

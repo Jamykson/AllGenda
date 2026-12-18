@@ -7,7 +7,6 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
-import java.util.List;
 import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -19,11 +18,9 @@ import com.allgenda.aplicacao.tatamebook.model.TipoTreino;
 import com.allgenda.aplicacao.tatamebook.model.Treino;
 import com.allgenda.aplicacao.tatamebook.model.Turma;
 import com.allgenda.framework.acesso.AcessoAoGrupo;
-import com.allgenda.framework.assistente.ContextoDoAssistente;
+import com.allgenda.framework.assistente.JanelaDoMaterial;
 import com.allgenda.framework.assistente.LimitePerguntasAssistente;
 import com.allgenda.framework.assistente.ModeloDeLinguagem;
-import com.allgenda.framework.model.Anotacao;
-import com.allgenda.framework.model.ImagemEncontro;
 import com.allgenda.framework.repository.AnotacaoRepository;
 import com.allgenda.framework.repository.EncontroRepository;
 import com.allgenda.framework.repository.GrupoRepository;
@@ -32,8 +29,8 @@ import com.allgenda.framework.service.ArmazenamentoService;
 import com.allgenda.framework.service.ReducaoDeImagem;
 import com.allgenda.framework.service.UsuarioAutenticado;
 
-// Os dois ganchos do parceiro de treino: a persona (instrucoes) e o filtro por tempo (selecionarContexto),
-// com "hoje" fixo em 2026-11-30.
+// Os dois ganchos do parceiro de treino: a persona (instrucoes) e o período padrão do material (janelaPadrao).
+// O recorte pela janela é do núcleo; ele é testado de ponta a ponta no AssistenteIntegrationTest.
 class AssistenteParceiroDeTreinoTest {
 
     private AssistenteParceiroDeTreino parceiro;
@@ -60,20 +57,6 @@ class AssistenteParceiroDeTreinoTest {
         return treino;
     }
 
-    private static Anotacao anotacao(Treino treino) {
-        Anotacao anotacao = new Anotacao();
-        ReflectionTestUtils.setField(anotacao, "id", UUID.randomUUID());
-        anotacao.setEncontro(treino);
-        return anotacao;
-    }
-
-    private static ImagemEncontro imagem(Treino treino) {
-        ImagemEncontro imagem = new ImagemEncontro();
-        ReflectionTestUtils.setField(imagem, "id", UUID.randomUUID());
-        imagem.setEncontro(treino);
-        return imagem;
-    }
-
     @Test
     void aPersonaEOParceiroDeTreinoComLimiteDeSaudeEDestacaOTreinoDaPagina() {
         String semDestaque = parceiro.instrucoes(turma, null);
@@ -87,39 +70,13 @@ class AssistenteParceiroDeTreinoTest {
     }
 
     @Test
-    void semSemanasNaTurmaOContextoFicaComoONucleoMontou() {
-        Treino antigo = treino("2026-08-01", "Armlock");
-        ContextoDoAssistente contexto = new ContextoDoAssistente(List.of(anotacao(antigo)), List.of(imagem(antigo)), null, null);
-        assertThat(parceiro.selecionarContexto(contexto)).isSameAs(contexto);
+    void semSemanasNaTurmaOPadraoETodoOMaterial() {
+        assertThat(parceiro.janelaPadrao(turma)).isEqualTo(JanelaDoMaterial.tudo());
     }
 
     @Test
-    void comSemanasSoFicaOMaterialDosTreinosDaJanela() {
-        turma.setSemanasDoAssistente(2);                       // de 16/11 em diante
-        Treino antigo = treino("2026-11-15", "Armlock");
-        Treino noLimite = treino("2026-11-16", "Raspagem");
-        Treino recente = treino("2026-11-28", "Passagem");
-        List<Anotacao> anotacoes = List.of(anotacao(antigo), anotacao(noLimite), anotacao(recente));
-        List<ImagemEncontro> imagens = List.of(imagem(antigo), imagem(recente));
-
-        ContextoDoAssistente resultado = parceiro.selecionarContexto(new ContextoDoAssistente(anotacoes, imagens, recente, null));
-
-        assertThat(resultado.anotacoes()).containsExactly(anotacoes.get(1), anotacoes.get(2));
-        assertThat(resultado.imagens()).containsExactly(imagens.get(1));
-        assertThat(resultado.destaque()).isSameAs(recente);
-    }
-
-    @Test
-    void seNadaCaiNaJanelaUsaTodoOMaterial() {
-        turma.setSemanasDoAssistente(1);
-        Treino antigo = treino("2026-10-01", "Armlock");
-        ContextoDoAssistente contexto = new ContextoDoAssistente(List.of(anotacao(antigo)), List.of(), null, null);
-        assertThat(parceiro.selecionarContexto(contexto)).isSameAs(contexto);
-    }
-
-    @Test
-    void semMaterialNaoHaOQueFiltrar() {
-        ContextoDoAssistente vazio = new ContextoDoAssistente(List.of(), List.of(), null, null);
-        assertThat(parceiro.selecionarContexto(vazio)).isSameAs(vazio);
+    void comSemanasNaTurmaOPadraoSaoAsUltimasSemanasDela() {
+        turma.setSemanasPadraoDoAssistente(6);
+        assertThat(parceiro.janelaPadrao(turma)).isEqualTo(JanelaDoMaterial.ultimasSemanas(6));
     }
 }

@@ -12,6 +12,6 @@ public record TurmaResponseDTO(
     String descricao,
     Modalidade modalidade,
     Nivel nivel,
-    Integer semanasDoAssistente,
+    Integer semanasPadraoDoAssistente,
     String rotulo
 ) {}

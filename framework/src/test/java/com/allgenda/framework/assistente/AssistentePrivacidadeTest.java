@@ -1,5 +1,6 @@
 package com.allgenda.framework.assistente;
 
+import java.time.Clock;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
 
@@ -77,7 +78,7 @@ class AssistentePrivacidadeTest {
             super(encontroRepository, grupoRepository, anotacaoRepository, imagemEncontroRepository,
                     new AcessoAoGrupo(participacaoRepository, new UsuarioAutenticado(usuarioRepository)), armazenamento,
                     new ReducaoDeImagem(), modelo, new LimitePerguntasAssistente(30),
-                    new UsuarioAutenticado(usuarioRepository), 20, 200_000);
+                    new UsuarioAutenticado(usuarioRepository), Clock.systemDefaultZone(), 20, 200_000);
             this.selecao = selecao;
         }
 

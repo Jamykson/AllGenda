@@ -69,8 +69,8 @@ export const tatamebook: AplicacaoConfig = {
       ]
     },
     {
-      chave: 'semanasDoAssistente',
-      rotulo: 'Semanas do parceiro de treino',
+      chave: 'semanasPadraoDoAssistente',
+      rotulo: 'Semanas padrão do parceiro de treino',
       artigo: 'a',
       nome: 'quantidade de semanas',
       tipo: 'numero',
@@ -78,8 +78,8 @@ export const tatamebook: AplicacaoConfig = {
       minimo: 1,
       limite: 52,
       sufixo: ' semanas',
-      erroNumero: 'As semanas do parceiro de treino devem ser um número inteiro de 1 a 52.',
-      placeholder: 'Vazio: todo o material. Ex.: 4'
+      erroNumero: 'As semanas padrão do parceiro de treino devem ser um número inteiro de 1 a 52.',
+      placeholder: 'Vazio: todo o material. Ex.: 4 (o aluno pode mudar a cada pergunta)'
     }
   ],
 
@@ -143,6 +143,12 @@ export const tatamebook: AplicacaoConfig = {
       { rotulo: 'Revisar as técnicas', pergunta: 'Liste as técnicas que a turma registrou, agrupadas por tema, com os pontos principais de cada uma.' },
       { rotulo: 'Preparar para o exame', pergunta: 'Monte um roteiro de revisão das técnicas treinadas para eu me preparar para o próximo exame de graduação.' }
     ]
+  },
+
+  // o aluno escolhe, a cada pergunta, de quantas semanas de treinos o parceiro de treino parte
+  assistenteJanela: {
+    padrao: 'Padrão da turma',
+    opcoes: [1, 2, 4, 8, 12, 26, 52]
   },
 
   identidade: {

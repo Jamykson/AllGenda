@@ -1,5 +1,6 @@
 package com.allgenda.framework.assistente;
 
+import java.time.Clock;
 import com.allgenda.aplicacao.allgenda.AssistenteTutor;
 import com.allgenda.framework.assistente.PerguntaAoAssistente.Foco;
 import com.allgenda.framework.assistente.PerguntaAoAssistente.Mensagem;
@@ -97,7 +98,7 @@ class AssistenteBaseTest {
         UsuarioAutenticado usuarioAutenticado = new UsuarioAutenticado(usuarioRepository);
         return new AssistenteTutor(encontroRepository, grupoRepository, anotacaoRepository, imagemEncontroRepository,
                 new AcessoAoGrupo(participacaoRepository, usuarioAutenticado), armazenamento, new ReducaoDeImagem(),
-                modelo, limite, usuarioAutenticado, maximoImagens, maximoCaracteres);
+                modelo, limite, usuarioAutenticado, Clock.systemDefaultZone(), maximoImagens, maximoCaracteres);
     }
 
     private void participanteDeAulaComImagens(ImagemEncontro... imagens) {

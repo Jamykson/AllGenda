@@ -1,5 +1,6 @@
 package com.allgenda.aplicacao.allgenda;
 
+import java.time.Clock;
 import java.time.format.DateTimeFormatter;
 
 import org.springframework.beans.factory.annotation.Value;
@@ -37,10 +38,11 @@ public class AssistenteTutor extends AssistenteBase {
                            ModeloDeLinguagem modelo,
                            LimitePerguntasAssistente limite,
                            UsuarioAutenticado usuarioAutenticado,
+                           Clock relogio,
                            @Value("${app.assistente.maximo-imagens}") int maximoImagens,
                            @Value("${app.assistente.maximo-caracteres}") int maximoCaracteres) {
         super(encontroRepository, grupoRepository, anotacaoRepository, imagemEncontroRepository, acesso, armazenamento,
-                reducao, modelo, limite, usuarioAutenticado, maximoImagens, maximoCaracteres);
+                reducao, modelo, limite, usuarioAutenticado, relogio, maximoImagens, maximoCaracteres);
     }
 
     @Override

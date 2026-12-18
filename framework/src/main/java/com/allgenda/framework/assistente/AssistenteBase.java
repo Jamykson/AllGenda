@@ -30,6 +30,7 @@ import org.springframework.core.io.Resource;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.io.IOException;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -45,6 +46,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 // O assistente do framework: uma classe abstrata com o fluxo fixo (Template Method) e dois ganchos que a
@@ -53,8 +55,10 @@ import java.util.stream.Collectors;
 // anexadas às anotações), numeradas. O material vai na primeira mensagem da conversa e se repete a cada
 // pergunta, então fica em cache no fornecedor. Quando o pedido vem da página de um encontro, ele fica em
 // destaque: o modelo o considera primeiro e, se o material não couber nos limites, ele é o último a sair.
-// Só duas coisas vêm da subclasse: instrucoes(), as instruções da persona (obrigatório), e
-// selecionarContexto(), que recebe o material já sem as anotações privadas (o padrão devolve tudo).
+// O material pode cobrir só um período (a JanelaDoMaterial): o escolhido na pergunta ou, sem escolha, o padrão
+// da aplicação. Três coisas vêm da subclasse: instrucoes(), as instruções da persona (obrigatório);
+// janelaPadrao(), o período usado quando a pessoa não escolhe um (o padrão é todo o material); e
+// selecionarContexto(), que recebe o material já sem as anotações privadas e já no período (o padrão devolve tudo).
 public abstract class AssistenteBase implements AssistenteService {
 
     private static final Logger log = LoggerFactory.getLogger(AssistenteBase.class);
@@ -81,6 +85,9 @@ public abstract class AssistenteBase implements AssistenteService {
             material, cite a anotação (título ou número e autor) ou o número da imagem, e diga de qual \
             encontro ela é quando isso ajudar. Se o material avisar que parte dele não pôde ser incluída, \
             lembre-se disso quando a resposta puder depender dessa parte.
+
+            O início do material diz a data de hoje e o período que ele cobre. Se a resposta puder depender de \
+            encontros de fora desse período, diga isso e lembre que a pessoa pode escolher um período maior.
             """;
 
     private final EncontroRepository encontroRepository;
@@ -93,6 +100,7 @@ public abstract class AssistenteBase implements AssistenteService {
     private final ModeloDeLinguagem modelo;
     private final LimitePerguntasAssistente limite;
     private final UsuarioAutenticado usuarioAutenticado;
+    private final Clock relogio;
     private final int maximoImagens;
     private final int maximoCaracteres;
 
@@ -106,6 +114,7 @@ public abstract class AssistenteBase implements AssistenteService {
                                  ModeloDeLinguagem modelo,
                                  LimitePerguntasAssistente limite,
                                  UsuarioAutenticado usuarioAutenticado,
+                                 Clock relogio,
                                  int maximoImagens,
                                  int maximoCaracteres) {
         this.encontroRepository = encontroRepository;
@@ -118,6 +127,7 @@ public abstract class AssistenteBase implements AssistenteService {
         this.modelo = modelo;
         this.limite = limite;
         this.usuarioAutenticado = usuarioAutenticado;
+        this.relogio = relogio;
         this.maximoImagens = maximoImagens;
         this.maximoCaracteres = maximoCaracteres;
     }
@@ -141,7 +151,7 @@ public abstract class AssistenteBase implements AssistenteService {
     public PedidoAoModelo prepararDoGrupo(UUID grupoId, PerguntaAoAssistente pergunta) {
         List<Mensagem> mensagens = validarConversa(pergunta);
         Grupo grupo = grupoRepository.findById(grupoId).orElseThrow(() -> new GrupoNaoEncontradoException(grupoId));
-        return preparar(grupo, null, mensagens);
+        return preparar(grupo, null, mensagens, validarJanela(pergunta));
     }
 
     // pedido feito na página de um encontro: o material é o do grupo inteiro, com este encontro em destaque
@@ -151,11 +161,12 @@ public abstract class AssistenteBase implements AssistenteService {
         List<Mensagem> mensagens = validarConversa(pergunta);
         Encontro encontro = encontroRepository.findById(encontroId)
                 .orElseThrow(() -> new EncontroNaoEncontradoException(encontroId));
-        return preparar(encontro.getGrupo(), encontro, mensagens);
+        return preparar(encontro.getGrupo(), encontro, mensagens, validarJanela(pergunta));
     }
 
-    // O fluxo fixo, nesta ordem (Template Method: os dois passos variáveis são os ganchos instrucoes() e selecionarContexto()).
-    private PedidoAoModelo preparar(Grupo grupo, Encontro destaque, List<Mensagem> mensagens) {
+    // O fluxo fixo, nesta ordem (Template Method: os passos variáveis são os ganchos janelaPadrao(),
+    // selecionarContexto() e instrucoes()). janelaPedida é a da pergunta (nula: a pessoa não escolheu).
+    private PedidoAoModelo preparar(Grupo grupo, Encontro destaque, List<Mensagem> mensagens, JanelaDoMaterial janelaPedida) {
         UUID grupoId = grupo.getId();
         acesso.exigirParticipanteAceito(grupoId, MENSAGEM_SEM_ACESSO);                    // 403
         if (!modelo.configurado()) {
@@ -175,6 +186,29 @@ public abstract class AssistenteBase implements AssistenteService {
                 .toList();
         List<ImagemEncontro> imagensDosEncontros =
                 imagemEncontroRepository.findByEncontroGrupoIdOrderByEncontroDataAscPosicaoAscDataCriacaoAsc(grupoId);
+
+        // o período do material: o da pergunta ou, sem escolha, o padrão da aplicação (gancho). Fora dele entram
+        // só o encontro em destaque e o que está em foco na conversa, para a pergunta nunca perder o seu assunto.
+        JanelaDoMaterial janela = janelaPedida != null ? janelaPedida
+                : Objects.requireNonNullElse(janelaPadrao(grupo), JanelaDoMaterial.tudo());
+        LocalDate hoje = LocalDate.now(relogio);
+        LocalDate inicio = janela.inicio(hoje);
+        if (inicio != null) {
+            Set<UUID> emFoco = idsEmFoco(mensagens);
+            Predicate<Encontro> noPeriodo = encontro -> !encontro.getData().isBefore(inicio)
+                    || encontro.getId().equals(idDoDestaque);
+            visiveis = visiveis.stream()
+                    .filter(anotacao -> noPeriodo.test(anotacao.getEncontro()) || emFoco.contains(anotacao.getId())
+                            || anotacao.getImagens().stream().anyMatch(imagem -> emFoco.contains(imagem.getId())))
+                    .toList();
+            imagensDosEncontros = imagensDosEncontros.stream()
+                    .filter(imagem -> noPeriodo.test(imagem.getEncontro()) || emFoco.contains(imagem.getId()))
+                    .toList();
+            Set<UUID> comMaterial = new HashSet<>();
+            visiveis.forEach(anotacao -> comMaterial.add(anotacao.getEncontro().getId()));
+            imagensDosEncontros.forEach(imagem -> comMaterial.add(imagem.getEncontro().getId()));
+            encontros.removeIf(encontro -> !noPeriodo.test(encontro) && !comMaterial.contains(encontro.getId()));
+        }
 
         // ponto variável: a aplicação pode tirar ou reordenar itens; o que ela acrescentar é descartado
         ContextoDoAssistente contexto = new ContextoDoAssistente(visiveis, imagensDosEncontros, destaque,
@@ -210,7 +244,8 @@ public abstract class AssistenteBase implements AssistenteService {
             Mensagem mensagem = mensagens.get(i);
             List<Bloco> blocos = new ArrayList<>();
             if (i == 0) {
-                blocos.addAll(material(grupo, encontros, anotacoes, anotacoesEscolhidas, imagens, idDoDestaque, focosDeImagem));
+                blocos.addAll(material(grupo, encontros, anotacoes, anotacoesEscolhidas, imagens, idDoDestaque, focosDeImagem,
+                        janela, hoje));
             }
             if (mensagem.remetente() == Remetente.USUARIO) {
                 blocos.add(new Texto(comFoco(mensagem, anotacoesPorId, imagensPorId)));
@@ -233,7 +268,13 @@ public abstract class AssistenteBase implements AssistenteService {
     // pergunta (pode ser nulo). O núcleo sempre acrescenta depois as instruções fixas sobre o material.
     protected abstract String instrucoes(Grupo grupo, Encontro destaque);
 
-    // Gancho opcional. Padrão: o grupo inteiro. A subclasse pode tirar ou reordenar itens, mas não
+    // Gancho opcional: o período do material quando a pessoa não escolhe um na pergunta. Padrão: todo o
+    // material. O grupo pode chegar como proxy do Hibernate (use Hibernate.unproxy para testar o tipo).
+    protected JanelaDoMaterial janelaPadrao(Grupo grupo) {
+        return JanelaDoMaterial.tudo();
+    }
+
+    // Gancho opcional. Padrão: o grupo inteiro (no período). A subclasse pode tirar ou reordenar itens, mas não
     // acrescentar: o núcleo descarta o que não estava no contexto recebido, para que nada privado chegue
     // ao modelo.
     protected ContextoDoAssistente selecionarContexto(ContextoDoAssistente contexto) {
@@ -262,6 +303,26 @@ public abstract class AssistenteBase implements AssistenteService {
             }
         }
         return List.copyOf(mantidos.values());
+    }
+
+    // a janela escolhida na pergunta (nula: não escolheu); fora de 1 a 52 semanas, responde 400
+    private static JanelaDoMaterial validarJanela(PerguntaAoAssistente pergunta) {
+        JanelaDoMaterial janela = pergunta == null ? null : pergunta.janela();
+        if (janela != null && !janela.valida()) {
+            throw new RequisicaoInvalidaException("O período do assistente deve ser de " + JanelaDoMaterial.SEMANAS_MINIMAS
+                    + " a " + JanelaDoMaterial.SEMANAS_MAXIMAS + " semanas, ou todo o material.");
+        }
+        return janela;
+    }
+
+    // os ids das anotações e imagens em foco em qualquer mensagem da conversa
+    private static Set<UUID> idsEmFoco(List<Mensagem> mensagens) {
+        return mensagens.stream()
+                .map(Mensagem::foco)
+                .filter(Objects::nonNull)
+                .map(Foco::id)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
     }
 
     private static List<Mensagem> validarConversa(PerguntaAoAssistente pergunta) {
@@ -372,10 +433,19 @@ public abstract class AssistenteBase implements AssistenteService {
     // do trecho que pode ficar em cache
     private List<Bloco> material(Grupo grupo, List<Encontro> encontros, List<AnotacaoDoMaterial> anotacoes,
                                  Set<UUID> anotacoesEscolhidas, List<ImagemDoMaterial> imagens,
-                                 UUID destaque, Set<UUID> focosDeImagem) {
+                                 UUID destaque, Set<UUID> focosDeImagem, JanelaDoMaterial janela, LocalDate hoje) {
         List<Bloco> blocos = new ArrayList<>();
         StringBuilder texto = new StringBuilder("<material_do_grupo>\n");
-        texto.append("Grupo: ").append(escapar(grupo.rotulo())).append("\n\n");
+        texto.append("Grupo: ").append(escapar(grupo.rotulo())).append('\n');
+        texto.append("Hoje: ").append(hoje.format(DATA)).append('\n');
+        if (janela.ehTudo()) {
+            texto.append("Período: todo o material do grupo.\n\n");
+        }
+        else {
+            texto.append("Período: os encontros a partir de ").append(janela.inicio(hoje).format(DATA))
+                    .append(" (as últimas ").append(janela.semanas()).append(janela.semanas() == 1 ? " semana" : " semanas")
+                    .append("). De antes disso entram só o encontro em destaque e os itens em foco na conversa.\n\n");
+        }
 
         Map<UUID, List<AnotacaoDoMaterial>> porEncontro = new LinkedHashMap<>();
         for (AnotacaoDoMaterial item : anotacoes) {
@@ -408,7 +478,7 @@ public abstract class AssistenteBase implements AssistenteService {
             texto.append("</encontro>\n\n");
         }
         if (encontros.isEmpty()) {
-            texto.append("O grupo ainda não tem encontros.\n");
+            texto.append(janela.ehTudo() ? "O grupo ainda não tem encontros.\n" : "O grupo não tem encontros neste período.\n");
         }
         blocos.add(new Texto(texto.toString()));
 

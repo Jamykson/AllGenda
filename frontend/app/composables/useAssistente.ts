@@ -1,4 +1,4 @@
-import type { MensagemAssistente } from '~/types/assistente'
+import type { JanelaAssistente, MensagemAssistente } from '~/types/assistente'
 
 // Pergunta ao assistente de IA da aula. A resposta chega por Server-Sent Events, em pedaços, então a
 // chamada usa fetch em vez do $api: o axios não entrega o corpo aos poucos no navegador, e o
@@ -54,7 +54,8 @@ export function useAssistente() {
     aulaId: string,
     mensagens: MensagemAssistente[],
     aoReceberTexto: (texto: string) => void,
-    sinal: AbortSignal
+    sinal: AbortSignal,
+    janela: JanelaAssistente = 'padrao'
   ) {
     // a rota do assistente tem o nome da aplicação (/api/aulas/... no AllGenda, /api/sessoes/... no RPGenda)
     const resposta = await fetch(`${config.public.apiBase}${traduzirRota(aplicacao, `/api/aulas/${aulaId}/assistente`)}`, {
@@ -69,7 +70,9 @@ export function useAssistente() {
           papel,
           texto,
           foco: foco ? { tipo: foco.tipo, id: foco.id } : null
-        }))
+        })),
+        // sem "janela", o back-end usa o padrão da aplicação; { semanas: null } é todo o material
+        ...(janela === 'padrao' ? {} : { janela: { semanas: janela === 'tudo' ? null : janela } })
       }),
       signal: sinal
     })
