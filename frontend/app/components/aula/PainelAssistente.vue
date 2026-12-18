@@ -338,7 +338,7 @@ onBeforeUnmount(parar)
           <ArrowUp :size="17" :stroke-width="2.2" aria-hidden="true" />
         </button>
       </div>
-      <p class="aviso">As anotações do grupo e as imagens {{ g.grupo.da }} {{ termos.grupo }} são enviadas à Anthropic para gerar as respostas. Anotações privadas não são enviadas.</p>
+      <p class="aviso">As anotações do grupo e as imagens {{ g.grupo.da }} {{ termos.grupo }} são enviadas a um serviço de IA externo para gerar as respostas. Anotações privadas não são enviadas.</p>
     </form>
   </aside>
 </template>

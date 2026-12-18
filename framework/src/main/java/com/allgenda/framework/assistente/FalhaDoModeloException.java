@@ -6,4 +6,8 @@ public class FalhaDoModeloException extends RuntimeException {
     public FalhaDoModeloException(String mensagem, Throwable causa) {
         super(mensagem, causa);
     }
+
+    public FalhaDoModeloException(String mensagem) {
+        super(mensagem);
+    }
 }

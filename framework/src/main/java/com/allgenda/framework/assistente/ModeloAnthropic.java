@@ -17,6 +17,7 @@ import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 import java.time.Duration;
@@ -26,8 +27,10 @@ import java.util.function.Consumer;
 
 // Gera as respostas do assistente com a Messages API da Anthropic, em streaming. Sem a chave
 // (app.assistente.chave, vinda de ANTHROPIC_API_KEY), o back-end sobe normalmente e o assistente
-// fica indisponível.
+// fica indisponível. É o fornecedor padrão (app.assistente.fornecedor=anthropic ou ausente); a alternativa é o
+// ModeloGemini.
 @Component
+@ConditionalOnProperty(name = "app.assistente.fornecedor", havingValue = "anthropic", matchIfMissing = true)
 public class ModeloAnthropic implements ModeloDeLinguagem {
 
     private static final Logger log = LoggerFactory.getLogger(ModeloAnthropic.class);
